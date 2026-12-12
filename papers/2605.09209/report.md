@@ -3,6 +3,11 @@
 **Paper:** Saeed Masiha, Zebang Shen, Negar Kiyavash, Niao He (EPFL; ETH Zürich), NeurIPS 2026 style preprint, May 2026 (*inferred* from the ID), arXiv 2605.09209 · **Code:** https://github.com/msmasiha1997/Experiment_HG_MS_paper at dd3e6bde7babc28b6122f7186aad180a019bca8d · **Audited:** 2026-12-11
 **Deepest level reached:** L1 code audit
 
+> **About this report.** Written by an AI agent following this repository's instructions. Until a claim has an
+> L3 test, its verdict is "not tested" and the concerns listed are warning signs to check, not findings that the
+> paper is wrong. The agent can misread a paper or code: check the cited page or `file:line` before relying on
+> any point, and contact the authors before citing a concern publicly.
+
 ## 1. Summary
 | Claim | Verdict | Concerns | Level |
 |---|---|---|---|

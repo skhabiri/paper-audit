@@ -3,6 +3,11 @@
 **Paper:** Aurora Micheli, Claudio Gallicchio, Nergis Tomen, NeurIPS 2026 style `[main, final]` (October 2026, *inferred* from the ID), arXiv 2610.37906 · **Code:** https://github.com/AuroraMicheli/HRF-Res at `a3dfa947110592c3ebdd43c9871034ceafb188dd` · **Audited:** 2026-12-11
 **Deepest level reached:** L1 code audit
 
+> **About this report.** Written by an AI agent following this repository's instructions. Until a claim has an
+> L3 test, its verdict is "not tested" and the concerns listed are warning signs to check, not findings that the
+> paper is wrong. The agent can misread a paper or code: check the cited page or `file:line` before relying on
+> any point, and contact the authors before citing a concern publicly.
+
 ## 1. Summary
 | Claim | Verdict | Concerns | Level |
 |---|---|---|---|

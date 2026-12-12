@@ -3,6 +3,11 @@
 **Paper:** João Norberto, Ricardo N. Ferreira, Cláudia Soares (NOVA School of Science and Technology), NeurIPS 2026 style, preprint (not marked accepted); date not stated, *inferred* September 2026, arXiv 2609.33993 · **Code:** https://github.com/JDNorberto/ASTRA-NeurIPS26 at commit 72f531f16a4e5b605d7bd1ad51528864f7701d28 · **Audited:** 2026-12-11
 **Deepest level reached:** L1 code audit
 
+> **About this report.** Written by an AI agent following this repository's instructions. Until a claim has an
+> L3 test, its verdict is "not tested" and the concerns listed are warning signs to check, not findings that the
+> paper is wrong. The agent can misread a paper or code: check the cited page or `file:line` before relying on
+> any point, and contact the authors before citing a concern publicly.
+
 ## 1. Summary
 | Claim | Verdict | Concerns | Level |
 |---|---|---|---|

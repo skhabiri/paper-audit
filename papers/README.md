@@ -1,0 +1,18 @@
+# Example audits
+
+Audits of five papers, run with this repository to test it. They are examples of the output, not published reviews.
+
+| Paper | Level | Notes |
+|---|---|---|
+| [2604.01342](2604.01342/report.md) Hawkes prefix-scan likelihood | L1 | default run |
+| [2604.17560](2604.17560/report.md) Multi-block DC functions | L1 | code passed with `--code` (OpenReview supplementary) |
+| [2605.09209](2605.09209/report.md) Bilevel HG-MS | L1 | appendix claim added with `--claim` |
+| [2609.33993](2609.33993/report.md) ASTRA satellite topology | L1 | control: a paper whose main speed claim held up in our own runs |
+| [2610.37906](2610.37906/report.md) HRF-Res resonant reservoirs | L1 | default run |
+
+**Status.** Every claim here is "not tested": these audits read the papers and the code but ran no experiments.
+The concerns are automated warning signs, each with a page or `file:line` to check. Some may be wrong. They are not
+findings that a paper is wrong, and they have not been reviewed by the papers' authors.
+
+Each folder holds the level files (`L0_read.md`, `L1_code.md`) and the report. The papers, the authors' code and the
+agent logs are not included; `./audit.sh <id>` downloads the paper again.

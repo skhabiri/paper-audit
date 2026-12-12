@@ -10,6 +10,10 @@ sections.
 ./audit.sh 2604.01342          # read the paper and audit its code, then write papers/2604.01342/report.md
 ```
 
+> **Read reports as leads, not verdicts.** An AI agent writes them. Until a claim has an L3 test it is "not tested",
+> and its concerns are warning signs to check against the cited page or `file:line`. The agent can be wrong. Contact a
+> paper's authors before citing a concern publicly.
+
 ## What you get
 
 The audit goes as deep as you ask, one level at a time:
@@ -96,8 +100,9 @@ paper-audit/
     common.md            rules for running on any machine (cost approval, logs, stopping machines)
     local.md, ssh.md, colab.md, runpod.md, lor.md, aws.md, azure.md, gcp.md
                          how L2/L3 run on each target
-  papers/                one folder per audited paper (2604.01342 is included as an example)
+  papers/                one folder per audited paper; five example audits (see papers/README.md)
   .gitignore             keeps downloaded papers, code and logs out of git
+  LICENSE                MIT
 ```
 
 | File | Purpose | How it is used |
@@ -400,3 +405,8 @@ To see what the agent did in any level, open its log in `papers/<id>/logs/`. Eac
 - Each level uses your Claude Code account and its usage limits. On the test papers one L0+L1 audit with its report
   cost about $4-9 in API terms (L0 ~$1-2, L1 ~$2-6, report <$1; more for large repositories). The cost of each level
   is printed when it ends.
+
+## License
+
+[MIT](LICENSE). The example audits quote short passages of the papers they review; the papers and the authors' code
+remain their authors' and are not part of this repository.

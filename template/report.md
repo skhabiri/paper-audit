@@ -3,6 +3,11 @@
 **Paper:** <authors>, <venue/date>, arXiv <id> · **Code:** <URL at commit, or "none found"> · **Audited:** <date>
 **Deepest level reached:** <L0 read | L1 code audit | L2 reproduce | L3 test>
 
+> **About this report.** Written by an AI agent following this repository's instructions. Until a claim has an
+> L3 test, its verdict is "not tested" and the concerns listed are warning signs to check, not findings that the
+> paper is wrong. The agent can misread a paper or code: check the cited page or `file:line` before relying on
+> any point, and contact the authors before citing a concern publicly.
+
 ## 1. Summary
 | Claim | Verdict | Concerns | Level |
 |---|---|---|---|

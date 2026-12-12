@@ -3,6 +3,11 @@
 **Paper:** Pouria Fatemi, Hoomaan Maskan (equal contribution), Alp Yurtsever, Suvrit Sra (TU Munich / MCML, Umeå University, Uppsala University), NeurIPS 2026 submission (*inferred* from `neurips_2026.sty`; L0_read.md), arXiv 2604.17560 · **Code:** none found in the paper. The audited code is the OpenReview supplementary (not a git repository, so no commit; L1_code.md) · **Audited:** 2026-12-11
 **Deepest level reached:** L1 code audit
 
+> **About this report.** Written by an AI agent following this repository's instructions. Until a claim has an
+> L3 test, its verdict is "not tested" and the concerns listed are warning signs to check, not findings that the
+> paper is wrong. The agent can misread a paper or code: check the cited page or `file:line` before relying on
+> any point, and contact the authors before citing a concern publicly.
+
 ## 1. Summary
 | Claim | Verdict | Concerns | Level |
 |---|---|---|---|

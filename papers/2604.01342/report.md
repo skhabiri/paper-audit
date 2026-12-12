@@ -3,6 +3,11 @@
 **Paper:** Ahmer Raza, Hudson Smith (Clemson University), NeurIPS 2026 (*inferred* from the `neurips_2026` `[main, final]` style, `main.tex:12`), arXiv 2604.01342 · **Code:** https://github.com/ahmrr/HawkesTorch at `52b7bbf1843d65ff2328bf4c803cc5834c60c8b3` (HEAD of `main`); paper-era code on branch `old/paper-version`, commit `ae72972` · **Audited:** 2026-12-12
 **Deepest level reached:** L1 code audit
 
+> **About this report.** Written by an AI agent following this repository's instructions. Until a claim has an
+> L3 test, its verdict is "not tested" and the concerns listed are warning signs to check, not findings that the
+> paper is wrong. The agent can misread a paper or code: check the cited page or `file:line` before relying on
+> any point, and contact the authors before citing a concern publicly.
+
 ## 1. Summary
 | Claim | Verdict | Concerns | Level |
 |---|---|---|---|
