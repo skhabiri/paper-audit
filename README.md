@@ -22,7 +22,16 @@ The audit goes as deep as you ask, one level at a time:
 | **L3 Test** | Writes a pass/fail rule for each claim, then runs a fair test of it | hours to days | approve the rule before it runs |
 
 L0 and L1 run on their own. L2 and L3 open an interactive session, because they spend compute and run code, so
-you stay in control.
+you stay in control:
+
+- The first interactive session asks whether you trust the `paper-audit` folder. Answer yes; it is this repository.
+- The agent first proposes a plan (which results, on what hardware, how long, what it costs) and waits for your
+  answer in the session.
+- Whether it then asks before each command depends on Claude Code's permission mode, which you can switch with
+  Shift+Tab in the session. In the default mode you approve each command. In auto mode it runs them without asking,
+  but the rules in `compute/common.md` still require your OK before anything that costs money.
+- Long runs go to the background with their logs. Keep the session open until it says the level file is written,
+  then type `/exit`; the script then rebuilds the report.
 
 At the end, **`report.md`** gives, for each claim: a verdict (**holds**, **does not hold**, **inconclusive** or
 **not tested**), the concerns found, the evidence (paper vs measured, with source files), where the claim does
