@@ -1,0 +1,9 @@
+{
+  "lr": 0.2,
+  "seed": 7,
+  "mode": "full",
+  "diverged": false,
+  "accuracy": 0.4986,
+  "loss": 1.4115833251953125,
+  "seconds": 100.33032965660095
+}

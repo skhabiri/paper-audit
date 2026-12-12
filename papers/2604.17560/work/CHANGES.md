@@ -24,3 +24,12 @@
   `sparsities_*`).
 - `--max-iter`: quick test only.
 - BSDS500 cells (13+) are not run (A3 skipped by the user).
+
+## `l3_c4_sgd.py` (L3, C4; rule in `L3_test.md`)
+- Loads cells 0-9 of the NN notebook with the same two L2 patches (`nn_run.load_source`); nothing else is patched.
+- Its own SGD loop copies the authors' `full_sgd` branch of `train_method_one_run` (same `set_seed`, init,
+  `make_loaders`, plain `torch.optim.SGD(lr)`), but leaves out the Clarke diagnostics and the per-epoch train-set
+  evaluation (neither touches the SGD path). Only the step size changes.
+- Tuning uses a 45k/5k train/validation split of the CIFAR10 training set (`torch.randperm`, seed 12345). The test
+  set is never used for tuning.
+- SBDC is not rerun: its numbers come from the L2 runs in `results/cifar10_bs4096_cpu/`.

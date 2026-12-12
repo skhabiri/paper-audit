@@ -1,0 +1,17 @@
+L3 C4 verdict (2604.17560), mode=full, written 2026-12-12T19:56:54Z
+Rule (L3_test.md, approved 2026-12-12): holds iff both paired 90% CIs (SBDC better) have lower bound > 0.
+
+Check (lr 0.1 seed 0 vs L2): ours 0.5103 vs L2 0.5103, diff 0.000 pts -> pass
+Tuning (mean last-iterate val acc, seeds 100,101): lr 0.1: 0.5004, lr 0.2: 0.5098, lr 0.4: 0.5022, lr 0.8: 0.5058, lr 1.6: 0.0979
+Selected lr: 0.2 (extensions used: 0; still at grid edge: False)
+
+SBDC test acc      54.503 ± 0.282
+tuned SGD test acc 50.590 ± 0.637
+SBDC test CE       1.3243 ± 0.0064
+tuned SGD test CE  1.4064 ± 0.0175
+
+Delta acc (SBDC - tuned SGD), pts: +3.913 [90% CI +3.096, +4.730], positive on 10/10 seeds -> favours SBDC, strong
+Delta CE  (tuned SGD - SBDC):      +0.082 [90% CI +0.062, +0.103], positive on 10/10 seeds -> favours SBDC, strong
+(reference, paper's untuned SGD lr 0.1: Delta acc +4.594 [90% CI +3.930, +5.258], positive on 10/10 seeds)
+
+VERDICT: C4 (SBDC beats SGD on CIFAR10, acc and CE) HOLDS

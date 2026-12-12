@@ -1,0 +1,16 @@
+{
+  "scores": {
+    "0.1": 0.5004,
+    "0.2": 0.5098,
+    "0.4": 0.5022,
+    "0.8": 0.5058,
+    "1.6": 0.09789999999999999
+  },
+  "selected_lr": 0.2,
+  "extensions": 0,
+  "tune_seeds": [
+    100,
+    101
+  ],
+  "selected_at_edge_after_extensions": false
+}

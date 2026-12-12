@@ -5,6 +5,9 @@
 #   bash work/run.sh cifar [dev] [seeds] A1: CIFAR10 bs4096, 10 seeds (default cpu, 0-9)
 #   bash work/run.sh fashion [dev]      A4: FashionMNIST at paper-text settings, seeds 0-2
 #   bash work/run.sh full               sdl, cifar, fashion
+#   bash work/run.sh l3-quick           L3 C4: tuned plain SGD vs SBDC (L2 runs), 1 tuning seed, final seeds 0-2 (indicative)
+#   bash work/run.sh l3-full            L3 C4: same, tuning seeds 100,101, final seeds 0-9 (the verdict run)
+#     both write results/<UTC time>_<mode>/VERDICT.txt; rule in L3_test.md
 # Run from anywhere; every run tees full output to papers/2604.17560/logs/.
 set -euo pipefail
 P="$(cd "$(dirname "$0")/.." && pwd)"
@@ -52,6 +55,12 @@ case "${1:-quick}" in
     ;;
   full)
     bash "$0" sdl; bash "$0" cifar; bash "$0" fashion
+    ;;
+  l3-quick|l3-full)
+    m="${1#l3-}"; t="$(ts)"; o="$R/${t}_${m}"
+    if [ "$m" = quick ]; then a=(--tune-seeds 100 --final-seeds 0-2); else a=(--tune-seeds 100,101 --final-seeds 0-9); fi
+    hardware > /dev/null
+    py l3_c4_sgd.py --out "$o" --mode-name "$m" "${a[@]}" 2>&1 | tee "$L/L3_c4_${m}_${t}.log"
     ;;
   *) echo "unknown mode $1"; exit 1;;
 esac
