@@ -3,6 +3,7 @@
 #
 #   ./audit.sh <arXiv ID | arXiv URL | paper.pdf> [--level L0|L1|L2|L3] [--code <git URL | folder>]
 #              [--claim "<claim text or table/figure reference>"]... [--model <name>] [--report-only]
+#              [--compute local|ssh|colab|runpod|lor|aws|azure|gcp] [--gpu <model>] [--host <ssh host>]
 #
 # Levels run in order up to the one asked for (default L1); finished levels are skipped. L0 and L1 run
 # unattended; L2 and L3 open an interactive Claude Code session so you approve commands and the test rule.
@@ -12,13 +13,13 @@ cd "$(dirname "$0")"
 
 die()  { echo "[error] $1" >&2; shift; for line in "$@"; do echo "        $line" >&2; done; exit 1; }
 warn() { echo "[warn] $*" >&2; }
-usage() { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' >&2; [[ -n ${1:-} ]] && echo >&2 && die "$1"; exit 2; }
+usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2; [[ -n ${1:-} ]] && echo >&2 && die "$1"; exit 2; }
 
 # --- 1. Arguments and requirements ----------------------------------------------------------------------
 [[ $# -ge 1 ]] || usage "no paper given. Example: ./audit.sh 2604.01342"
 SRC=$1; shift
 [[ $SRC == -* ]] && usage "the first argument must be the paper, got the option '$SRC'"
-LEVEL=L1; CODE=""; REPORT_ONLY=0; CLAIMS=(); MODEL_ARGS=()
+LEVEL=L1; CODE=""; REPORT_ONLY=0; CLAIMS=(); MODEL_ARGS=(); COMPUTE=""; GPU=""; HOST=""
 need_value() { [[ -n ${2:-} && ${2:-} != --* ]] || usage "$1 needs a value"; }
 while [[ $# -gt 0 ]]; do
   case $1 in
@@ -26,6 +27,9 @@ while [[ $# -gt 0 ]]; do
     --code)  need_value "$1" "${2:-}"; CODE=$2; shift 2 ;;
     --claim) need_value "$1" "${2:-}"; CLAIMS+=("$2"); shift 2 ;;
     --model) need_value "$1" "${2:-}"; MODEL_ARGS=(--model "$2"); shift 2 ;;
+    --compute) need_value "$1" "${2:-}"; COMPUTE=$2; shift 2 ;;
+    --gpu)   need_value "$1" "${2:-}"; GPU=$2; shift 2 ;;
+    --host)  need_value "$1" "${2:-}"; HOST=$2; shift 2 ;;
     --report-only) REPORT_ONLY=1; shift ;;
     *) usage "unknown option '$1'" ;;
   esac
@@ -95,6 +99,33 @@ if [[ -n $CODE ]]; then
   fi
 fi
 
+# --- Compute for L2/L3: saved in compute.txt so later calls reuse it; options given now override it -------
+if [[ -f $P/compute.txt ]]; then
+  eval "$(grep -E '^(COMPUTE|GPU|HOST)_SAVED=' "$P/compute.txt")"   # not source <(...): bash 3.2 on macOS
+  COMPUTE=${COMPUTE:-${COMPUTE_SAVED:-}}; GPU=${GPU:-${GPU_SAVED:-}}; HOST=${HOST:-${HOST_SAVED:-}}
+fi
+COMPUTE=${COMPUTE:-local}; [[ $COMPUTE == mirendil ]] && COMPUTE=lor
+[[ -f compute/$COMPUTE.md && $COMPUTE != common ]] || die "unknown --compute target '$COMPUTE'." \
+  "Choose one of: $(ls compute | sed 's/\.md$//' | grep -v '^common$' | tr '\n' ' ')(mirendil = lor)." \
+  "For any other machine you can reach by SSH, use --compute ssh --host <name from ~/.ssh/config>."
+if [[ $COMPUTE == ssh && -z $HOST ]]; then
+  die "--compute ssh needs --host <name>." "Add the machine to ~/.ssh/config, then pass its name, e.g. --host my-gpu-box."
+fi
+if [[ $GPU =~ [Tt][Pp][Uu] && ! $COMPUTE =~ ^(colab|gcp|ssh)$ ]]; then
+  die "TPUs are not available on '$COMPUTE'." "Use --compute colab or --compute gcp (or ssh to a TPU VM you started)."
+fi
+case $COMPUTE in  # the command line tool each target's runbook uses
+  runpod) cli=runpodctl ;; lor) cli=lor ;; aws) cli=aws ;; azure) cli=az ;; gcp) cli=gcloud ;; *) cli="" ;;
+esac
+if [[ -n $cli ]] && ! command -v "$cli" >/dev/null && [[ $LEVEL == L2 || $LEVEL == L3 ]]; then
+  warn "the $cli command was not found; the agent cannot start or reach $COMPUTE machines without it." \
+       "Install it and sign in, or start the machine yourself and use --compute ssh --host <name>."
+fi
+if [[ $COMPUTE != local || -n $GPU ]] && [[ $LEVEL == L0 || $LEVEL == L1 ]] && (( ! REPORT_ONLY )); then
+  warn "--compute/--gpu are used by L2 and L3 only; saved for later runs of this paper."
+fi
+printf 'COMPUTE_SAVED=%q\nGPU_SAVED=%q\nHOST_SAVED=%q\n' "$COMPUTE" "$GPU" "$HOST" > "$P/compute.txt"
+
 if (( ${#CLAIMS[@]} )); then  # claims you want covered; L0 must include them (repeats add to the list)
   for c in "${CLAIMS[@]}"; do grep -qxF -- "- $c" "$P/focus.md" 2>/dev/null || echo "- $c" >> "$P/focus.md"; done
   [[ -s $P/L0_read.md ]] && warn "new --claim given but L0 is already done; delete $P/L0_read.md and $P/L1_code.md to include it."
@@ -102,7 +133,7 @@ fi
 
 # --- 3. Run the levels ----------------------------------------------------------------------------------
 prompt() {  # the level's instructions, with the paper folder filled in
-  sed "s#{{P}}#$P#g; s#{{ID}}#$ID#g" "levels/$1.md"
+  sed "s#{{P}}#$P#g; s#{{ID}}#$ID#g; s#{{COMPUTE}}#$COMPUTE#g; s#{{GPU}}#${GPU:-not set, choose from the L1 needs}#g; s#{{HOST}}#${HOST:-none}#g" "levels/$1.md"
 }
 
 agent_outcome() {  # the agent's last message and cost, from its stream-json log

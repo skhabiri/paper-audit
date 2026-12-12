@@ -1,5 +1,7 @@
 Level L3 (test) for `{{P}}`. Read `{{P}}/L0_read.md`, `{{P}}/L1_code.md` and `{{P}}/L2_reproduce.md` first.
 
+**Compute:** target `{{COMPUTE}}`, GPU `{{GPU}}`, host `{{HOST}}`. Read `compute/common.md` and `compute/{{COMPUTE}}.md` first and follow them for every run.
+
 Goal: a fair test of each chosen claim, with the pass/fail rule fixed before any run.
 
 1. **Write the rule first.** For each claim, create or extend `{{P}}/L3_test.md` with: the hypothesis (which

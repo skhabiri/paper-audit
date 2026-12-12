@@ -83,6 +83,10 @@ paper-audit/
     report.md            instructions for writing the final report
   template/
     report.md            the fixed layout every report follows
+  compute/
+    common.md            rules for running on any machine (cost approval, logs, stopping machines)
+    local.md, ssh.md, colab.md, runpod.md, lor.md, aws.md, azure.md, gcp.md
+                         how L2/L3 run on each target
   papers/                one folder per audited paper (2604.01342 is included as an example)
   .gitignore             keeps downloaded papers, code and logs out of git
 ```
@@ -98,6 +102,8 @@ paper-audit/
 | `levels/L3_test.md` | What L3 does (write the pass/fail rule, wait for your OK, build and run the test, apply the rule) and the shape of `L3_test.md`. | Same, interactive. |
 | `levels/report.md` | How to fill in the report: only from the level files, keep the template's layout, fixed verdict words. | Run at the end of every call, or alone with `--report-only`. |
 | `template/report.md` | The report layout, with `<...>` placeholders. | Copied into `papers/<id>/report.md` and filled in. Change it to change every future report. |
+| `compute/common.md` | Rules for L2/L3 on any machine: check the GPU fits, never start anything paid without your OK, bound and record the cost, record the hardware, bring logs back, keep secrets out of files. | Read by the agent in L2 and L3. |
+| `compute/<target>.md` | How to start, reach, run on and stop one kind of machine, with its GPU names. | The agent reads the one chosen with `--compute`. Add a file to support a new provider. |
 | `papers/<id>/` | Everything about one paper. | Created by `audit.sh`; see [Where the results go](#where-the-results-go). |
 
 `audit.sh` is the only program. Everything else is plain text, so you change the audit's behaviour by editing text.
@@ -106,13 +112,14 @@ paper-audit/
 
 - [Claude Code](https://claude.com/claude-code) installed (`claude` on your PATH) and signed in (run `claude` once)
 - `git` and `curl`
-- For L2/L3 only: [`uv`](https://docs.astral.sh/uv/) for Python environments, and whatever hardware the paper needs
+- For L2/L3 only: [`uv`](https://docs.astral.sh/uv/) for Python environments, and the hardware the paper needs: your own machine, or a cloud account and its command line tool (see [Compute for L2 and L3](#compute-for-l2-and-l3))
 
 ## Usage
 
 ```
 ./audit.sh <paper> [--level L0|L1|L2|L3] [--code <git URL | folder>] [--claim "<text>"]...
                    [--model <name>] [--report-only]
+                   [--compute <target>] [--gpu <model>] [--host <ssh host>]
 ```
 
 | Option | Meaning | Default |
@@ -123,8 +130,12 @@ paper-audit/
 | `--claim` | a claim you want covered, in your words or as a table/figure reference. Included even if it is in an appendix. Repeat for several | the agent picks the 1-5 main claims |
 | `--model` | the Claude model for every level (`opus`, `sonnet`, or a full model name) | your Claude Code default |
 | `--report-only` | rebuild `report.md` from the existing level files; run no level | off |
+| `--compute` | where L2/L3 run: `local`, `ssh`, `colab`, `runpod`, `lor` (Mirendil; `mirendil` also works), `aws`, `azure`, `gcp`. See [Compute for L2 and L3](#compute-for-l2-and-l3) | `local` |
+| `--gpu` | the GPU (or TPU) you want, in plain words: `T4`, `A100 80GB`, `H100`, `TPU v5e`. The agent maps it to the provider's name | chosen from L1's needs, with your OK |
+| `--host` | for `--compute ssh`: a host name from `~/.ssh/config` | none |
 
-Levels already done are skipped. To redo one, delete its file and run again.
+Levels already done are skipped. To redo one, delete its file and run again. `--compute`, `--gpu` and `--host` are
+saved in `papers/<id>/compute.txt`, so a later `--level L3` uses the same machine unless you give new values.
 
 ### Examples, using the four test papers
 
@@ -169,6 +180,28 @@ for the reading levels:
 ./audit.sh 2604.17560 --level L3     # writes the pass/fail rule; runs only after you approve it
 ```
 
+**Reproduce on a cloud GPU.** The bilevel paper's 60 s budget was measured on an H100, so reproduce it on one, on
+RunPod or on Mirendil's Lor Compute:
+
+```bash
+./audit.sh 2605.09209 --level L2 --compute runpod --gpu "H100 80GB"
+./audit.sh 2605.09209 --level L2 --compute lor --gpu H100
+```
+
+**Google Colab.** The Hawkes timing on a Colab A100 (the agent builds a notebook and a bundle; you run them in the
+browser and give back the results file):
+
+```bash
+./audit.sh 2604.01342 --level L2 --compute colab --gpu A100
+```
+
+**A machine you already have.** A lab server, or any cloud VM you started yourself, named `gpu-box` in
+`~/.ssh/config`:
+
+```bash
+./audit.sh 2610.37906 --level L3 --compute ssh --host gpu-box
+```
+
 **Redo one level.** For example, after improving `levels/checklist.md`:
 
 ```bash
@@ -182,6 +215,38 @@ rm papers/2610.37906/L1_code.md
 ./audit.sh 2604.01342 --report-only
 ```
 
+## Compute for L2 and L3
+
+L0 and L1 run on your computer with no GPU. L2 and L3 run the paper's code, which often needs a GPU. You choose
+where with `--compute` and, optionally, which GPU with `--gpu`:
+
+| `--compute` | What it is | How the agent reaches it | You need |
+|---|---|---|---|
+| `local` (default) | this computer (NVIDIA GPU, Apple GPU or CPU) | directly | nothing extra |
+| `ssh` | any machine you can SSH into: a lab server, a Slurm cluster, Lambda, Vast.ai, a cloud VM you started | `ssh`, `rsync` | the host in `~/.ssh/config`, passed with `--host` |
+| `colab` | Google Colab, GPU (T4, L4, A100, H100) or TPU | no direct access: the agent builds a notebook and a bundle, you run them and return the results file | a Google account; a paid plan for the larger GPUs |
+| `runpod` | RunPod GPU pods | `runpodctl`, then SSH | a RunPod account; `runpodctl` signed in, or a pod you start |
+| `lor` / `mirendil` | Mirendil's Lor Compute | `lor compute` jobs or GPU instances | `lor` signed in (`lor login`); runs are approved in the Lor app |
+| `aws` | Amazon EC2 (T4 g4dn, A10G g5, L4 g6, A100 p4d, H100 p5) | `aws` CLI, then SSH | `aws` signed in and GPU quota in the region |
+| `azure` | Azure GPU VMs (NC T4, NC A100, NC/ND H100) | `az` CLI, then SSH | `az` signed in and GPU quota |
+| `gcp` | Google Cloud GPU VMs (T4, L4, A100, H100) and TPU VMs | `gcloud`, then SSH | `gcloud` signed in, billing and quota |
+
+How it works: the script checks the target and passes it to the agent, which follows
+[`compute/common.md`](compute/common.md) and the target's runbook. The script itself creates nothing and spends
+nothing. The rules that matter most:
+
+- **Nothing paid starts without your OK.** Before creating or starting a machine, the agent shows the target, GPU
+  and count, price per hour, estimated hours and total, and how it will stop. You can also start the machine
+  yourself and use `--compute ssh`.
+- **The fit is checked first.** The agent compares L1's needs (GPU memory, CUDA or TPU support, data size) with your
+  choice. TPUs run only JAX, TensorFlow or PyTorch/XLA code; most papers' PyTorch code is CUDA-only. If the claim is
+  about speed or a time budget, a GPU different from the paper's changes what the test shows, and the report says so.
+- **Machines are stopped when the work is done**, the final cost is recorded, and the hardware (`nvidia-smi`, driver,
+  package versions) is saved in `logs/`.
+- **The same `work/run.sh` runs everywhere**, so a result from the cloud can be rerun locally or on another provider.
+
+Another provider: add `compute/<name>.md` (start, connect, run, stop, GPU names) and pass `--compute <name>`.
+
 ## Where the results go
 
 ```
@@ -189,6 +254,7 @@ papers/<id>/
   paper/            the paper (PDF, LaTeX source when arXiv has it, SOURCE.txt: where and when it was fetched)
   code/             the authors' code at a pinned commit (never edited)
   focus.md          the claims you asked for with --claim
+  compute.txt       the --compute, --gpu and --host saved for L2/L3
   L0_read.md        claims, comparisons, warning signs
   L1_code.md        paper vs code, flags confirmed or cleared, what L2 needs
   L2_reproduce.md   the authors' numbers vs ours
@@ -252,11 +318,16 @@ run, including failures; report the settings where the claim holds too; every nu
 | `--code folder does not exist` | a typo in the folder path | check the path |
 | `L1_code failed` / `did not write ...` | the agent stopped: not signed in, usage limit reached, or it ran out of turns | the message shows the agent's last words and the log path; fix the cause and rerun (finished levels are kept) |
 | `report failed` | same causes as above, for the report step | fix and rerun with `--report-only`; the previous report is kept (`[warn] previous report kept`) |
+| `unknown --compute target` | a target with no runbook in `compute/` | use one of the listed targets, `ssh` with `--host`, or add a runbook |
+| `--compute ssh needs --host` | no machine named | add it to `~/.ssh/config` and pass `--host <name>` |
+| `TPUs are not available on ...` | `--gpu` names a TPU on a target without TPUs | use `--compute colab` or `gcp` |
 | `nothing to report` | `--report-only` with no level files | run a level first |
 | `... needs a value` / `unknown option` / `--level must be ...` | a typing mistake in the options | the usage text is printed above the message |
 
-Warnings (`[warn]`) do not stop the run, for example when arXiv has no LaTeX source (the PDF is used) or when
-`--code` is given but `code/` already exists (delete `papers/<id>/code/` to replace it).
+Warnings (`[warn]`) do not stop the run, for example when arXiv has no LaTeX source (the PDF is used), when
+`--code` is given but `code/` already exists (delete `papers/<id>/code/` to replace it), or when the cloud's command
+line tool (`runpodctl`, `lor`, `aws`, `az`, `gcloud`) is not installed (install it, or start the machine yourself and
+use `--compute ssh`).
 
 To see what the agent did in any level, open its log in `papers/<id>/logs/`. Each line is one event; the last
 `"type":"result"` line has the outcome and the cost.
@@ -268,6 +339,8 @@ To see what the agent did in any level, open its log in `papers/<id>/logs/`. Eac
 - Some code cannot be fetched unattended (OpenReview supplementaries are behind a browser check). Use `--code`.
 - The agent picks the main claims; a claim in an appendix is covered only if you name it with `--claim`.
 - L2/L3 can need GPUs, datasets and time the paper does not mention. L1's "For L2" section estimates this first.
+- The compute runbooks are instructions, not tested automation: provider consoles, GPU names and CLI flags change.
+  The agent checks the provider's current help before running a command, and asks before anything that costs money.
 - Each level uses your Claude Code account and its usage limits. On the test papers one L0+L1 audit with its report
   cost about $4-9 in API terms (L0 ~$1-2, L1 ~$2-6, report <$1; more for large repositories). The cost of each level
   is printed when it ends.

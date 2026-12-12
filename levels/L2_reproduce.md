@@ -1,8 +1,11 @@
 Level L2 (reproduce) for `{{P}}`. Read `{{P}}/L0_read.md` and `{{P}}/L1_code.md` first.
 
+**Compute:** target `{{COMPUTE}}`, GPU `{{GPU}}`, host `{{HOST}}`. Read `compute/common.md` and `compute/{{COMPUTE}}.md` first and follow them for every run.
+
 Goal: run the authors' code on the setting behind each headline number and see whether you get their number.
 
-1. Tell me which claims you will reproduce, on what hardware, and the expected time and cost. Wait for my OK.
+1. Tell me which claims you will reproduce, whether the chosen compute fits them, and the expected time and cost.
+   Wait for my OK.
 2. Set up a uv project in `{{P}}/work/` with the versions from L1. Do not edit `{{P}}/code/`; put wrappers in
    `{{P}}/work/`.
 3. Run each anchor with full logs: `... 2>&1 | tee {{P}}/logs/<name>_<UTC time>.log`. Save numbers to

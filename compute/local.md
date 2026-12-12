@@ -1,0 +1,7 @@
+# Compute target: local (this machine)
+
+- Check what is available: `nvidia-smi` (NVIDIA GPU), `python -c "import torch; print(torch.backends.mps.is_available())"`
+  inside the paper's uv project (Apple GPU), otherwise CPU only. Save the output to `logs/hardware_local_<UTC time>.txt`.
+- Run `bash work/run.sh quick` with full logs. Long runs go in the background with their log file, not in the chat.
+- Apple GPUs (MPS) do not run CUDA code or float64 on the GPU; results may differ slightly from CUDA. Say so.
+- If the work needs a GPU this machine does not have, stop after the quick run and propose a cloud target.
