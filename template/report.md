@@ -1,0 +1,41 @@
+# Audit report: <paper title>
+
+**Paper:** <authors>, <venue/date>, arXiv <id> · **Code:** <URL at commit, or "none found"> · **Audited:** <date>
+**Deepest level reached:** <L0 read | L1 code audit | L2 reproduce | L3 test>
+
+## 1. Summary
+| Claim | Verdict | Concerns | Level |
+|---|---|---|---|
+| C1: <one-line name> | <holds / does not hold / inconclusive / not tested> | <flags, or "none found"> | <L0-L3> |
+
+<Two or three sentences: what the paper claims, what the audit found, and how much to trust it.>
+
+## 2. Claims
+### C1: <one-line name>
+- **Claim:** "<quoted>" (<page / table / figure>)
+- **Compared against:** <baseline and set-up>
+- **Concerns:** <each flag: confirmed / cleared / open, with evidence (file:line or page)>
+- **Evidence:**
+  | Setting | Paper | Measured | Source |
+  |---|---|---|---|
+- **Verdict:** <verdict>, <strength: strong / moderate / weak, and why>
+- **Where it holds:** <settings where the claim does hold, or "not tested">
+
+## 3. Paper vs code
+<The L1 table of differences that matter, or "Not run.">
+
+## 4. Reproduction
+<The L2 anchor table, or "Not run.">
+
+## 5. Not tested
+<Claims or parts of claims left out, and why.>
+
+## 6. How to rerun
+- Audit: `./audit.sh <id> --level <level>`
+- Test: <`bash papers/<id>/work/run.sh quick`, or "no L3 test">
+- Environment: <uv lock in papers/<id>/work/, hardware used, or "none">
+
+## 7. Provenance
+- Paper: <arXiv version / file and fetch date>
+- Code: <URL and commit>
+- Logs: `papers/<id>/logs/`

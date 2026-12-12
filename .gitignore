@@ -1,0 +1,5 @@
+papers/*/paper/
+papers/*/code/
+papers/*/work/.venv/
+.DS_Store
+papers/*/logs/

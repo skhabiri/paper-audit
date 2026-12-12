@@ -1,0 +1,25 @@
+Level L2 (reproduce) for `{{P}}`. Read `{{P}}/L0_read.md` and `{{P}}/L1_code.md` first.
+
+Goal: run the authors' code on the setting behind each headline number and see whether you get their number.
+
+1. Tell me which claims you will reproduce, on what hardware, and the expected time and cost. Wait for my OK.
+2. Set up a uv project in `{{P}}/work/` with the versions from L1. Do not edit `{{P}}/code/`; put wrappers in
+   `{{P}}/work/`.
+3. Run each anchor with full logs: `... 2>&1 | tee {{P}}/logs/<name>_<UTC time>.log`. Save numbers to
+   `{{P}}/results/`.
+4. If a number does not match, record the gap and the likely cause. Do not tune until it matches.
+5. Write `{{P}}/L2_reproduce.md`:
+
+```
+# L2 reproduce: <paper title> (<id>)
+
+## Setup
+- Hardware, environment (uv lock in work/), code commit, data (with checksums)
+
+## Anchors
+| Claim | Setting | Paper | Ours | Source file | Match? |
+|---|---|---|---|---|---|
+
+## Notes
+<deviations from the authors' setup and why; anything that failed, with its log>
+```
