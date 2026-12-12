@@ -194,6 +194,18 @@ for the reading levels:
 ./audit.sh 2604.17560 --level L3     # writes the pass/fail rule; runs only after you approve it
 ```
 
+The DC paper is the one example taken through every level, all on a laptop CPU (Apple M1 Pro, no GPU, $0 of
+compute):
+
+- **L2** ran the authors' notebook for about 17 hours. The CIFAR10 means came within 0.32 points of the paper, and
+  19 of 20 runs matched the authors' own log per seed. The synthetic dictionary-learning result also reproduced.
+  See [`L2_reproduce.md`](papers/2604.17560/L2_reproduce.md).
+- **L3** was kept small on purpose: one claim (C4, the method beats SGD on CIFAR10) and one test (SGD with a tuned
+  step size, 10 paired seeds), which took about 40 minutes. The claim **holds**, by +3.9 points on all 10 seeds, but
+  only at equal epochs. Equal compute, momentum and the other claims are listed as planned but skipped. See
+  [`L3_test.md`](papers/2604.17560/L3_test.md) and the rule, results and verdict in
+  [`report.md`](papers/2604.17560/report.md).
+
 **Reproduce on a cloud GPU.** The bilevel paper's 60 s budget was measured on an H100, so reproduce it on one, on
 RunPod or on Mirendil's Lor Compute:
 
@@ -344,7 +356,8 @@ Every report has the same seven sections, from [`template/report.md`](template/r
 
 A claim is only marked **holds** or **does not hold** after an L3 test. Before that it is **not tested**, and
 anything suspicious is listed as a concern. See [`papers/2604.01342/report.md`](papers/2604.01342/report.md)
-for an L1 example.
+for an L1 example, and [`papers/2604.17560/report.md`](papers/2604.17560/report.md) for one that reaches L3, with a
+"holds" verdict.
 
 ## What the agent looks for
 
