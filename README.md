@@ -256,6 +256,53 @@ nothing. The rules that matter most:
 
 Another provider: add `compute/<name>.md` (start, connect, run, stop, GPU names) and pass `--compute <name>`.
 
+### Accelerators: GPU, TPU, Apple GPU, CPU
+
+`--gpu` says what to run on, in plain words. The agent maps it to the provider's own name and shows you the exact
+machine and price before starting anything.
+
+| Target | What you can ask for | Notes |
+|---|---|---|
+| `local` | nothing to choose: the machine's own NVIDIA GPU, Apple GPU (MPS) or CPU | `--gpu` is only a note here. The agent records what it found and uses the best device the code supports |
+| `ssh` | whatever that machine has | `--gpu` is a note; on a Slurm cluster it becomes the `--gres` request |
+| `colab` | T4 (free tier); L4, A100, H100 (paid plans); TPU (v5e or v2-8, whatever Colab offers) | you pick it yourself under *Runtime > Change runtime type*; the agent tells you which |
+| `runpod` | RTX 4090, RTX A6000, L40S, A100 40/80GB, H100 80GB, ... | availability changes by region and hour |
+| `lor` | the GPU types of your organization's clusters (`lor compute clusters`) | no TPUs |
+| `aws` | T4, A10G, L4, L40S, A100, H100, H200 | needs GPU quota in the region |
+| `azure` | T4, A100, H100 | needs GPU quota in the region |
+| `gcp` | T4, L4, A100 40/80GB, H100; TPU VMs (for example v5e) | needs GPU or TPU quota in the zone |
+
+- **More than one GPU:** write the count in `--gpu`, for example `--gpu "2x A100 80GB"` or `--gpu "8x H100"`.
+  Without a count the agent proposes one from L1's needs.
+- **No `--gpu`:** the agent reads L1's "For L2" section (GPU memory, framework, run time), proposes a GPU type, count,
+  price and estimated total, and waits for your OK.
+- **Apple GPU (MPS):** often several times faster than the CPU, but it runs no CUDA kernels and no float64 on the
+  GPU, so numbers can differ slightly from a CUDA run. The agent checks one seed on both before relying on MPS, and
+  the report names the device.
+- **TPU:** only for code written for JAX, TensorFlow or PyTorch/XLA. Most papers' PyTorch code is CUDA-only and will
+  not run on a TPU; the agent says so instead of porting it, unless you agree to a port (which then counts as our
+  own code, not the authors').
+- **Speed and time-budget claims:** these depend on the hardware. A test on a GPU other than the paper's still
+  counts, but the report says which GPU each number comes from and how that affects the comparison.
+
+### Running on Colab
+
+Colab has no command line the agent can reach, so a Colab run is a hand-off between the agent and you:
+
+1. Start it as usual: `./audit.sh 2604.01342 --level L2 --compute colab --gpu A100`. The agent agrees the plan with
+   you, then builds two files in `papers/<id>/work/colab/`: `bundle.tar.gz` (our code, the needed parts of the
+   authors' code, the environment lock and a checksum) and `run_colab.ipynb`.
+2. Open https://colab.research.google.com, upload `run_colab.ipynb`, and set the runtime under
+   *Runtime > Change runtime type* to the GPU or TPU the agent asked for.
+3. Run the cells in order. They record the hardware, ask you to upload `bundle.tar.gz` (or read it from your Google
+   Drive), check it, install the environment, run `work/run.sh`, and download `colab_results.tar.gz` at the end.
+4. Put `colab_results.tar.gz` in `papers/<id>/` and tell the agent in the session. It unpacks it, checks the logs
+   and writes the level file.
+
+Colab disconnects idle sessions and ends long ones after some hours (sooner on the free tier). The agent splits long
+work into runs that fit, with checkpoints, so a disconnect loses at most one part: rerun the notebook and it
+resumes.
+
 ## Where the results go
 
 ```

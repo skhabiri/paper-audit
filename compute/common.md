@@ -6,6 +6,8 @@ These apply to L2 and L3 wherever they run. The target's own runbook (`compute/<
    with the chosen target and GPU. Say plainly if they do not fit (for example, CUDA-only code on a TPU, a 40 GB
    model on a 16 GB GPU) and propose an alternative. If the claim is about speed or a time budget, say how a GPU
    different from the paper's affects the comparison.
+   The GPU request may include a count ("2x A100 80GB"); without one, propose a count from L1's needs. Without
+   any GPU request, propose type, count, price and total, and wait for my OK.
 2. **Nothing paid starts without my OK.** Before creating, starting or resizing anything that costs money, show:
    target, GPU model and count, price per hour, estimated hours, estimated total, and how it will be stopped. Wait
    for a clear yes. Prefer that I start the machine myself when the runbook allows it.
