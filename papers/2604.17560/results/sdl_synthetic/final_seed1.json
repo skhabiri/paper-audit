@@ -1,0 +1,20 @@
+{
+  "rec_errors": {
+    "iter": 699.0,
+    "rec_errors_L1": 0.08624361585729821,
+    "lower_bound_L1": 0.08509661259809445,
+    "upper_bound_L1": 0.08739061911650198,
+    "rec_errors_LQ": 0.049248335518596704,
+    "lower_bound_LQ": 0.04676896548776605,
+    "upper_bound_LQ": 0.05172770554942736
+  },
+  "sparsities": {
+    "iter": 699.0,
+    "sparsities_L1": 0.8282812500000001,
+    "lower_bound_L1": 0.824180468824419,
+    "upper_bound_L1": 0.8323820311755812,
+    "sparsities_LQ": 0.8354375,
+    "lower_bound_LQ": 0.8335792414065852,
+    "upper_bound_LQ": 0.8372957585934149
+  }
+}

@@ -1,0 +1,7 @@
+dataset,method,variant_family,algorithm,seed,block_idx,block_clarke_distance_sq,block_clarke_distance,block_clarke_num_grad_samples,block_clarke_diag_samples,block_clarke_avg_sample_loss,block_clarke_active_convex_weights
+cifar10,full_sgd_bs4096_lr0p1,Full SGD,full_sgd,0,0,0.05576295824594029,0.23614181807960294,16,2048,2.094347655773163,2
+cifar10,full_sgd_bs4096_lr0p1,Full SGD,full_sgd,0,1,0.03159776606678825,0.1777576048071875,16,2048,2.0943470895290375,1
+cifar10,full_sgd_bs4096_lr0p1,Full SGD,full_sgd,0,2,0.024390194308055186,0.15617360310902476,16,2048,2.0943481773138046,1
+cifar10,bdc_bs4096_rho0p1_innerlr5e-03_it150,BDC,bdc,0,0,0.10922849809957827,0.33049734961051996,16,2048,2.113412007689476,3
+cifar10,bdc_bs4096_rho0p1_innerlr5e-03_it150,BDC,bdc,0,1,0.044545417661887854,0.21105785382659384,16,2048,2.1134121268987656,1
+cifar10,bdc_bs4096_rho0p1_innerlr5e-03_it150,BDC,bdc,0,2,0.01564581210582448,0.12508322072054462,16,2048,2.1134145706892014,1

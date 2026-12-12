@@ -5,7 +5,7 @@ Audits of five papers, run with this repository to test it. They are examples of
 | Paper | Level | Notes |
 |---|---|---|
 | [2604.01342](2604.01342/report.md) Hawkes prefix-scan likelihood | L1 | default run |
-| [2604.17560](2604.17560/report.md) Multi-block DC functions | L1 | code passed with `--code` (OpenReview supplementary) |
+| [2604.17560](2604.17560/report.md) Multi-block DC functions | L2 | code passed with `--code` (OpenReview supplementary); L2 run locally on CPU, CIFAR10 and synthetic SDL reproduce |
 | [2605.09209](2605.09209/report.md) Bilevel HG-MS | L1 | appendix claim added with `--claim` |
 | [2609.33993](2609.33993/report.md) ASTRA satellite topology | L1 | control: a paper whose main speed claim held up in our own runs |
 | [2610.37906](2610.37906/report.md) HRF-Res resonant reservoirs | L1 | default run |

@@ -3,3 +3,6 @@ papers/*/code/
 papers/*/work/.venv/
 .DS_Store
 papers/*/logs/
+papers/*/work/data/
+papers/*/results/**/checkpoints*/
+papers/*/work/__pycache__/
