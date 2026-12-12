@@ -1,0 +1,1 @@
+- MNIST data hyper-cleaning with a 60 s per-method wall-clock budget: HG-MS 86.98 ± 1.02% vs HG-BASELINE 81.22 ± 1.45% test accuracy at 40% label corruption, and 80.08 ± 2.52% vs 73.09 ± 4.86% at 60% (appendix hyper-cleaning table)

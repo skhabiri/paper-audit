@@ -2,9 +2,13 @@
 
 Check whether the main claims of an AI paper hold, and get a short report in a fixed format.
 
-You give it a paper. An AI agent ([Claude Code](https://claude.com/claude-code)) reads the paper, audits the
-authors' code, and, if you ask, reruns their experiments and tests the claims. Every step writes a file you can
-read, and the final report always has the same sections.
+You give it a paper. An AI agent reads the paper, audits the authors' code, and, if you ask, reruns their
+experiments and tests the claims. Every step writes a file you can read, and the final report always has the same
+sections.
+
+```bash
+./audit.sh 2604.01342          # read the paper and audit its code, then write papers/2604.01342/report.md
+```
 
 ## What you get
 
@@ -24,6 +28,45 @@ At the end, **`report.md`** gives, for each claim: a verdict (**holds**, **does 
 **not tested**), the concerns found, the evidence (paper vs measured, with source files), where the claim does
 hold, and how to rerun everything.
 
+## How it works: script, agent, instructions
+
+The work is split three ways. Each part does what it is good at.
+
+```
+ you ──► audit.sh ───────────────────────────────────────────────► report.md
+          │  fetch paper, make folders, pick levels, check results
+          │
+          ├─► agent + levels/L0_read.md ──► L0_read.md
+          ├─► agent + levels/L1_code.md ──► L1_code.md     (reads L0_read.md)
+          ├─► agent + levels/L2_reproduce.md ──► L2_reproduce.md   (interactive)
+          ├─► agent + levels/L3_test.md ──► L3_test.md     (interactive)
+          └─► agent + levels/report.md + template/report.md ──► report.md
+```
+
+| Part | What it does | What it never does |
+|---|---|---|
+| **The script** (`audit.sh`) | The mechanical, repeatable steps: downloads the paper, creates `papers/<id>/`, copies or clones the code, decides which levels to run and skips those already done, limits what the agent may do in unattended levels, saves the agent's full log, checks that each level wrote its file, and stops with a clear message if anything fails. | Judge the paper. It has no knowledge of any paper. |
+| **The agent** (Claude Code) | The judgment: reads the paper, picks the claims, finds the code online, maps paper settings to `file:line`, decides which warning signs are real, plans and runs experiments (L2/L3, with your approval), writes the level files and the report. | Decide the report's layout, change the rules, or edit the authors' code. |
+| **The instructions** (plain text) | Tell the agent what each level must do and the exact shape of its file (`levels/`), the warning signs (`levels/checklist.md`), the standing rules (`CLAUDE.md`) and the report layout (`template/report.md`). | Nothing on their own: they are read by the agent. |
+
+Each level reads the files of the levels before it, so the work builds up: L1 checks L0's claims in the code, L2
+uses L1's notes on the environment, L3 tests what L1 flagged, and the report only summarizes the level files.
+Because each level is a file, you can read, correct or delete one and rerun from there.
+
+### Which agent and model
+
+- **Tested with Claude Code only.** `audit.sh` calls the `claude` command. Claude Code also reads `CLAUDE.md`
+  automatically, which is how the standing rules reach the agent.
+- **Any model Claude Code offers** can be used with `--model` (for example `--model sonnet` for a cheaper L0/L1
+  pass). Without it, your Claude Code default is used.
+- **Other agents** (for example another vendor's coding-agent CLI) are possible but not tested. The instructions are
+  plain Markdown and do not depend on Claude. To switch, change the two functions `unattended` and `interactive`
+  in `audit.sh` to call the other tool, and make sure it reads `CLAUDE.md` (copy it to the file name that tool
+  reads, or put it at the start of each prompt). The agent must be able to read files, search the web, run shell
+  commands and write files.
+- **A plain chat model without tools will not work.** The levels need to open files, clone repositories and run
+  code.
+
 ## What is in this repository
 
 ```
@@ -40,79 +83,125 @@ paper-audit/
     report.md            instructions for writing the final report
   template/
     report.md            the fixed layout every report follows
-  papers/                created on first run: one folder per audited paper
-  .gitignore             keeps downloaded papers and code out of git
+  papers/                one folder per audited paper (2604.01342 is included as an example)
+  .gitignore             keeps downloaded papers, code and logs out of git
 ```
 
 | File | Purpose | How it is used |
 |---|---|---|
-| `audit.sh` | The only command you run. It downloads the paper, runs the levels in order up to the one you ask for, skips levels already done, and writes the report. | `./audit.sh <paper> [--level L0-L3] [--code <url or folder>] [--report-only]`. You may edit `READ_TOOLS` / `CODE_TOOLS` to change what the agent can do when it runs unattended. |
+| `audit.sh` | The only command you run (see [How it works](#how-it-works-script-agent-instructions)). | `./audit.sh <paper> [options]`, see [Usage](#usage). Edit `READ_TOOLS` / `CODE_TOOLS` near the end to change what the agent may do when it runs unattended. |
 | `CLAUDE.md` | The agent's standing rules: where files go, never editing the authors' code, logging every run, quoting the paper, reproducing first, writing the rule before running. | Claude Code reads it automatically in every level. Edit it to change how strict the audit is. |
-| `levels/checklist.md` | The list of warning signs (weak baselines, paper/code mismatches, numerics, weak statistics, ...), each with what to look for. | L0 flags them from the paper text; L1 confirms or clears them in the code. Add a row to teach the audit a new pattern. |
-| `levels/L0_read.md` | What L0 does and the exact shape of `L0_read.md`. | Passed to the agent by `audit.sh`. `{{P}}` and `{{ID}}` are filled in with the paper's folder and ID. |
+| `levels/checklist.md` | The warning signs (weak baselines, paper/code mismatches, numerics, weak statistics, ...), each with what to look for. | L0 flags them from the paper text; L1 confirms or clears them in the code. Add a row to teach the audit a new pattern. |
+| `levels/L0_read.md` | What L0 does and the exact shape of `L0_read.md`. | Sent to the agent by `audit.sh`, with `{{P}}` and `{{ID}}` replaced by the paper's folder and ID. |
 | `levels/L1_code.md` | What L1 does (find the code, map paper settings to `file:line`, check flags, plan L2) and the shape of `L1_code.md`. | Same as above. |
 | `levels/L2_reproduce.md` | What L2 does (agree a plan with you, set up the environment, run the authors' code, compare numbers). | Same, in an interactive session where you approve each command. |
 | `levels/L3_test.md` | What L3 does (write the pass/fail rule, wait for your OK, build and run the test, apply the rule) and the shape of `L3_test.md`. | Same, interactive. |
-| `levels/report.md` | How to fill in the report: only from the level files, keep the template's layout, fixed verdict words. | Run by `audit.sh` at the end of every call, and alone with `--report-only`. |
+| `levels/report.md` | How to fill in the report: only from the level files, keep the template's layout, fixed verdict words. | Run at the end of every call, or alone with `--report-only`. |
 | `template/report.md` | The report layout, with `<...>` placeholders. | Copied into `papers/<id>/report.md` and filled in. Change it to change every future report. |
-| `papers/<id>/` | Everything about one paper: the paper, its code, the level files, our code, results, logs and the report. | Created by `audit.sh`; described in [Where the results go](#where-the-results-go). |
+| `papers/<id>/` | Everything about one paper. | Created by `audit.sh`; see [Where the results go](#where-the-results-go). |
 
-Nothing here is a program except `audit.sh`. The audit's behaviour lives in the plain-text files, so you change it
-by editing text.
+`audit.sh` is the only program. Everything else is plain text, so you change the audit's behaviour by editing text.
 
 ## Requirements
 
-- [Claude Code](https://claude.com/claude-code) (`claude` on your PATH), signed in
+- [Claude Code](https://claude.com/claude-code) installed (`claude` on your PATH) and signed in (run `claude` once)
 - `git` and `curl`
 - For L2/L3 only: [`uv`](https://docs.astral.sh/uv/) for Python environments, and whatever hardware the paper needs
-
-## Quick start
-
-```bash
-./audit.sh 2604.17560
-```
-
-That downloads the paper from arXiv, runs L0 and L1, and writes the report. Open `papers/2604.17560/report.md`.
-
-To go deeper on the same paper (finished levels are not repeated):
-
-```bash
-./audit.sh 2604.17560 --level L2     # reproduce the authors' numbers
-./audit.sh 2604.17560 --level L3     # test the claims
-```
 
 ## Usage
 
 ```
-./audit.sh <paper> [--level L0|L1|L2|L3] [--code <git URL | folder>] [--report-only]
+./audit.sh <paper> [--level L0|L1|L2|L3] [--code <git URL | folder>] [--claim "<text>"]...
+                   [--model <name>] [--report-only]
 ```
 
-| Argument | Meaning |
-|---|---|
-| `<paper>` | an arXiv ID (`2604.17560`), an arXiv link, or a local PDF (`~/Downloads/paper.pdf`) |
-| `--level` | how deep to go; default `L1` |
-| `--code` | the authors' code, if you already know where it is (a git URL or a local folder). Otherwise L1 looks for it |
-| `--report-only` | rebuild `report.md` from the existing level files without running anything |
+| Option | Meaning | Default |
+|---|---|---|
+| `<paper>` | an arXiv ID (`2604.01342`), an arXiv link, or a local PDF | required |
+| `--level` | how deep to go; earlier levels run first if they are missing | `L1` |
+| `--code` | the authors' code: a git URL or a local folder. Use it when the code is not linked from the paper | L1 searches for it |
+| `--claim` | a claim you want covered, in your words or as a table/figure reference. Included even if it is in an appendix. Repeat for several | the agent picks the 1-5 main claims |
+| `--model` | the Claude model for every level (`opus`, `sonnet`, or a full model name) | your Claude Code default |
+| `--report-only` | rebuild `report.md` from the existing level files; run no level | off |
 
-To redo a level, delete its file (for example `papers/<id>/L1_code.md`) and run again.
+Levels already done are skipped. To redo one, delete its file and run again.
+
+### Examples, using the four test papers
+
+**Basic audit from an arXiv ID.** The Hawkes prefix-scan paper: the paper links its GitHub repository, so L1
+finds the code by itself.
+
+```bash
+./audit.sh 2604.01342
+```
+
+**Code that L1 cannot reach.** The multi-block DC paper's code is only in the OpenReview supplementary, which sits
+behind a browser check. Download the supplementary zip in a browser, unzip it, and pass the folder:
+
+```bash
+./audit.sh 2604.17560 --code ~/Downloads/dc_supplementary
+```
+
+**A specific claim, even in an appendix.** The bilevel HG-MS paper's main claims are LLM results; to audit the
+MNIST hyper-cleaning table in the appendix as well:
+
+```bash
+./audit.sh 2605.09209 --claim "MNIST hyper-cleaning, 60 s budget: HG-MS 86.98% vs HG-BASELINE 81.22% at 40% corruption"
+```
+
+**Code from a git URL, cheaper model.** The HRF-Res paper, with its repository given directly and a cheaper model
+for the reading levels:
+
+```bash
+./audit.sh 2610.37906 --code https://github.com/AuroraMicheli/HRF-Res --model sonnet
+```
+
+**A local PDF** (not on arXiv, or a specific version). The folder name comes from the file name:
+
+```bash
+./audit.sh ~/Downloads/hrf_res_camera_ready.pdf --code https://github.com/AuroraMicheli/HRF-Res
+```
+
+**Going deeper.** After L1, reproduce the authors' numbers, then test the claims. Both are interactive:
+
+```bash
+./audit.sh 2604.17560 --level L2     # runs the authors' notebook; you approve the plan and commands
+./audit.sh 2604.17560 --level L3     # writes the pass/fail rule; runs only after you approve it
+```
+
+**Redo one level.** For example, after improving `levels/checklist.md`:
+
+```bash
+rm papers/2610.37906/L1_code.md
+./audit.sh 2610.37906
+```
+
+**Rebuild the report only.** For example, after changing `template/report.md`:
+
+```bash
+./audit.sh 2604.01342 --report-only
+```
 
 ## Where the results go
 
 ```
 papers/<id>/
-  paper/            the paper (PDF, LaTeX source when arXiv has it)
+  paper/            the paper (PDF, LaTeX source when arXiv has it, SOURCE.txt: where and when it was fetched)
   code/             the authors' code at a pinned commit (never edited)
+  focus.md          the claims you asked for with --claim
   L0_read.md        claims, comparisons, warning signs
   L1_code.md        paper vs code, flags confirmed or cleared, what L2 needs
   L2_reproduce.md   the authors' numbers vs ours
   L3_test.md        the rules, the results, the verdicts
   work/             our own code for L2/L3 (environment, wrappers, run.sh)
   results/          numbers and figures from our runs
-  logs/             the full record of every step and every run
+  logs/             the agent's full log for every level, and every experiment run
   report.md         the final report
 ```
 
-`paper/`, `code/` and `logs/` are not committed to git (see `.gitignore`): the first two are other people's work and can be downloaded again, and the logs are full agent transcripts that contain local file paths. Everything else is.
+`paper/`, `code/` and `logs/` are not committed to git (see `.gitignore`): the first two are other people's work
+and can be downloaded again, and the logs are full agent transcripts that contain local file paths. Everything
+else is.
 
 ## The report
 
@@ -127,14 +216,22 @@ Every report has the same seven sections, from [`template/report.md`](template/r
 7. **Provenance:** paper and code versions, where the logs are
 
 A claim is only marked **holds** or **does not hold** after an L3 test. Before that it is **not tested**, and
-anything suspicious is listed as a concern.
+anything suspicious is listed as a concern. See [`papers/2604.01342/report.md`](papers/2604.01342/report.md)
+for an L1 example.
 
 ## What the agent looks for
 
-The warning signs are in [`levels/checklist.md`](levels/checklist.md): weak or unequally tuned baselines,
-differences between the paper and its code, float32 numerical problems, weak statistics, unstated compute
-cost, hardware-dependent results, selective reporting, data leakage. Each one has changed the verdict on a real
-paper.
+The warning signs are in [`levels/checklist.md`](levels/checklist.md). Examples from the test papers:
+
+| Warning sign | Example |
+|---|---|
+| weak baseline | Hawkes: the sequential baseline is an uncompiled Python loop, so the "64-core CPU" does nothing for it |
+| unequal tuning | HRF-Res: the method searches connectivity and input density; the LIF baseline has them fixed |
+| paper/code mismatch | bilevel: the paper says 500 validation images, the code uses 100 |
+| numerics | Hawkes: a float32 gradient computed from absolute times loses precision as sequences grow |
+| unstated cost | DC: each method update takes 50-150 inner gradient steps, compared per epoch against one SGD step |
+| weak statistics | bilevel: single seeds, and margins inside the confidence intervals |
+| code elsewhere | DC: no link in the paper; the code is only in the OpenReview supplementary |
 
 ## The rules the agent follows
 
@@ -142,9 +239,35 @@ From [`CLAUDE.md`](CLAUDE.md), in short: quote the paper and cite the code by `f
 number before testing anything; write the pass/fail rule before running; never edit the authors' code; log every
 run, including failures; report the settings where the claim holds too; every number comes from a file.
 
+## When something goes wrong
+
+`audit.sh` stops at the first problem and prints `[error]` with the cause and what to do. The common cases:
+
+| Message starts with | Cause | Fix |
+|---|---|---|
+| `the claude command was not found` | Claude Code is not installed or not on PATH | install it from https://claude.com/claude-code, then run `claude` once to sign in |
+| `not a file or an arXiv ID` | the paper argument is neither an existing file nor an ID like `2604.01342` | check the ID or the file path |
+| `could not download arXiv ...` / `... is not a PDF` | wrong ID, no network, or arXiv sent a block page | check the ID on arxiv.org; or download the PDF yourself and pass its path |
+| `could not clone ...` | wrong URL, a private repository, or no network | check the URL in a browser; for private code, clone it yourself and pass the folder |
+| `--code folder does not exist` | a typo in the folder path | check the path |
+| `L1_code failed` / `did not write ...` | the agent stopped: not signed in, usage limit reached, or it ran out of turns | the message shows the agent's last words and the log path; fix the cause and rerun (finished levels are kept) |
+| `report failed` | same causes as above, for the report step | fix and rerun with `--report-only`; the previous report is kept (`[warn] previous report kept`) |
+| `nothing to report` | `--report-only` with no level files | run a level first |
+| `... needs a value` / `unknown option` / `--level must be ...` | a typing mistake in the options | the usage text is printed above the message |
+
+Warnings (`[warn]`) do not stop the run, for example when arXiv has no LaTeX source (the PDF is used) or when
+`--code` is given but `code/` already exists (delete `papers/<id>/code/` to replace it).
+
+To see what the agent did in any level, open its log in `papers/<id>/logs/`. Each line is one event; the last
+`"type":"result"` line has the outcome and the cost.
+
 ## Limits
 
 - The agent can be wrong. Every claim in a level file cites the paper or the code, so check what matters to you.
 - L0 and L1 find warning signs, not verdicts. Only an L3 test decides whether a claim holds.
+- Some code cannot be fetched unattended (OpenReview supplementaries are behind a browser check). Use `--code`.
+- The agent picks the main claims; a claim in an appendix is covered only if you name it with `--claim`.
 - L2/L3 can need GPUs, datasets and time the paper does not mention. L1's "For L2" section estimates this first.
-- Unattended levels use your Claude Code account and its usage limits.
+- Each level uses your Claude Code account and its usage limits. On the test papers one L0+L1 audit with its report
+  cost about $4-9 in API terms (L0 ~$1-2, L1 ~$2-6, report <$1; more for large repositories). The cost of each level
+  is printed when it ends.
