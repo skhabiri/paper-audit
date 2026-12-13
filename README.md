@@ -142,10 +142,20 @@ step says what to choose and links to the details.
    - **Another coding agent** (it must read files, search the web, run shell commands and write files): change the
      two functions `unattended` and `interactive` in `audit.sh` to call it, and make it read `CLAUDE.md`. See
      [Which agent and model](#which-agent-and-model). This is untested; a chat model without tools will not work.
-2. **Read and audit the code (L0 + L1).** Give the arXiv ID, an arXiv link or a local PDF:
+2. **Read and audit the code (L0 + L1).** Point to the paper in one of three ways:
    ```bash
-   ./audit.sh <arXiv ID | arXiv link | paper.pdf>
+   ./audit.sh 2604.01342                             # an arXiv ID
+   ./audit.sh https://arxiv.org/abs/2604.01342       # an arXiv link (abs/ or pdf/)
+   ./audit.sh ~/Downloads/my_paper.pdf               # a PDF on your disk
    ```
+   - **arXiv ID or link:** the script downloads the PDF and, when arXiv has it, the LaTeX source, which the agent
+     quotes from. A version suffix (`v2`) is dropped and arXiv's current version is fetched; to audit one specific
+     version, download that PDF and pass its path.
+   - **Other links do not work** (OpenReview, a journal or conference page): download the PDF in a browser and pass
+     its path.
+   - **A local PDF:** it must be one PDF file, not a folder. The audit folder is named after the file
+     (`papers/my_paper/`), so give it a meaningful name first. There is no LaTeX source and no arXiv ID to search
+     with, so add `--code` if you know where the code is.
    - The code is not linked from the paper (for example, it is only in an OpenReview supplementary)? Download it
      yourself and add `--code <folder or git URL>`.
    - You care about a claim in an appendix, or a specific table? Add `--claim "<text or Table 3>"`. Repeat for
