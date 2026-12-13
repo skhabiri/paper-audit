@@ -1,0 +1,3 @@
+algorithm,best_up_to_iteration,iteration,train_acc_mean,test_acc_mean,val_loss_mean,g_train_mean,train_acc_std,test_acc_std,val_loss_std,g_train_std,train_acc_n,test_acc_n,val_loss_n,g_train_n,train_acc_ci_low,train_acc_ci_high,test_acc_ci_low,test_acc_ci_high,val_loss_ci_low,val_loss_ci_high,g_train_ci_low,g_train_ci_high
+HG-MS,299,299,90.61999917030334,89.17999863624573,0.07042240351438522,0.36147820949554443,,,,,1,1,1,1,,,,,,,,
+HG-baseline,299,299,90.70000052452087,88.96999955177307,0.009675033390522003,0.20084574818611145,,,,,1,1,1,1,,,,,,,,

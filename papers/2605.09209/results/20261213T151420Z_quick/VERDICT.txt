@@ -1,0 +1,18 @@
+L3 verdict, 2605.09209 C1, matched outer steps = 3, mode = quick
+source: papers/2605.09209/results/20261213T151420Z_quick/L3_pairs.csv (from each rho*_s*/history_all_runs.csv)
+
+rho=0.4: n=2 seeds [2424, 2425]
+  HG-baseline test acc @step 3: 87.27 +- 6.10   (paper 60 s: 81.22)
+  HG-MS       test acc @step 3: 86.55 +- 2.73   (paper 60 s: 86.98)
+  paired diffs: -0.45 -0.98
+  mean diff -0.72, 95% t-CI [-4.08, 2.65]  (paper 60 s gap 5.76)
+  rule: inconclusive (incomplete: not 5 seeds 2424-2428 in full mode)
+
+rho=0.6: n=2 seeds [2424, 2425]
+  HG-baseline test acc @step 3: 81.34 +- 9.53   (paper 60 s: 73.09)
+  HG-MS       test acc @step 3: 77.72 +- 42.69   (paper 60 s: 80.08)
+  paired diffs: -6.23 -1.01
+  mean diff -3.62, 95% t-CI [-36.78, 29.54]  (paper 60 s gap 6.99)
+  rule: inconclusive (incomplete: not 5 seeds 2424-2428 in full mode)
+
+OVERALL: INCONCLUSIVE

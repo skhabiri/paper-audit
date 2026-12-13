@@ -1,0 +1,2 @@
+L3 timing: device=cuda steps=5 seeds=2424 2425 2426 2427 2428 -> /workspace/audit/2605.09209/results/20261213T191048Z_timing
+jobs finished, any failure=0  Sun Dec 13 19:11:30 UTC 2026

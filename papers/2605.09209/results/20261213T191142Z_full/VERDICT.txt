@@ -1,0 +1,18 @@
+L3 verdict, 2605.09209 C1, matched outer steps = 300, mode = full
+source: /workspace/audit/2605.09209/results/20261213T191142Z_full/L3_pairs.csv (from each rho*_s*/history_all_runs.csv)
+
+rho=0.4: n=5 seeds [2424, 2425, 2426, 2427, 2428]
+  HG-baseline test acc @step 300: 82.31 +- 1.75   (paper 60 s: 81.22)
+  HG-MS       test acc @step 300: 85.58 +- 2.19   (paper 60 s: 86.98)
+  paired diffs: 3.37 3.06 5.09 3.12 1.74
+  mean diff 3.28, 95% t-CI [1.79, 4.76]  (paper 60 s gap 5.76)
+  rule: holds (strong; strong needs all 5 seeds > 0 and mean >= 2.88)
+
+rho=0.6: n=5 seeds [2424, 2425, 2426, 2427, 2428]
+  HG-baseline test acc @step 300: 73.60 +- 1.68   (paper 60 s: 73.09)
+  HG-MS       test acc @step 300: 79.26 +- 2.67   (paper 60 s: 80.08)
+  paired diffs: 3.11 4.53 5.83 7.35 7.48
+  mean diff 5.66, 95% t-CI [3.34, 7.98]  (paper 60 s gap 6.99)
+  rule: holds (strong; strong needs all 5 seeds > 0 and mean >= 3.49)
+
+OVERALL: HOLDS (strong)

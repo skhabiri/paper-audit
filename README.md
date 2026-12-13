@@ -194,8 +194,7 @@ for the reading levels:
 ./audit.sh 2604.17560 --level L3     # writes the pass/fail rule; runs only after you approve it
 ```
 
-The DC paper is the one example taken through every level, all on a laptop CPU (Apple M1 Pro, no GPU, $0 of
-compute):
+The DC paper was taken through every level on a laptop CPU (Apple M1 Pro, no GPU, $0 of compute):
 
 - **L2** ran the authors' notebook for about 17 hours. The CIFAR10 means came within 0.32 points of the paper, and
   19 of 20 runs matched the authors' own log per seed. The synthetic dictionary-learning result also reproduced.
@@ -219,7 +218,14 @@ installed the locked environment, ran the four C1 settings (5 paired seeds each)
 removed the pod: about 45 minutes, about $2.20. All eight MNIST accuracies came within the paper's confidence
 intervals, and HG-MS beat the baseline on 20 of 20 paired seeds. The pod managed 4-7× fewer steps in the 60 s than
 the paper reports, which the report records as a hardware deviation. See
-[`L2_reproduce.md`](papers/2605.09209/L2_reproduce.md) and [`report.md`](papers/2605.09209/report.md).
+[`L2_reproduce.md`](papers/2605.09209/L2_reproduce.md).
+
+A minimal L3 followed on a second pod (`--level L3 --compute runpod`), about 18 minutes, under $1. It tested one
+claim (C1) with one test: both methods at 300 outer steps each instead of 60 s, so the comparison no longer depends
+on hardware speed. The claim **holds**: HG-MS beat the baseline on all 5 paired seeds at both noise levels, by +3.3
+and +5.7 points. The gap is smaller than the paper's 60 s gap, and the test does not show that the gain comes from
+the selection step itself. See [`L3_test.md`](papers/2605.09209/L3_test.md) and
+[`report.md`](papers/2605.09209/report.md).
 
 **Google Colab.** The Hawkes timing on a Colab A100 (the agent builds a notebook and a bundle; you run them in the
 browser and give back the results file):

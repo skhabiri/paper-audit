@@ -1,0 +1,2 @@
+L3 quick: device=cpu steps=3 seeds=2424 2425 -> papers/2605.09209/results/20261213T151420Z_quick
+jobs finished, any failure=0  Sun Dec 13 15:14:37 UTC 2026

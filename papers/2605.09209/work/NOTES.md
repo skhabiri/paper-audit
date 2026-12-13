@@ -14,3 +14,12 @@
   `sys.path`. The code was read in L1 before running.
 - CPU dry run on the Mac (2026-12-12): `bash work/run.sh quick cpu`, both methods, no errors, no download
   (`logs/L2_smoke_cpu_*.log`, `results/L2_smoke_cpu/`).
+
+## L3 (2026-12-13)
+- `run.sh quick|full` now runs the L3 test (C1, matched outer steps, rule in `L3_test.md`). The L2 modes were renamed
+  `l2-quick` / `l2-full`; `anchor` and `hardware` are unchanged. The authors' code is still run unchanged.
+- Each (rho, seed) is one invocation `--runs 1 --seed-offset <seed-2424> --outer-iterations <steps>` with no time
+  budget; the jobs run in parallel (step-matched, so timing does not affect results).
+- `l3_verdict.py` applies the written rule to each job's `history_all_runs.csv` and writes `VERDICT.txt`.
+- CPU dry run on the Mac: `bash work/run.sh quick cpu 3` (`results/20261213T151420Z_quick/`, `logs/L3_quick_*`,
+  `logs/L3_dryrun_cpu_*.log`), all jobs exit 0, no download.

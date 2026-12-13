@@ -1,7 +1,7 @@
 # Audit report: Select-then-differentiate: Solving Bilevel Optimization with Manifold Lower-level Solution Sets
 
 **Paper:** Saeed Masiha, Zebang Shen, Negar Kiyavash, Niao He (EPFL; ETH Zürich), NeurIPS 2026 style preprint, May 2026 (*inferred* from the ID), arXiv 2605.09209 · **Code:** https://github.com/msmasiha1997/Experiment_HG_MS_paper at dd3e6bde7babc28b6122f7186aad180a019bca8d · **Audited:** 2026-12-13
-**Deepest level reached:** L2 reproduce
+**Deepest level reached:** L3 test
 
 > **About this report.** Written by an AI agent following this repository's instructions. Until a claim has an
 > L3 test, its verdict is "not tested" and the concerns listed are warning signs to check, not findings that the
@@ -11,46 +11,47 @@
 ## 1. Summary
 | Claim | Verdict | Concerns | Level |
 |---|---|---|---|
-| C1: MNIST hyper-cleaning, HG-MS beats HG-baseline at 60 s (ρ = 0.4, 0.6) (focus) | not tested | Reproduced at L2 (all 8 accuracies within the paper's CIs; HG-MS ahead on 20/20 paired seeds). Open: HG-baseline differs from HG-MS in five ways besides selection, so the gap is not shown to come from selection; validation set is 100 points in code, not the stated 500; undescribed selection gate; no launcher for the 60 s runs; wall-clock budget, and our H100 ran 4-7× fewer steps than the paper's | L2 |
+| C1: MNIST hyper-cleaning, HG-MS beats HG-baseline (ρ = 0.4, 0.6) (focus) | holds | Strong by the written rule, but the strength bar is cleared by only 0.40 at ρ = 0.4. At matched outer steps the gap is smaller than the paper's 60 s gap (3.28 vs 5.76 at ρ = 0.4). Open: HG-baseline differs from HG-MS in five ways besides selection, so the gain is not shown to come from selection; validation set is 100 points in code, not the stated 500; undescribed selection gate; no launcher for the 60 s runs | L3 |
 | C2: HG-MS best on every GSM8K/MATH column for three 7-9B models | not tested | Single seed; 4 of 6 margins smaller than the paper's own eval CI half-widths; LoRA settings, ScaleBiO LRs and 12 h/15 h budgets in the paper match no launcher; N = 4 is the best of N ∈ {2, 4, 8}; HG-MS tuned far more than baselines; baselines are simplified in-house versions | L1 |
 | C3: Qwen2.5-32B, HG-MS beats ScaleBiO by 4.18 (GSM8K) / 2.03 (MATH) | not tested | Single seed; 32B launcher differs from the paper on budget, LRs, alpha, validation set, LoRA and GPU count (4-8 GPUs, not one H100); HG-MS/ScaleBiO rows may be 7B mixtures transferred to 32B; 2 of 5 baselines OOM | L1 |
 | C4: MT-Bench, HG-MS "competitive or best" | not tested | Single seed; every winning margin (≤ 0.12) is far below the paper's own 0.30-0.50 half-widths; outer LRs span 0.01-10.0; ~42 HG-MS configs tuned vs 0-2 for others; default budget in code is 1,004 s, not 9-15 h; judge temperature not set on the primary path | L1 |
 | C5: GPT-2 two-source reweighting, HG-MS best test loss | not tested | Single seed, no variance; margins 0.006-0.017 nats; code uses 4 branches vs the stated 2; HG-MS tuned on 3 configs vs 0 for ScaleBiO | L1 |
 | C6: Unique optimistic selection gives a C¹ hyper-objective with a pseudoinverse hyper-gradient (theory) | not tested | Proof not checked; the experiments run a heuristic (few SGD/AdamW branches), not the analysed algorithm | L1 |
 
-Levels run: L0 read, L1 code audit, L2 reproduce (C1 only). L3 test: not run.
-
 The paper proposes HG-MS, a bilevel method that runs several lower-level solutions and picks the best one before
-taking a hyper-gradient. It claims HG-MS beats a no-selection baseline on MNIST label-noise cleaning and on LLM
-data-reweighting benchmarks. Running the authors' own code on one H100, we got the paper's MNIST numbers back (C1),
-and HG-MS was ahead on every paired seed. But the baseline differs from HG-MS in more than the selection step, so the
-run does not show that selection causes the gain. No L3 test was run, so no claim is confirmed or refuted. The LLM
-claims (C2-C5) were only read, not run. Their code settings often differ from the paper, launchers are missing, and
-most results are single-seed with margins inside the paper's own error bars. Treat them as weakly supported.
+taking a hyper-gradient, and claims it beats a no-selection baseline on MNIST label-noise cleaning and LLM
+data-reweighting benchmarks. On MNIST (C1), the authors' code reproduced the paper's numbers, and a pre-registered
+test at an equal number of outer steps found HG-MS still ahead on all 10 paired seeds, so the claim holds there,
+though the gap is smaller than in the paper's 60 s comparison and the test does not show the gain comes from the
+selection step itself. The LLM claims (C2-C5) were only read, not run: code settings often differ from the paper,
+launchers are missing, and most results are single-seed with margins inside the paper's own error bars.
 
 ## 2. Claims
-### C1: MNIST hyper-cleaning, HG-MS beats HG-baseline at 60 s (ρ = 0.4, 0.6)
+### C1: MNIST hyper-cleaning, HG-MS beats HG-baseline (ρ = 0.4, 0.6)
 - **Claim:** "Mean $\pm$ 95\% CI accuracies (in \%) at a fixed wall-clock budget per algorithm: 60s for $\rho\in\{0.4,0.6\}$ (5 runs each), and 120s for $\rho=0.8$ (5 runs)." HG-MS test 86.98 ± 1.02 vs HG-baseline 81.22 ± 1.45 (ρ = 0.4); 80.08 ± 2.52 vs 73.09 ± 4.86 (ρ = 0.6) (Appendix, Table `tab:dhc-acc`, `Appendix_neurips.tex:3791-3812`; from `L0_read.md`)
 - **Compared against:** HG-baseline: differentiable AdamW unroll, 20 inner steps, lower LR 5e-3, upper AdamW LR 0.1; MNIST, 784→300→10 sigmoid MLP, 5,000 train / 500 val / 10,000 test, 60 s per method on one H100, 5 runs (`Appendix_neurips.tex:3739-3787`; from `L0_read.md`)
 - **Concerns:**
-  - `paper_code_mismatch`: confirmed. The validation set is 100 points, not 500, for every method (`DHC/ITD_baseline.py:228`, `DHC/ITD_minima_selection.py:605`). The selection step has a gate the paper does not describe (≥ 0.01 and ≥ 1.96·SE improvement, `DHC/ITD_minima_selection.py:391-432`). Branches start from independent random inits (`:708-723`). (`L1_code.md`) L2 ran the code as is and matched the paper, which suggests the paper's numbers also came from the 100-point path (*inferred*, `L2_reproduce.md` Notes 4). The cosine upper LR never reaches the stated 0.01. With ~47 HG-MS steps it stays ≈0.1, and both horizons tried (1000, 30000) reproduce the paper (`L2_reproduce.md` Notes 3).
-  - `unequal_tuning`: confirmed, size of the effect open. HG-baseline differs from HG-MS in five ways: hyper-gradient estimator, lower LR, lower batch, upper LR schedule and number of trajectories. So the gap cannot be put down to selection alone. The "pilot sweep" has no script in the repo. (`L1_code.md`) Not tested: needs the L3 selection-only ablation.
-  - `selective_reporting`: confirmed. No launcher exists for the ρ = 0.4/0.6, 60 s runs, and no raw outputs are tracked (`.gitignore:1-26`). (`L1_code.md`) L2 rebuilt the command from the ρ = 0.8 script and the paper and still matched (`L2_reproduce.md`).
-  - `weak_statistics`: cleared for the sign of the gap. The paper gives only unpaired 5-run t-intervals, which overlap at ρ = 0.6 (`L0_read.md`). Runs share seeds (`DHC/run_all_algorithms.py:455, :520, :563`). L2's paired differences have CIs that exclude 0 at both ρ, and HG-MS wins on all 20 paired seeds (`results/L2_summary.csv`). The ρ = 0.6 per-seed spread is wide (2.30-8.81).
-  - `hardware_dependence`: confirmed. The budget is wall-clock (`DHC/ITD_baseline.py:310-315`), and per-step evaluation counts against it (`DHC/run_all_algorithms.py:527, :591`) (`L1_code.md`). On our H100 PCIe, HG-MS ran ~47 outer steps and HG-baseline ~270 in 60 s. The paper reports 312 and 1,191 (`results/L2_rho0p4_oi1000/finals_mean_std.csv`). Accuracies still matched. A step-matched run was not done. (`L2_reproduce.md` Notes 1)
-  - `data_leakage`: cleared. The split is disjoint slices of one permutation (`DHC/ITD_baseline.py:78-86`, `L1_code.md`). The table matches the value-at-60 s file, not the best-so-far *test* file, so the numbers are not selected on test (`L2_reproduce.md` Notes 2). Side note, not tested: on the best-so-far metric the HG-MS lead shrinks to +0.6 (ρ = 0.4) and +0.3 (ρ = 0.6).
+  - `hardware_dependence`: tested in L3; does not break the claim. The paper's budget is wall-clock (`DHC/ITD_baseline.py:310-315`), with per-step evaluation inside the timed loop (`DHC/run_all_algorithms.py:527, :591`) (`L1_code.md`). Our H100 PCIe ran ~47 HG-MS and ~270 HG-baseline steps in 60 s vs the paper's 312 and 1,191, yet accuracies matched (`L2_reproduce.md` Notes 1). At 300 matched outer steps HG-MS still wins on all 10 paired seeds (`results/20261213T191142Z_full/L3_pairs.csv`). The gap is smaller than at 60 s, by about 2.5 points at ρ = 0.4 and 1.3 at ρ = 0.6 (`L3_test.md`). An HG-MS step costs ~6.7× more GPU time, so matching steps is not matching compute (`L3_test.md`).
+  - `unequal_tuning`: confirmed, open. HG-baseline differs from HG-MS in five ways: hyper-gradient estimator (unroll vs implicit CG), lower LR (5e-3 vs 2e-2), lower batch (full vs 256), upper LR schedule (constant vs cosine) and number of trajectories (1 vs 8). The "pilot sweep" has no script in the repo. (`L1_code.md`) The L3 test did not separate selection from these differences (`L3_test.md`).
+  - `paper_code_mismatch`: confirmed. The validation set is 100 points, not 500, for every method (`DHC/ITD_baseline.py:228`, `DHC/ITD_minima_selection.py:605`). The selection step has a gate the paper does not describe (≥ 0.01 and ≥ 1.96·SE improvement, `DHC/ITD_minima_selection.py:391-432`). Branches start from independent random inits (`:708-723`). (`L1_code.md`) L2 ran the code as is and matched the paper, which suggests the paper's numbers came from the 100-point path (*inferred*, `L2_reproduce.md` Notes 4). In 60 s the cosine upper LR stays ≈0.1 and never reaches the stated 0.01 (`L2_reproduce.md` Notes 3); in the 300-step L3 test it does decay to 0.01 (`L3_test.md`).
+  - `selective_reporting`: confirmed. No launcher exists for the ρ = 0.4/0.6, 60 s runs, and no raw outputs are tracked (`.gitignore:1-26`) (`L1_code.md`). L2 rebuilt the command and still matched (`L2_reproduce.md`).
+  - `weak_statistics`: cleared for the sign of the gap. The paper gives only unpaired 5-run t-intervals, which overlap at ρ = 0.6 (`L0_read.md`). Runs share seeds, and the paired differences have CIs that exclude 0 at both ρ in L2 (`results/L2_summary.csv`) and L3 (`results/20261213T191142Z_full/L3_pairs.csv`).
+  - `data_leakage`: cleared. The split is disjoint slices of one permutation (`DHC/ITD_baseline.py:78-86`, `L1_code.md`). The table matches the value-at-60 s file, not the best-so-far *test* file (`L2_reproduce.md` Notes 2). Side note, not tested: on the best-so-far metric the HG-MS lead shrinks to +0.6 (ρ = 0.4) and +0.3 (ρ = 0.6).
 - **Evidence:**
   | Setting | Paper | Measured | Source |
   |---|---|---|---|
-  | ρ = 0.4, 60 s, test acc. HG-MS / HG-baseline, outer-it 1000 | 86.98 ± 1.02 / 81.22 ± 1.45 | 87.76 ± 1.94 / 82.47 ± 1.59 | `results/L2_rho0p4_oi1000/summary_last_time_mean_ci.csv` |
-  | ρ = 0.4, 60 s, test acc. HG-MS / HG-baseline, outer-it 30000 | 86.98 ± 1.02 / 81.22 ± 1.45 | 86.45 ± 1.94 / 82.27 ± 1.72 | `results/L2_rho0p4_oi30000/summary_last_time_mean_ci.csv` |
-  | ρ = 0.6, 60 s, test acc. HG-MS / HG-baseline, outer-it 1000 | 80.08 ± 2.52 / 73.09 ± 4.86 | 79.67 ± 3.38 / 73.46 ± 1.98 | `results/L2_rho0p6_oi1000/summary_last_time_mean_ci.csv` |
-  | ρ = 0.6, 60 s, test acc. HG-MS / HG-baseline, outer-it 30000 | 80.08 ± 2.52 / 73.09 ± 4.86 | 80.51 ± 1.26 / 73.85 ± 1.55 | `results/L2_rho0p6_oi30000/summary_last_time_mean_ci.csv` |
-  | ρ = 0.4, paired gap HG-MS − HG-baseline (oi 1000 / 30000) | 5.76 (from table means) | 5.28 ± 1.69 / 4.18 ± 0.72 | `results/L2_summary.csv` |
-  | ρ = 0.6, paired gap HG-MS − HG-baseline (oi 1000 / 30000) | 6.99 (from table means) | 6.21 ± 3.04 / 6.66 ± 2.66 | `results/L2_summary.csv` |
-  | ρ = 0.4, outer steps in 60 s, HG-MS / HG-baseline | 312 / 1,191 | 46.6 / 273.6 | `results/L2_rho0p4_oi1000/finals_mean_std.csv` |
-- **Verdict:** not tested. No L3 test was run. The L2 reproduction is strong for the sign of the gap (20/20 paired seeds), but it does not separate the effect of selection from the other differences between the two methods.
-- **Where it holds:** not tested (L2 reproduced the paper's numbers and the HG-MS lead at ρ = 0.4 and 0.6, 60 s, on 1× H100 PCIe, seeds 2424-2428)
+  | L2: ρ = 0.4, 60 s, test acc. HG-MS / HG-baseline, outer-it 1000 | 86.98 ± 1.02 / 81.22 ± 1.45 | 87.76 ± 1.94 / 82.47 ± 1.59 | `results/L2_rho0p4_oi1000/summary_last_time_mean_ci.csv` |
+  | L2: ρ = 0.4, 60 s, test acc. HG-MS / HG-baseline, outer-it 30000 | 86.98 ± 1.02 / 81.22 ± 1.45 | 86.45 ± 1.94 / 82.27 ± 1.72 | `results/L2_rho0p4_oi30000/summary_last_time_mean_ci.csv` |
+  | L2: ρ = 0.6, 60 s, test acc. HG-MS / HG-baseline, outer-it 1000 | 80.08 ± 2.52 / 73.09 ± 4.86 | 79.67 ± 3.38 / 73.46 ± 1.98 | `results/L2_rho0p6_oi1000/summary_last_time_mean_ci.csv` |
+  | L2: ρ = 0.6, 60 s, test acc. HG-MS / HG-baseline, outer-it 30000 | 80.08 ± 2.52 / 73.09 ± 4.86 | 80.51 ± 1.26 / 73.85 ± 1.55 | `results/L2_rho0p6_oi30000/summary_last_time_mean_ci.csv` |
+  | L2: ρ = 0.4, paired gap at 60 s (oi 1000 / 30000) | 5.76 (from table means) | 5.28 ± 1.69 / 4.18 ± 0.72 | `results/L2_summary.csv` |
+  | L2: ρ = 0.6, paired gap at 60 s (oi 1000 / 30000) | 6.99 (from table means) | 6.21 ± 3.04 / 6.66 ± 2.66 | `results/L2_summary.csv` |
+  | L3: ρ = 0.4, 300 steps, test acc. HG-MS / HG-baseline | 86.98 ± 1.02 / 81.22 ± 1.45 (60 s) | 85.58 ± 2.19 / 82.31 ± 1.75 | `results/20261213T191142Z_full/VERDICT.txt` |
+  | L3: ρ = 0.4, 300 steps, paired gap | 5.76 (60 s) | 3.28, 95% CI [1.79, 4.76]; per seed 3.37 3.06 5.09 3.12 1.74 | `results/20261213T191142Z_full/L3_pairs.csv` |
+  | L3: ρ = 0.6, 300 steps, test acc. HG-MS / HG-baseline | 80.08 ± 2.52 / 73.09 ± 4.86 (60 s) | 79.26 ± 2.67 / 73.60 ± 1.68 | `results/20261213T191142Z_full/VERDICT.txt` |
+  | L3: ρ = 0.6, 300 steps, paired gap | 6.99 (60 s) | 5.66, 95% CI [3.34, 7.98]; per seed 3.11 4.53 5.83 7.35 7.48 | `results/20261213T191142Z_full/L3_pairs.csv` |
+- **Verdict:** holds, strong by the pre-registered rule (`VERDICT.txt`: "OVERALL: HOLDS (strong)"). Both 95% intervals exclude 0 with room (lower ends 1.79 and 3.34), and HG-MS wins on all 10 paired seeds. The "strong" label at ρ = 0.4 is thin: the mean gap of 3.28 clears the 2.88 bar by 0.40, less than the interval's half-width (1.49). At ρ = 0.6 it clears 3.50 by 2.16. (`L3_test.md`)
+- **Where it holds:** MNIST hyper-cleaning, ρ = 0.4 and 0.6, the authors' configuration: at 60 s on an H100 (paper; reproduced in L2 on an H100 PCIe at ~47 vs ~270 steps, 20/20 paired seeds) and at 300 matched outer steps (L3, 10/10 paired seeds). Not tested: ρ = 0.8, other budgets or step counts, a retuned baseline, or HG-MS without selection.
 
 ### C2: HG-MS best on every GSM8K/MATH column for three 7-9B models
 - **Claim:** "Under these budgets, \textsc{HG-MS} improves over \textsc{HG-baseline} and is best in every reported GSM8K and MATH column." (Section 5.2, `main.tex:1132`; Table `tab:llm-realworld-math`, `main.tex:1110-1131`; from `L0_read.md`)
@@ -68,7 +69,7 @@ most results are single-seed with margins inside the paper's own error bars. Tre
   |---|---|---|---|
   | GSM8K, HG-MS vs best other (Llama / Qwen / Gemma) | 74.85 vs 74.45 / 82.03 vs 75.74 / 80.86 vs 80.14 | not run | `tab:llm-realworld-math` (`L0_read.md`) |
   | MATH, HG-MS vs best other (Llama / Qwen / Gemma) | 30.86 vs 30.58 / 38.98 vs 36.93 / 38.48 vs 38.23 | not run | `tab:llm-realworld-math` (`L0_read.md`) |
-- **Verdict:** not tested, no strength (L2/L3 not run for this claim)
+- **Verdict:** not tested, no strength (no L2/L3 run for this claim)
 - **Where it holds:** not tested
 
 ### C3: Qwen2.5-32B, HG-MS beats ScaleBiO by 4.18 (GSM8K) / 2.03 (MATH)
@@ -86,7 +87,7 @@ most results are single-seed with margins inside the paper's own error bars. Tre
   |---|---|---|---|
   | GSM8K, HG-MS / ScaleBiO / HG-baseline / Uniform | 92.58 / 88.4 / 86.81 / 78.19 | not run | `tab:llm-realworld-math-large` (`L0_read.md`) |
   | MATH, HG-MS / ScaleBiO / HG-baseline / Uniform | 53.32 / 51.29 / 46.82 / 43.30 | not run | `tab:llm-realworld-math-large` (`L0_read.md`) |
-- **Verdict:** not tested, no strength (L2/L3 not run for this claim)
+- **Verdict:** not tested, no strength (no L2/L3 run for this claim)
 - **Where it holds:** not tested
 
 ### C4: MT-Bench, HG-MS "competitive or best"
@@ -102,7 +103,7 @@ most results are single-seed with margins inside the paper's own error bars. Tre
   | Setting | Paper | Measured | Source |
   |---|---|---|---|
   | MT-Bench, HG-MS vs best other (Qwen / Gemma / Llama) | 6.92 vs 6.80 / 8.30 vs 8.29 / 7.33 vs 7.36 | not run | `tab:llm-realworld-instr-mtbench` (`L0_read.md`) |
-- **Verdict:** not tested, no strength (L2/L3 not run for this claim)
+- **Verdict:** not tested, no strength (no L2/L3 run for this claim)
 - **Where it holds:** not tested
 
 ### C5: GPT-2 two-source reweighting, HG-MS best test loss
@@ -119,7 +120,7 @@ most results are single-seed with margins inside the paper's own error bars. Tre
   |---|---|---|---|
   | Denoising test loss, HG-MS / ScaleBiO / HG-baseline | 2.437 / 2.443 / 2.454 | not run | `tab:llm-controlled` (`L0_read.md`) |
   | Multilingual test loss, HG-MS / HG-baseline / ScaleBiO | 2.298 / 2.307 / 2.371 | not run | `tab:llm-controlled` (`L0_read.md`) |
-- **Verdict:** not tested, no strength (L2/L3 not run for this claim)
+- **Verdict:** not tested, no strength (no L2/L3 run for this claim)
 - **Where it holds:** not tested
 
 ### C6: Unique optimistic selection gives a C¹ hyper-objective with a pseudoinverse hyper-gradient (theory)
@@ -127,7 +128,7 @@ most results are single-seed with margins inside the paper's own error bars. Tre
 - **Compared against:** classical singleton-minimizer implicit differentiation and convex-lower-level results (`main.tex:267`; from `L0_read.md`)
 - **Concerns:**
   - Proof not checked (outside L0-L3 tooling). (`L0_read.md`)
-  - The experiments (C1-C5) run a heuristic version of HG-MS: a few SGD/AdamW branches instead of ULA samples (`main.tex:1010`), and one SGD update per branch in the LLM runs (`main.tex:1212`). The empirical claims do not test the analysed algorithm. (`L0_read.md`)
+  - The experiments (C1-C5) run a heuristic version of HG-MS: a few SGD/AdamW branches instead of ULA samples (`main.tex:1010`), and one SGD update per branch in the LLM runs (`main.tex:1212`). The empirical claims, including C1's L3 result, do not test the analysed algorithm. (`L0_read.md`)
   - No code for this claim (`L1_code.md`).
 - **Evidence:**
   | Setting | Paper | Measured | Source |
@@ -137,11 +138,12 @@ most results are single-seed with margins inside the paper's own error bars. Tre
 - **Where it holds:** not tested
 
 ## 3. Paper vs code
-Differences that matter, from `L1_code.md` (paths relative to `papers/2605.09209/code/`; `DHC/` = `data_hyper_cleaning/code/`, `RW/` = `LLM_paper_qwen25/real_world/`, `CTL/` = `LLM_paper_qwen25/controlled/`, `T3/` = `LLM_paper_qwen25/table3_handoff/`, `EMR` = `RW/exact_math_reasoning.py`). L2 settled the C1 "Reported value" row (see note below the table).
+Differences that matter, from `L1_code.md` (paths relative to `papers/2605.09209/code/`; `DHC/` = `data_hyper_cleaning/code/`, `RW/` = `LLM_paper_qwen25/real_world/`, `CTL/` = `LLM_paper_qwen25/controlled/`, `T3/` = `LLM_paper_qwen25/table3_handoff/`, `EMR` = `RW/exact_math_reasoning.py`, `EMRD` = `RW/exact_math_reasoning_data.py`).
 
 | Claim | Setting | Paper says | Code does (file:line) | Match? |
 |---|---|---|---|---|
 | C1 | Train / val / test sizes | 5,000 / **500** / 10,000 | `split_data(mnist, 5000, 100, 10000)`: **100** validation points in all five methods (DHC/ITD_baseline.py:228; DHC/ITD_minima_selection.py:605) | **no** |
+| C1 | HG-baseline vs HG-MS | HG-baseline as the no-selection comparison | differs in hyper-gradient estimator, lower LR, lower batch, upper LR schedule and number of trajectories (DHC/ITD_baseline.py:318-330 vs DHC/ITD_minima_selection.py:855-905) | **not selection-only** |
 | C1 | HG-MS optimiser family | "selected by the validation-loss pilot sweep" | backend default `"adamw"` (DHC/run_all_algorithms.py:341); no pilot-sweep script | sweep **not in code** |
 | C1 | HG-MS branch initialisation | "no parameter initialization noise" | each branch starts from its own random init (`seed + 1000 + i`, DHC/ITD_minima_selection.py:708-723), persistent chains | partly |
 | C1 | HG-MS selection rule | smallest clean validation loss | argmin gated by ≥ 0.01 and ≥ 1.96·SE improvement (DHC/ITD_minima_selection.py:391-432) | partly |
@@ -170,8 +172,7 @@ Differences that matter, from `L1_code.md` (paths relative to `papers/2605.09209
 | C5 | Multilingual HG-MS branches | 2 | `M_BRANCHES=4` (CTL/submit_controlled_hg_tuning.sh:30) | **no** |
 
 The repo tracks no raw outputs or logs (`.gitignore:1-26`), so no reported number can be checked against a saved run
-file. L2 found that the paper's C1 table matches `summary_last_time_mean_ci.csv` (value at 60 s), not the best-so-far
-test file (`L2_reproduce.md` Notes 2).
+file.
 
 ## 4. Reproduction
 C1 only. The authors' code was run unchanged on 1× NVIDIA H100 PCIe 80 GB (RunPod), 5 runs per setting, seeds
@@ -195,32 +196,32 @@ C1 only. The authors' code was run unchanged on 1× NVIDIA H100 PCIe 80 GB (RunP
 | C1 (context) | Outer steps in 60 s, ρ=0.4: HG-MS / HG-baseline | 312 (310-313) / 1,191 | 46.6 (46-48) / 273.6 (267-280) (oi 1000) | `results/L2_rho0p4_oi1000/finals_mean_std.csv`, `history_all_runs.csv` | **no** (6.7× / 4.4× fewer) |
 | C1 (context) | Outer steps in 60 s, ρ=0.6: HG-MS / HG-baseline | 311 (310-312) / 1,200 | 47.0 (46-48) / 266.8 (257-272) (oi 1000) | `results/L2_rho0p6_oi1000/finals_mean_std.csv` | **no** (6.6× / 4.5× fewer) |
 
-Per-seed paired differences (HG-MS − HG-baseline, `results/L2_summary.csv`):
-- ρ=0.4: 4.72 4.73 3.59 6.76 6.61 (oi 1000); 4.82 3.81 4.20 3.43 4.66 (oi 30000).
-- ρ=0.6: 2.30 5.74 7.20 7.02 8.81 (oi 1000); 6.29 3.19 8.29 8.47 7.08 (oi 30000).
-
-L2 verdict: reproduced. The result is strong for the sign of the gap. Caveat: our pod ran 4-7× fewer outer steps in
-60 s than the paper reports, though the accuracies still match (*inferred* cause: CPU and kernel-launch bound;
-`L2_reproduce.md` Notes 1). No failed runs.
+L2 verdict: reproduced, strong for the sign of the gap (HG-MS ahead on 20/20 paired seeds). Caveat: our pod ran 4-7×
+fewer outer steps in 60 s than the paper reports, though the accuracies still match (*inferred* cause: CPU and
+kernel-launch bound; `L2_reproduce.md` Notes 1). L3 then tested the step-count question directly (Section 2, C1).
+No failed runs.
 
 ## 5. Not tested
-- **All claims (C1-C6):** L3 (pre-registered test) was not run, so every verdict is "not tested".
-- **C1:** reproduced at L2, but L3 was not run. `L1_code.md` proposes three L3 tests:
-  - a selection-only ablation (`--hgms-m-candidates 1 --no-hgms-include-base-candidate`), which separates selection from the other four differences between the methods;
-  - an HG-baseline retuned on the HG-MS grid;
-  - an outer-step-matched run, which L2's 4-7× lower step counts make more relevant.
-
-  Also not run: ρ = 0.8 (120 s) and the other C1 baselines (V-PBGD, G-PBGD, IAPTT-GM). L2 used `--only-hg` (`L2_reproduce.md`).
-- **C2-C4:** not recommended for reruns. Launchers for the reported settings are missing, the 32B rows may be transferred 7B mixtures, and a rerun would cost hundreds of GPU-hours on guessed configurations. L1 recommends asking the authors for the exact launchers and saved per-question outputs. Those would allow McNemar tests (C2/C3) and a paired bootstrap (C4). (`L1_code.md`)
-- **C5:** runnable in a few GPU-hours, but a weak, single-seed claim. A 3-seed L2 is optional. (`L1_code.md`)
-- **C6:** theory. A proof check is outside L0-L3 tooling. `L0_read.md` describes a numerical check on a toy instance, but it was not run.
+- **C1, parts not tested:** whether the gain comes from the selection step itself. L1 proposed a selection-only
+  ablation (`--hgms-m-candidates 1 --no-hgms-include-base-candidate`) and an HG-baseline retuned on the HG-MS grid;
+  neither was run, because the L3 scope was one test (`L3_test.md`). Also not run: ρ = 0.8 (120 s), other step
+  counts or budgets, a compute-matched comparison (an HG-MS step costs ~6.7× more GPU time), and the other C1
+  baselines (V-PBGD, G-PBGD, IAPTT-GM; L2 and L3 used `--only-hg`).
+- **C2-C4:** not run. Launchers for the reported settings are missing, the 32B rows may be transferred 7B mixtures,
+  and a rerun would cost hundreds of GPU-hours on guessed configurations. L1 recommends asking the authors for the
+  exact launchers and saved per-question outputs, which would allow McNemar tests (C2/C3) and a paired bootstrap
+  (C4). (`L1_code.md`, `L3_test.md`)
+- **C5:** runnable in a few GPU-hours, but a weak, single-seed claim with tiny margins; left out by scope.
+  (`L1_code.md`, `L3_test.md`)
+- **C6:** theory. A proof check is outside L0-L3 tooling. `L0_read.md` describes a numerical check on a toy
+  instance, but it was not run.
 
 ## 6. How to rerun
-- Audit: `./audit.sh 2605.09209 --level L2` (L0-L2 done); `./audit.sh 2605.09209 --level L3` to continue
-- Test: no L3 test. The L2 reproduction is `bash papers/2605.09209/work/run.sh full` (smoke test: `bash papers/2605.09209/work/run.sh quick cuda`)
-- Environment: uv project in `papers/2605.09209/work/` (`uv.lock` sha256 `cb20c2a6…704e`; Python 3.12.3, torch 2.7.1+cu126, torchvision 0.22.1+cu126); 1× NVIDIA H100 PCIe 80 GB on RunPod, Xeon Platinum 8352Y host (`logs/hardware_runpod_20261213T141448Z.txt`); MNIST checked by sha256 (`work/data/MNIST_sha256.txt`)
+- Audit: `./audit.sh 2605.09209 --level L3` (L0-L3 done)
+- Test: `bash papers/2605.09209/work/run.sh quick` (CPU dry run, 3 steps, always inconclusive); the L3 test itself is `bash papers/2605.09209/work/run.sh full` on one CUDA GPU (~14 min on the H100 PCIe pod)
+- Environment: uv project in `papers/2605.09209/work/` (`uv.lock` sha256 `cb20c2a6…704e`; Python 3.12.3, torch 2.7.1+cu126, torchvision 0.22.1+cu126); 1× NVIDIA H100 PCIe 80 GB on RunPod Community Cloud, Xeon Platinum 8352Y host (`logs/hardware_runpod_20261213T141448Z.txt`, `logs/hardware_runpod_20261213T191137Z.txt`); MNIST checked by sha256 (`work/data/MNIST_sha256.txt`)
 
 ## 7. Provenance
 - Paper: LaTeX source in `papers/2605.09209/paper/src/` (`main.tex`, `Section_Convergence_HG_MS_Neurips.tex`, `Appendix_neurips.tex`), arXiv 2605.09209; version and fetch date not recorded in the level files
 - Code: https://github.com/msmasiha1997/Experiment_HG_MS_paper, commit dd3e6bde7babc28b6122f7186aad180a019bca8d (2026-05-06)
-- Logs: `papers/2605.09209/logs/` (L2 anchors: `L2_rho0p4_oi1000_20261213T141453Z.log`, `L2_rho0p6_oi1000_20261213T142507Z.log`, `L2_rho0p4_oi30000_20261213T143521Z.log`, `L2_rho0p6_oi30000_20261213T144534Z.log`)
+- Logs: `papers/2605.09209/logs/` (L2 anchors: `L2_rho0p4_oi1000_20261213T141453Z.log`, `L2_rho0p6_oi1000_20261213T142507Z.log`, `L2_rho0p4_oi30000_20261213T143521Z.log`, `L2_rho0p6_oi30000_20261213T144534Z.log`; L3: `L3_full_driver_20261213T191137Z.log`, `L3_full_rho*_s*_*.log`, `L3_full_verdict_20261213T192525Z.log`, timing run `L3_timing_*`)
