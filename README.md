@@ -207,7 +207,9 @@ step says what to choose and links to the details.
      **inconclusive**. Type `/exit` when `L3_test.md` is written, as in step 4.
 6. **Check the result.** Compare the verdict table in `report.md` with `L2_reproduce.md` and `L3_test.md`: every
    number should come from a file in `results/`. If you used a paid machine, check in the provider's console that it
-   is removed (not only stopped) and what it cost.
+   is removed (not only stopped) and what it cost. Every rebuild (`/exit` after L2/L3, or `--report-only`) replaces
+   `report.md`; the old one is kept only if the rebuild fails. Commit or copy a report you have checked or edited
+   before running anything that rebuilds it.
 7. **Before you share or commit.** `paper/`, `code/`, `logs/`, downloaded data and environments are not committed
    ([Where the results go](#where-the-results-go)). Still check the rest:
    - search the files for your home folder path, user name and email (`grep -rn "/Users/\|/home/" papers/<id>`);
