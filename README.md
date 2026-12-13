@@ -214,6 +214,13 @@ RunPod or on Mirendil's Lor Compute:
 ./audit.sh 2605.09209 --level L2 --compute lor --gpu H100
 ```
 
+The first command was run for real, on one RunPod H100 PCIe at $2.90/h. The agent copied a checked bundle to the pod,
+installed the locked environment, ran the four C1 settings (5 paired seeds each) and synced the logs back. It then
+removed the pod: about 45 minutes, about $2.20. All eight MNIST accuracies came within the paper's confidence
+intervals, and HG-MS beat the baseline on 20 of 20 paired seeds. The pod managed 4-7× fewer steps in the 60 s than
+the paper reports, which the report records as a hardware deviation. See
+[`L2_reproduce.md`](papers/2605.09209/L2_reproduce.md) and [`report.md`](papers/2605.09209/report.md).
+
 **Google Colab.** The Hawkes timing on a Colab A100 (the agent builds a notebook and a bundle; you run them in the
 browser and give back the results file):
 
