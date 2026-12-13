@@ -154,9 +154,26 @@ paper-audit/
 
 ## Requirements
 
+- **Platform:** macOS is tested. Linux should work as is: `audit.sh` is plain bash with standard tools, and the L2/L3
+  runs on RunPod already ran on Linux machines, but the script itself has not been run there. On Windows, use
+  [WSL](https://learn.microsoft.com/windows/wsl/) (Git Bash is untested). On a Mac, `--compute local` has no CUDA
+  (CPU or Apple GPU only), so papers that need an NVIDIA GPU need another target for L2/L3.
 - [Claude Code](https://claude.com/claude-code) installed (`claude` on your PATH) and signed in (run `claude` once)
 - `git` and `curl`
 - For L2/L3 only: [`uv`](https://docs.astral.sh/uv/) for Python environments, and the hardware the paper needs: your own machine, or a cloud account and its command line tool (see [Compute for L2 and L3](#compute-for-l2-and-l3))
+
+**Python environments.** `audit.sh` uses no Python, and L0/L1 need none. For L2/L3 the agent builds one uv project
+per paper in `papers/<id>/work/`, with the Python and package versions L1 found (uv downloads that Python, so you
+do not need it installed), and runs everything with `uv run`, never with your system Python. Where the authors pin
+no versions, the agent picks them and lists them as deviations. The project's `uv.lock` is committed, so
+`uv sync --frozen` rebuilds the same environment on another machine (cloud and Colab runs ship it in their bundle).
+Each paper has its own `work/.venv/` (not committed), so papers with conflicting versions do not clash.
+
+This isolates Python packages only. It is not a sandbox: the authors' code runs as your user, with access to your
+files and the network. What protects you is that L1 reads the code before anything runs, nothing runs without your
+approval, and the authors' code is never edited; for stronger separation, run L2/L3 on a cloud machine. System
+parts (GPU driver, CUDA, compilers for C++/CUDA extensions) and non-pip tools (conda-only packages, R, Julia) are not
+managed by uv: the agent records them, and proposes another setup in its plan if the paper needs one.
 
 ## Audit a new paper, step by step
 
