@@ -130,48 +130,73 @@ paper-audit/
 
 ## Audit a new paper, step by step
 
-The whole path for a paper you have not audited before. Each step links to the section with the details.
+The whole path for a paper you have not audited before. It works with whatever agent and hardware you have; each
+step says what to choose and links to the details.
 
-1. **Set up once.** Install the [requirements](#requirements), run `claude` once to sign in, then:
-   `git clone https://github.com/skhabiri/paper-audit.git && cd paper-audit`.
+1. **Set up once.**
+   - Install the other [requirements](#requirements), then `git clone https://github.com/skhabiri/paper-audit.git &&
+     cd paper-audit`.
+   - **The agent.** `audit.sh` calls Claude Code (`claude`), the only agent it has been tested with. Run `claude`
+     once to sign in. Any model it offers works: add `--model <name>` to every command below (for example
+     `--model sonnet` for a cheaper L0/L1 pass); without it, your Claude Code default is used.
+   - **Another coding agent** (it must read files, search the web, run shell commands and write files): change the
+     two functions `unattended` and `interactive` in `audit.sh` to call it, and make it read `CLAUDE.md`. See
+     [Which agent and model](#which-agent-and-model). This is untested; a chat model without tools will not work.
 2. **Read and audit the code (L0 + L1).** Give the arXiv ID, an arXiv link or a local PDF:
    ```bash
-   ./audit.sh 2604.01342
+   ./audit.sh <arXiv ID | arXiv link | paper.pdf>
    ```
    - The code is not linked from the paper (for example, it is only in an OpenReview supplementary)? Download it
      yourself and add `--code <folder or git URL>`.
    - You care about a claim in an appendix, or a specific table? Add `--claim "<text or Table 3>"`. Repeat for
      several.
-   - This runs on its own, with no GPU and no questions, in under an hour, and ends by writing
+   - This needs no GPU and asks no questions. It runs on any computer, usually in under an hour, and ends by writing
      `papers/<id>/report.md`. If it stops, the `[error]` line says why; see
      [When something goes wrong](#when-something-goes-wrong).
 3. **Read the report, then decide whether to go on.** Every claim is "not tested" at this point, and the concerns are
-   leads to check against the cited page or `file:line`. To go deeper, read the "For L2" section at the end of
-   `L1_code.md`: what the authors' runs need (GPU, memory, data, hours). Stop here if a read and a code audit are
-   enough.
-4. **Reproduce (L2).** Pick where it runs ([Compute for L2 and L3](#compute-for-l2-and-l3)):
+   leads to check against the cited page or `file:line`. Stopping here is a complete audit at L1. To go deeper, read
+   the "For L2" section at the end of `L1_code.md` (what the authors' runs need: GPU type and memory, data, hours)
+   and compare it with what you have in step 4.
+4. **Reproduce (L2) on the hardware you have.** Pick the row that matches you
+   ([Compute for L2 and L3](#compute-for-l2-and-l3) has every target):
+
+   | What you have | Add to the command |
+   |---|---|
+   | only this computer (CPU or Apple GPU, no NVIDIA GPU) | nothing: `local` is the default |
+   | an NVIDIA GPU in this computer | nothing, or `--gpu "<its name>"` as a note |
+   | a lab server, cluster or VM you can SSH into | `--compute ssh --host <name in ~/.ssh/config>` |
+   | a Google account (Colab; free T4, paid larger GPUs) | `--compute colab --gpu <T4, A100, ...>` |
+   | credit or an account with RunPod, AWS, Azure, GCP or Lor | `--compute runpod` (or `aws`, `azure`, `gcp`, `lor`) |
+
    ```bash
-   ./audit.sh 2604.01342 --level L2                                   # this computer
-   ./audit.sh 2604.01342 --level L2 --compute runpod --gpu "H100 80GB"  # a cloud GPU
+   ./audit.sh <id> --level L2 [what the table says]
    ```
+   - `--gpu` is optional everywhere. Give the GPU you have or want in plain words (`T4`, `RTX 4090`,
+     `"2x A100 80GB"`); without it, the agent proposes one from L1's needs and waits for your OK.
+   - **The paper needs more than you have?** The agent says so in its plan, before running anything. Your choices:
+     a smaller part of the paper (one claim, fewer seeds, a smaller model or dataset), another target from the table,
+     or stopping at L1. A result on other hardware still counts, but the report names the hardware, and a claim
+     about speed or a time budget may not carry over.
    - This opens an interactive session. Answer yes to the folder trust question, then read the agent's plan
      (which results, which hardware, how long, what it costs) and approve it, or narrow it in your reply.
-   - **Cloud targets:** start the machine when the agent asks, and paste back the SSH command and the price per
-     hour. For RunPod, use the "SSH over exposed TCP" command and change `-i` to your own key
-     ([`compute/runpod.md`](compute/runpod.md)). For Colab, follow [Running on Colab](#running-on-colab).
+   - **Machines the agent cannot start itself** (a cloud pod you start in a console, Colab): start it when the agent
+     asks, and paste back what it asks for, usually the SSH command and the price per hour. Each target's runbook in
+     [`compute/`](compute/) says what to paste (for example [`compute/runpod.md`](compute/runpod.md)); for Colab,
+     follow [Running on Colab](#running-on-colab).
    - When the agent says `L2_reproduce.md` is written, type `/exit`. The script then rebuilds `report.md`
-     (about $1). If you close the session another way (for example Ctrl-C twice), there is no rebuild; run
-     `./audit.sh <id> --report-only` later.
-5. **Test (L3).** `./audit.sh 2604.01342 --level L3` (the machine from L2 is reused, from `compute.txt`).
-   - In your first message, say how far to go, for example: "C1 only, one test, at most 1 hour of GPU". Without
-     this, the agent plans a test for every claim.
+     (one more short agent run). If you close the session another way (for example Ctrl-C twice), there is no
+     rebuild; run `./audit.sh <id> --report-only` later.
+5. **Test (L3).** `./audit.sh <id> --level L3` (the target from L2 is reused, from `compute.txt`; add `--compute`
+   to change it).
+   - In your first message, say how far to go and how much you can spend, for example: "C1 only, one test, at most
+     1 hour on this machine". Without this, the agent plans a test for every claim.
    - The agent writes the pass/fail rule in `L3_test.md` and waits. **Approve it yourself, in that session**: it
      does not accept an approval passed on from somewhere else. After that, changes to the rule are dated
      amendments.
    - It runs the test, applies the rule exactly as written, and gives each claim **holds**, **does not hold** or
      **inconclusive**. Type `/exit` when `L3_test.md` is written, as in step 4.
 6. **Check the result.** Compare the verdict table in `report.md` with `L2_reproduce.md` and `L3_test.md`: every
-   number should come from a file in `results/`. For a cloud run, check in the provider's console that the machine
+   number should come from a file in `results/`. If you used a paid machine, check in the provider's console that it
    is removed (not only stopped) and what it cost.
 7. **Before you share or commit.** `paper/`, `code/`, `logs/`, downloaded data and environments are not committed
    ([Where the results go](#where-the-results-go)). Still check the rest:
