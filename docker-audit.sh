@@ -19,7 +19,7 @@ command -v docker >/dev/null || die "the docker command was not found." "Install
 docker info >/dev/null 2>&1 || die "Docker is not running." "Start Docker Desktop (or the Docker service) and rerun."
 docker image inspect "$IMAGE" >/dev/null 2>&1 || die "the image '$IMAGE' was not found." \
   "Build it: docker build -t paper-audit $REPO" \
-  "or pull the published one: docker pull ghcr.io/skhabiri/paper-audit:v0.1 && export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.1"
+  "or pull the published one: docker pull ghcr.io/skhabiri/paper-audit:v0.2 && export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.2"
 if [[ -n ${CLAUDE_CODE_OAUTH_TOKEN:-} ]]; then
   AUTH=(-e CLAUDE_CODE_OAUTH_TOKEN)          # Claude subscription
 elif [[ -n ${ANTHROPIC_API_KEY:-} ]]; then

@@ -1,8 +1,10 @@
 # Design note: a Docker image for paper-audit
 
 Status: phase 1 built 2026-12-13 (`Dockerfile`, `docker-audit.sh`, README "Run in Docker"). Phase 2: the image is
-published as `ghcr.io/skhabiri/paper-audit:v0.1` (public, linux/amd64 and linux/arm64, built with `docker buildx`
-on a Mac); NVIDIA GPU support is not tested yet. Phase 3 not started.
+published as `ghcr.io/skhabiri/paper-audit` (public, linux/amd64 and linux/arm64, built with `docker buildx` on a
+Mac). `v0.2` adds an entry script (a program given as the first argument runs instead of `audit.sh`) and
+`gpu-check`; on a RunPod RTX A4000 pod started from `v0.2`, PyTorch 2.7.1 (CUDA 12.6) saw and used the GPU
+(2026-12-13). Not done: `--gpus` in `docker-audit.sh`, a `-cuda-devel` variant. Phase 3 not started.
 
 ## 1. Goal
 

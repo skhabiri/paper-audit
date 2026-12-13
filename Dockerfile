@@ -41,7 +41,10 @@ COPY --chown=auditor:auditor audit.sh CLAUDE.md LICENSE README.md /audit/
 COPY --chown=auditor:auditor levels /audit/levels
 COPY --chown=auditor:auditor template /audit/template
 COPY --chown=auditor:auditor compute /audit/compute
+COPY --chown=auditor:auditor docker-entrypoint.sh /audit/docker-entrypoint.sh
+COPY gpu-check.sh /usr/local/bin/gpu-check
 
 USER auditor
 WORKDIR /audit
-ENTRYPOINT ["/audit/audit.sh"]
+# Runs audit.sh, or a program given as the first argument (for example a cloud pod's start command).
+ENTRYPOINT ["/audit/docker-entrypoint.sh"]

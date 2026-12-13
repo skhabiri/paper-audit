@@ -187,7 +187,7 @@ rules, report and `papers/<id>/` are the same as without Docker. Design and reas
 
 ```bash
 docker build -t paper-audit .                  # once, from this folder; or use the published image:
-# docker pull ghcr.io/skhabiri/paper-audit:v0.1 && export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.1
+# docker pull ghcr.io/skhabiri/paper-audit:v0.2 && export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.2
 export CLAUDE_CODE_OAUTH_TOKEN=...             # your Claude plan (from `claude setup-token`), or
 export ANTHROPIC_API_KEY=...                   # an API key; the image has no credentials
 ./docker-audit.sh 2604.01342                   # same arguments as ./audit.sh
@@ -196,7 +196,7 @@ export ANTHROPIC_API_KEY=...                   # an API key; the image has no cr
 
 - **The image.** Build it yourself from this folder, or pull the published one,
   [`ghcr.io/skhabiri/paper-audit`](https://github.com/users/skhabiri/packages/container/package/paper-audit)
-  (tag `v0.1`, for linux/amd64 and linux/arm64). It holds this repository's public files and pinned tools
+  (tag `v0.2`, for linux/amd64 and linux/arm64). It holds this repository's public files and pinned tools
   (Claude Code 2.1.346, uv 0.13.10), and no credentials. `docker-audit.sh` uses `paper-audit` unless
   `PAPER_AUDIT_IMAGE` names another image.
 - **What it isolates.** The container sees only `papers/` (L0, L1, `--report-only`) or only the paper's own folder
@@ -221,8 +221,14 @@ export ANTHROPIC_API_KEY=...                   # an API key; the image has no cr
 - **Tested so far** (macOS, Apple Silicon): the image builds; the wrapper's checks; the container sees only the
   paper's folder and not your home folder; files it writes belong to you; a paper's locked environment rebuilds in
   the container (`uv sync --frozen`) without touching the Mac's `.venv`; an L0 run and report from a local PDF,
-  signed in with a Claude subscription token, with no home-folder paths in the files or logs it wrote. Not yet
-  tested in Docker: L1, and the interactive L2/L3 sessions.
+  signed in with a Claude subscription token, with no home-folder paths in the files or logs it wrote. On an NVIDIA
+  GPU (RunPod pod started from the published `v0.2` image, RTX A4000, driver 595): `gpu-check` found the GPU and
+  PyTorch 2.7.1 (CUDA 12.6) ran on it. Not yet tested in Docker: L1, the interactive L2/L3 sessions, and an audit
+  run on a GPU.
+- **Check a GPU.** `gpu-check` in the image prints the GPU and whether PyTorch can use it, e.g.
+  `docker run --rm --gpus all ghcr.io/skhabiri/paper-audit:v0.2 gpu-check` on a Linux machine with an NVIDIA GPU,
+  or `gpu-check --wait` as a cloud pod's start command (it then stays up so you can read the logs; remove the pod
+  after). `docker-audit.sh` does not pass `--gpus` yet.
 
 ## Audit a new paper, step by step
 
