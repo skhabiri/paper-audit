@@ -427,7 +427,12 @@ To see what the agent did in any level, open its log in `papers/<id>/logs/`. Eac
 - The agent picks the main claims; a claim in an appendix is covered only if you name it with `--claim`.
 - L2/L3 can need GPUs, datasets and time the paper does not mention. L1's "For L2" section estimates this first.
 - The compute runbooks are instructions, not tested automation: provider consoles, GPU names and CLI flags change.
-  The agent checks the provider's current help before running a command, and asks before anything that costs money.
+  Only `local` (the DC paper) and `runpod` (the bilevel paper) have been run end to end; `colab`, `ssh`, `lor`,
+  `aws`, `azure` and `gcp` have not. The agent checks the provider's current help before running a command, and asks
+  before anything that costs money.
+- Audits that reach L2 or L3 commit results files, so a push can be several MB. If `git push` fails over HTTPS with
+  `HTTP 400` / `RPC failed`, raise git's upload buffer for this repository and push again:
+  `git config http.postBuffer 157286400`.
 - Each level uses your Claude Code account and its usage limits. On the test papers one L0+L1 audit with its report
   cost about $4-9 in API terms (L0 ~$1-2, L1 ~$2-6, report <$1; more for large repositories). The cost of each level
   is printed when it ends.
