@@ -171,3 +171,7 @@ L3 for C1 should pre-register two tests:
 - an HG-baseline retuned on the same grid (lower LR 2e-2, minibatch, cosine upper LR), plus an outer-step-matched run.
 
 For C2-C4, L1 already finds that the repo does not contain the launchers for the reported settings: LoRA rank/length, ScaleBiO LRs, the 12 h/15 h budgets, the 32B configuration and GPU count, and the MT-Bench budget. The 32B rows may be transferred 7B mixtures. Reproducing them would cost hundreds of GPU-hours against configurations we would have to guess. I recommend recording these as paper-code mismatches and asking the authors for the exact launchers and output files rather than running them. A cheap partial check is possible if the authors share their saved per-question outputs: McNemar tests (C2/C3) and a paired bootstrap (C4). C5 is runnable at a few GPU-hours but is a weak claim (0.006-0.017 nats, single seed); a 3-seed L2 is optional. C6 is theory and outside L0-L3 tooling.
+
+## Corrections from L2 (2026-12-13)
+- C1 `data_leakage` (open in L1): resolved. The paper's table matches `summary_last_time_mean_ci.csv` (value at 60 s), not the best-so-far-test file, so the reported numbers are not selected on test (`L2_reproduce.md`, Notes 2).
+- "For L2" suggested `python -I`; that breaks the authors' sibling imports, so L2 ran without it (`L2_reproduce.md`, Notes 5).
