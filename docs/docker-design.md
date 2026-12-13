@@ -48,7 +48,7 @@ A small wrapper, `docker-audit.sh`, takes the same arguments as `audit.sh` and b
 # runs, roughly:
 docker run -it --rm \
   --user "$(id -u):$(id -g)" \
-  -v "$PWD/papers:/audit/papers" \
+  -v "$PWD/papers/2604.01342:/audit/papers/2604.01342" \   # L2/L3: this paper only (L0/L1: all of papers/)
   -v paper-audit-claude:/home/auditor/.claude \
   -v paper-audit-uv-cache:/home/auditor/.cache/uv \
   -e ANTHROPIC_API_KEY \
@@ -58,7 +58,7 @@ docker run -it --rm \
 
 | Mount or variable | Purpose |
 |---|---|
-| `papers/` (read-write) | the only host folder the container sees: paper, code, level files, results, logs |
+| `papers/` or `papers/<id>/` (read-write) | the only host folder the container sees. L0, L1 and `--report-only`: all of `papers/`. L2 and L3: only `papers/<id>/`, which L1 has already created (the wrapper stops if it does not exist). See section 6 |
 | a local PDF or `--code` folder | the wrapper mounts it read-only at `/input/...` and rewrites the argument to that path |
 | named volume for `~/.claude` | keeps Claude Code's settings, the folder trust answer and session history, so `claude --resume` works across runs. A named volume, not the host's `~/.claude`, so the container cannot read the user's other sessions |
 | named volume for the uv cache | large wheels (PyTorch) are downloaded once, not on every run |
@@ -73,10 +73,17 @@ in `work/` and is shared by both routes.
 
 ## 5. Authentication
 
+**The repo and the image contain no credentials. Each user brings their own** when they run it: their API key or
+their own Claude subscription login, passed in at `docker run` time from their own machine. Whoever runs an audit
+pays for it from their own account; publishing the repo or the image gives no one access to the maintainer's key
+or subscription. To keep it that way: never put a key in the Dockerfile (`ENV`, `ARG`) or the build context, never
+publish the `~/.claude` volume, and give the image-building GitHub Action no Claude credential (building runs no
+audit). The choice below is each user's, not fixed in the image.
+
 | Option | How | Trade-off |
 |---|---|---|
-| API key (default) | `-e ANTHROPIC_API_KEY` | simplest; billed per token, which is how the README already quotes costs |
-| Claude subscription | a long-lived token for headless use, if the current Claude Code offers one (check its docs), passed as an environment variable | uses the subscription; must be checked before it is documented |
+| API key (default) | `-e ANTHROPIC_API_KEY` | simplest; billed per token, which is how the README already quotes costs. A separate key with a spending limit is recommended for audits: whatever credential is used sits in the container next to the authors' code |
+| Claude subscription | a long-lived token for headless use, if the current Claude Code offers one (check its docs), passed as an environment variable | uses the subscription, within its usage limits (a long L2/L3 session can stop when the limit is reached); no spending cap; must be checked before it is documented |
 | Mount host `~/.claude` | `-v ~/.claude:/home/auditor/.claude` | reuses the existing login, but gives the container all the user's Claude Code history and settings; documented as not recommended |
 
 ## 6. Isolation: what the container does and does not protect
@@ -86,8 +93,11 @@ Protected by the container:
 - the host system: the code runs as a non-root user in its own filesystem.
 
 Not protected:
-- **`papers/`**: mounted read-write, so the authors' code can change or delete files of any audited paper. Option:
-  mount only `papers/<id>/` (the wrapper knows the ID). Proposed as the default for L2/L3.
+- **The mounted paper folder**: mounted read-write. Decided (2026-12-13): the mount follows the level. L0, L1
+  and `--report-only` mount all of `papers/`, because only the agent runs there, with limited tools, and batch runs
+  stay possible. L2 and L3, where the authors' code runs, mount only `papers/<id>/`, so that code can change or
+  delete only its own paper's files and cannot see other audits. L1 creates the folder first, so the wrapper never
+  has to derive a folder name from a PDF file name.
 - **The network**: L1 searches the web, and L2 downloads packages and data, so the network stays on. A later option
   is to run the experiment step itself with no network once the environment and data are in place; this needs a
   second container started by the agent and is out of scope for the first version.
@@ -163,10 +173,16 @@ Proposal: A first; decide on B after A has been used for one real run.
 
 ## 13. Open questions
 
-1. Is there a supported long-lived token for using a Claude subscription in a headless container? If not, the
-   Docker route is API-key only.
-2. Default mount for L2/L3: the whole `papers/` folder or only `papers/<id>/`? Proposed: only `papers/<id>/`.
-3. Should the agent be allowed to install system packages inside the container (it runs as non-root, so this needs
+Decided (2026-12-13):
+- **Credentials:** support both an API key and a Claude subscription. The API key is the documented default, with a
+  separate, spending-capped key recommended. The subscription option is added once its headless token is verified;
+  until then the Docker route is API-key only. See section 5.
+- **Mount:** all of `papers/` for L0, L1 and `--report-only`; only `papers/<id>/` for L2 and L3. See section 6.
+
+Still open:
+1. Is there a supported long-lived token for using a Claude subscription in a headless container (needed for the
+   subscription option above)?
+2. Should the agent be allowed to install system packages inside the container (it runs as non-root, so this needs
    `sudo` in the image), or should it stop and ask for a derived image?
-4. Where to publish the image: GitHub Container Registry under the repo owner, or Docker Hub?
-5. Is the Windows (WSL 2 backend) GPU path worth testing before it is documented?
+3. Where to publish the image: GitHub Container Registry under the repo owner, or Docker Hub?
+4. Is the Windows (WSL 2 backend) GPU path worth testing before it is documented?
