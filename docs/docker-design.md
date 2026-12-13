@@ -1,6 +1,6 @@
 # Design note: a Docker image for paper-audit
 
-Status: proposal, 2026-12-13. Nothing here is built yet.
+Status: phase 1 built 2026-12-13 (`Dockerfile`, `docker-audit.sh`, README "Run in Docker"); phases 2 and 3 not started.
 
 ## 1. Goal
 
@@ -83,7 +83,7 @@ audit). The choice below is each user's, not fixed in the image.
 | Option | How | Trade-off |
 |---|---|---|
 | API key (default) | `-e ANTHROPIC_API_KEY` | simplest; billed per token, which is how the README already quotes costs. A separate key with a spending limit is recommended for audits: whatever credential is used sits in the container next to the authors' code |
-| Claude subscription | a long-lived token for headless use, if the current Claude Code offers one (check its docs), passed as an environment variable | uses the subscription, within its usage limits (a long L2/L3 session can stop when the limit is reached); no spending cap; must be checked before it is documented |
+| Claude subscription | `claude setup-token` (Claude Code 2.1.346: "Set up a long-lived authentication token (requires Claude subscription)") prints a token; pass it as `-e CLAUDE_CODE_OAUTH_TOKEN` | uses the subscription, within its usage limits (a long L2/L3 session can stop when the limit is reached); no spending cap. If both are set, the wrapper passes only this token |
 | Mount host `~/.claude` | `-v ~/.claude:/home/auditor/.claude` | reuses the existing login, but gives the container all the user's Claude Code history and settings; documented as not recommended |
 
 ## 6. Isolation: what the container does and does not protect
@@ -174,15 +174,13 @@ Proposal: A first; decide on B after A has been used for one real run.
 ## 13. Open questions
 
 Decided (2026-12-13):
-- **Credentials:** support both an API key and a Claude subscription. The API key is the documented default, with a
-  separate, spending-capped key recommended. The subscription option is added once its headless token is verified;
-  until then the Docker route is API-key only. See section 5.
+- **Credentials:** support both an API key and a Claude subscription. A separate, spending-capped API key is the
+  safest choice. The subscription works through `claude setup-token` and `CLAUDE_CODE_OAUTH_TOKEN` (confirmed in
+  the CLI, 2026-12-13). See section 5.
 - **Mount:** all of `papers/` for L0, L1 and `--report-only`; only `papers/<id>/` for L2 and L3. See section 6.
 
 Still open:
-1. Is there a supported long-lived token for using a Claude subscription in a headless container (needed for the
-   subscription option above)?
-2. Should the agent be allowed to install system packages inside the container (it runs as non-root, so this needs
+1. Should the agent be allowed to install system packages inside the container (it runs as non-root, so this needs
    `sudo` in the image), or should it stop and ask for a derived image?
-3. Where to publish the image: GitHub Container Registry under the repo owner, or Docker Hub?
-4. Is the Windows (WSL 2 backend) GPU path worth testing before it is documented?
+2. Where to publish the image: GitHub Container Registry under the repo owner, or Docker Hub?
+3. Is the Windows (WSL 2 backend) GPU path worth testing before it is documented?

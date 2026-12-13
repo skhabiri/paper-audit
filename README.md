@@ -131,6 +131,9 @@ paper-audit/
     local.md, ssh.md, colab.md, runpod.md, lor.md, aws.md, azure.md, gcp.md
                          how L2/L3 run on each target
   papers/                one folder per audited paper; five example audits (see papers/README.md)
+  Dockerfile             the optional Docker image (see Run in Docker)
+  docker-audit.sh        runs audit.sh inside that image
+  docs/                  design notes (docker-design.md)
   .gitignore             keeps downloaded papers, code and logs out of git
   LICENSE                MIT
 ```
@@ -171,9 +174,49 @@ Each paper has its own `work/.venv/` (not committed), so papers with conflicting
 
 This isolates Python packages only. It is not a sandbox: the authors' code runs as your user, with access to your
 files and the network. What protects you is that L1 reads the code before anything runs, nothing runs without your
-approval, and the authors' code is never edited; for stronger separation, run L2/L3 on a cloud machine. System
+approval, and the authors' code is never edited; for stronger separation, use [Docker](#run-in-docker) or run
+L2/L3 on a cloud machine. System
 parts (GPU driver, CUDA, compilers for C++/CUDA extensions) and non-pip tools (conda-only packages, R, Julia) are not
 managed by uv: the agent records them, and proposes another setup in its plan if the paper needs one.
+
+## Run in Docker
+
+An optional second way to run the same audit, inside a container. It runs the unchanged `audit.sh`, so the levels,
+rules, report and `papers/<id>/` are the same as without Docker. Design and reasons:
+[`docs/docker-design.md`](docs/docker-design.md).
+
+```bash
+docker build -t paper-audit .                  # once, from this folder
+export CLAUDE_CODE_OAUTH_TOKEN=...             # your Claude plan (from `claude setup-token`), or
+export ANTHROPIC_API_KEY=...                   # an API key; the image has no credentials
+./docker-audit.sh 2604.01342                   # same arguments as ./audit.sh
+./docker-audit.sh 2604.01342 --level L2        # L2/L3: the container sees only papers/2604.01342/
+```
+
+- **What it isolates.** The container sees only `papers/` (L0, L1, `--report-only`) or only the paper's own folder
+  (L2, L3, where the authors' code runs), plus a local PDF or `--code` folder you pass, read-only. It cannot see
+  your home folder, SSH keys or other credentials. The network stays on, and your credential is inside the
+  container, where the authors' code could read it: an API key with a spending limit is the safest choice.
+- **Needs:** Docker, and your own credential: either your Claude subscription, through a long-lived token that
+  `claude setup-token` prints (export it as `CLAUDE_CODE_OAUTH_TOKEN`; usage counts against your plan's limits), or
+  an API key in `ANTHROPIC_API_KEY` (billed per token). If both are set, the subscription token is used. Each user
+  passes their own; publishing the repo or the image shares none. Keep the token out of files and chat, and revoke
+  it from your Claude account settings if it leaks.
+- **What stays on your disk:** everything under `papers/`, as without Docker. Claude Code's settings and session
+  history, the uv download cache and each paper's Python environment are kept in Docker volumes
+  (`paper-audit-claude`, `paper-audit-uv-cache`, `paper-audit-venvs`), so a later run reuses them. Remove them with
+  `docker volume rm` when you no longer need them.
+- **Limits of this first version:**
+  - CPU only. On a Mac, Docker cannot use the Apple GPU, so for MPS use `./audit.sh` directly. NVIDIA GPU support
+    is the next step.
+  - `--compute local` and `colab` only. For `ssh`, `runpod` and the other cloud targets, use `./audit.sh`.
+  - The first interactive session may ask once whether to use the credential and whether to trust the folder;
+    the answers are kept in the `paper-audit-claude` volume.
+- **Tested so far** (macOS, Apple Silicon): the image builds; the wrapper's checks; the container sees only the
+  paper's folder and not your home folder; files it writes belong to you; a paper's locked environment rebuilds in
+  the container (`uv sync --frozen`) without touching the Mac's `.venv`; an L0 run and report from a local PDF,
+  signed in with a Claude subscription token, with no home-folder paths in the files or logs it wrote. Not yet
+  tested in Docker: L1, and the interactive L2/L3 sessions.
 
 ## Audit a new paper, step by step
 
@@ -183,6 +226,8 @@ step says what to choose and links to the details.
 1. **Set up once.**
    - Install the other [requirements](#requirements), then `git clone https://github.com/skhabiri/paper-audit.git &&
      cd paper-audit`.
+   - **Or use Docker** instead of installing the tools: build the image and use `./docker-audit.sh` in place of
+     `./audit.sh` in every command below ([Run in Docker](#run-in-docker); CPU only, `local` and `colab` targets).
    - **The agent.** `audit.sh` calls Claude Code (`claude`), the only agent it has been tested with. Run `claude`
      once to sign in. Any model it offers works: add `--model <name>` to every command below (for example
      `--model sonnet` for a cheaper L0/L1 pass); without it, your Claude Code default is used.
@@ -219,7 +264,7 @@ step says what to choose and links to the details.
 
    | What you have | Add to the command |
    |---|---|
-   | only this computer (CPU or Apple GPU, no NVIDIA GPU) | nothing: `local` is the default |
+   | only this computer (CPU or Apple GPU, no NVIDIA GPU) | nothing: `local` is the default (in Docker: CPU only) |
    | an NVIDIA GPU in this computer | nothing, or `--gpu "<its name>"` as a note |
    | a lab server, cluster or VM you can SSH into | `--compute ssh --host <name in ~/.ssh/config>` |
    | a Google account (Colab; free T4, paid larger GPUs) | `--compute colab --gpu <T4, A100, ...>` |

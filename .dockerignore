@@ -1,0 +1,11 @@
+# Only the audit's own files go into the image: no papers, results, logs, data or git history.
+papers/
+docs/
+.git/
+.gitignore
+.DS_Store
+**/.venv/
+**/__pycache__/
+Dockerfile
+.dockerignore
+docker-audit.sh
