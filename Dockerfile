@@ -5,6 +5,9 @@ ARG UV_VERSION=0.13.10
 FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv
 
 FROM node:22-bookworm-slim
+LABEL org.opencontainers.image.source="https://github.com/skhabiri/paper-audit" \
+      org.opencontainers.image.description="paper-audit: audit an AI paper's claims with Claude Code. No credentials inside; pass your own at run time." \
+      org.opencontainers.image.licenses="MIT"
 ARG CLAUDE_CODE_VERSION=2.1.346
 
 # Tools audit.sh, L1 and the runbooks call; poppler-utils (pdftoppm) lets the agent read PDFs. No CUDA toolkit: PyTorch/JAX wheels bring their own CUDA runtime.

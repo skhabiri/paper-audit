@@ -186,13 +186,19 @@ rules, report and `papers/<id>/` are the same as without Docker. Design and reas
 [`docs/docker-design.md`](docs/docker-design.md).
 
 ```bash
-docker build -t paper-audit .                  # once, from this folder
+docker build -t paper-audit .                  # once, from this folder; or use the published image:
+# docker pull ghcr.io/skhabiri/paper-audit:v0.1 && export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.1
 export CLAUDE_CODE_OAUTH_TOKEN=...             # your Claude plan (from `claude setup-token`), or
 export ANTHROPIC_API_KEY=...                   # an API key; the image has no credentials
 ./docker-audit.sh 2604.01342                   # same arguments as ./audit.sh
 ./docker-audit.sh 2604.01342 --level L2        # L2/L3: the container sees only papers/2604.01342/
 ```
 
+- **The image.** Build it yourself from this folder, or pull the published one,
+  [`ghcr.io/skhabiri/paper-audit`](https://github.com/users/skhabiri/packages/container/package/paper-audit)
+  (tag `v0.1`, for linux/amd64 and linux/arm64). It holds this repository's public files and pinned tools
+  (Claude Code 2.1.346, uv 0.13.10), and no credentials. `docker-audit.sh` uses `paper-audit` unless
+  `PAPER_AUDIT_IMAGE` names another image.
 - **What it isolates.** The container sees only `papers/` (L0, L1, `--report-only`) or only the paper's own folder
   (L2, L3, where the authors' code runs), plus a local PDF or `--code` folder you pass, read-only. It cannot see
   your home folder, SSH keys or other credentials. The network stays on, and your credential is inside the

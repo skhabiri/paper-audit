@@ -1,6 +1,8 @@
 # Design note: a Docker image for paper-audit
 
-Status: phase 1 built 2026-12-13 (`Dockerfile`, `docker-audit.sh`, README "Run in Docker"); phases 2 and 3 not started.
+Status: phase 1 built 2026-12-13 (`Dockerfile`, `docker-audit.sh`, README "Run in Docker"). Phase 2: the image is
+published as `ghcr.io/skhabiri/paper-audit:v0.1` (public, linux/amd64 and linux/arm64, built with `docker buildx`
+on a Mac); NVIDIA GPU support is not tested yet. Phase 3 not started.
 
 ## 1. Goal
 
@@ -178,9 +180,9 @@ Decided (2026-12-13):
   safest choice. The subscription works through `claude setup-token` and `CLAUDE_CODE_OAUTH_TOKEN` (confirmed in
   the CLI, 2026-12-13). See section 5.
 - **Mount:** all of `papers/` for L0, L1 and `--report-only`; only `papers/<id>/` for L2 and L3. See section 6.
+- **Registry:** GitHub Container Registry under the repo owner, public (`ghcr.io/skhabiri/paper-audit`).
 
 Still open:
 1. Should the agent be allowed to install system packages inside the container (it runs as non-root, so this needs
    `sudo` in the image), or should it stop and ask for a derived image?
-2. Where to publish the image: GitHub Container Registry under the repo owner, or Docker Hub?
-3. Is the Windows (WSL 2 backend) GPU path worth testing before it is documented?
+2. Is the Windows (WSL 2 backend) GPU path worth testing before it is documented?
