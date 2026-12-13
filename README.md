@@ -210,6 +210,23 @@ step says what to choose and links to the details.
    is removed (not only stopped) and what it cost. Every rebuild (`/exit` after L2/L3, or `--report-only`) replaces
    `report.md`; the old one is kept only if the rebuild fails. Commit or copy a report you have checked or edited
    before running anything that rebuilds it.
+
+   **If something fails:**
+   - **The script stops with `[error]`:** look up the message in
+     [When something goes wrong](#when-something-goes-wrong), fix the cause and rerun the same command. Finished
+     levels are kept and skipped.
+   - **A run fails inside an L2/L3 session:** the agent keeps the log in `logs/` and tells you what failed. Read its
+     explanation and the log, then choose in the session: fix the setup and rerun, cut the scope, or stop and record
+     the failure in the level file. The authors' code is never edited, and a change to an approved L3 rule is written
+     as a dated amendment before the run it affects.
+   - **The session ends before the level file is written** (crash, usage limit, closed tab), and the script says
+     `did not write ...`: continue the same session with the `claude --resume <id>` line Claude Code printed when it
+     closed, then run `./audit.sh <id> --report-only` when the level file is written. Or rerun the level command,
+     which starts that level again from the beginning.
+   - **Redoing a level:** delete its file (for example `L2_reproduce.md`) and rerun. L3 opens a new session every
+     time you run it, so say in your first message whether to continue the existing `L3_test.md` or add a new test.
+   - **A paid machine after any failure:** check in the provider's console that it is stopped or removed. A machine
+     keeps billing after the session that started it has ended.
 7. **Before you share or commit.** `paper/`, `code/`, `logs/`, downloaded data and environments are not committed
    ([Where the results go](#where-the-results-go)). Still check the rest:
    - search the files for your home folder path, user name and email (`grep -rn "/Users/\|/home/" papers/<id>`);
