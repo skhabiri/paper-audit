@@ -80,6 +80,36 @@ Because each level is a file, you can read, correct or delete one and rerun from
 - **A plain chat model without tools will not work.** The levels need to open files, clone repositories and run
   code.
 
+## Why it is built this way
+
+The goal is an audit you can trust as far as it goes, and whose limits are clear. Each design choice serves that:
+
+- **Levels, cheapest first.** Reading costs minutes, a code audit under an hour, reproducing and testing hours of
+  compute. You stop as soon as you have learned enough, and every deeper level builds on the files of the ones before.
+- **Script for the mechanics, agent for the judgment.** Fetching, folders, skipping finished levels and checking
+  that each file was written are the same for every paper, so a script does them, the same way each time. The model
+  only does what needs judgment: reading, mapping paper to code, planning and interpreting runs.
+- **One file per level.** Every step leaves something a person can read, correct or delete. The report summarizes
+  only those files, so each statement in it can be traced back to a level file and from there to the paper, the
+  code or a log.
+- **Instructions in plain text.** The levels, the checklist, the rules and the report layout are Markdown files.
+  You change how the audit behaves by editing text, and the approach is not tied to one agent or vendor.
+- **"Not tested" until tested.** A warning sign in the text or code is a lead, not a finding. Only an L3 test
+  gives a verdict, so an AI's suspicion is never presented as proof that a paper is wrong.
+- **Reproduce before testing.** If the authors' own numbers do not come back, a failed test could be the setup's
+  fault rather than the claim's. L2 separates the two before L3 starts.
+- **Rule before run.** The pass/fail rule is written and approved before any test runs, and later changes are dated
+  amendments. This stops the test being adjusted until it gives the answer someone wanted, and it is why the rule
+  needs your own approval.
+- **You approve what costs money or runs code.** The agent proposes plans, hardware and spending; you decide. It
+  never edits the authors' code, so a result is about their method, not our changes.
+- **A fixed report format.** Every report has the same sections and the same four verdict words, so audits of
+  different papers can be read quickly and compared. Settings where a claim holds are reported too, not only those
+  where it fails.
+
+The rules behind these choices are in [`CLAUDE.md`](CLAUDE.md), summarized in
+[The rules the agent follows](#the-rules-the-agent-follows).
+
 ## What is in this repository
 
 ```
