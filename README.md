@@ -128,6 +128,58 @@ paper-audit/
 - `git` and `curl`
 - For L2/L3 only: [`uv`](https://docs.astral.sh/uv/) for Python environments, and the hardware the paper needs: your own machine, or a cloud account and its command line tool (see [Compute for L2 and L3](#compute-for-l2-and-l3))
 
+## Audit a new paper, step by step
+
+The whole path for a paper you have not audited before. Each step links to the section with the details.
+
+1. **Set up once.** Install the [requirements](#requirements), run `claude` once to sign in, then:
+   `git clone https://github.com/skhabiri/paper-audit.git && cd paper-audit`.
+2. **Read and audit the code (L0 + L1).** Give the arXiv ID, an arXiv link or a local PDF:
+   ```bash
+   ./audit.sh 2604.01342
+   ```
+   - The code is not linked from the paper (for example, it is only in an OpenReview supplementary)? Download it
+     yourself and add `--code <folder or git URL>`.
+   - You care about a claim in an appendix, or a specific table? Add `--claim "<text or Table 3>"`. Repeat for
+     several.
+   - This runs on its own, with no GPU and no questions, in under an hour, and ends by writing
+     `papers/<id>/report.md`. If it stops, the `[error]` line says why; see
+     [When something goes wrong](#when-something-goes-wrong).
+3. **Read the report, then decide whether to go on.** Every claim is "not tested" at this point, and the concerns are
+   leads to check against the cited page or `file:line`. To go deeper, read the "For L2" section at the end of
+   `L1_code.md`: what the authors' runs need (GPU, memory, data, hours). Stop here if a read and a code audit are
+   enough.
+4. **Reproduce (L2).** Pick where it runs ([Compute for L2 and L3](#compute-for-l2-and-l3)):
+   ```bash
+   ./audit.sh 2604.01342 --level L2                                   # this computer
+   ./audit.sh 2604.01342 --level L2 --compute runpod --gpu "H100 80GB"  # a cloud GPU
+   ```
+   - This opens an interactive session. Answer yes to the folder trust question, then read the agent's plan
+     (which results, which hardware, how long, what it costs) and approve it, or narrow it in your reply.
+   - **Cloud targets:** start the machine when the agent asks, and paste back the SSH command and the price per
+     hour. For RunPod, use the "SSH over exposed TCP" command and change `-i` to your own key
+     ([`compute/runpod.md`](compute/runpod.md)). For Colab, follow [Running on Colab](#running-on-colab).
+   - When the agent says `L2_reproduce.md` is written, type `/exit`. The script then rebuilds `report.md`
+     (about $1). If you close the session another way (for example Ctrl-C twice), there is no rebuild; run
+     `./audit.sh <id> --report-only` later.
+5. **Test (L3).** `./audit.sh 2604.01342 --level L3` (the machine from L2 is reused, from `compute.txt`).
+   - In your first message, say how far to go, for example: "C1 only, one test, at most 1 hour of GPU". Without
+     this, the agent plans a test for every claim.
+   - The agent writes the pass/fail rule in `L3_test.md` and waits. **Approve it yourself, in that session**: it
+     does not accept an approval passed on from somewhere else. After that, changes to the rule are dated
+     amendments.
+   - It runs the test, applies the rule exactly as written, and gives each claim **holds**, **does not hold** or
+     **inconclusive**. Type `/exit` when `L3_test.md` is written, as in step 4.
+6. **Check the result.** Compare the verdict table in `report.md` with `L2_reproduce.md` and `L3_test.md`: every
+   number should come from a file in `results/`. For a cloud run, check in the provider's console that the machine
+   is removed (not only stopped) and what it cost.
+7. **Before you share or commit.** `paper/`, `code/`, `logs/`, downloaded data and environments are not committed
+   ([Where the results go](#where-the-results-go)). Still check the rest:
+   - search the files for your home folder path, user name and email (`grep -rn "/Users/\|/home/" papers/<id>`);
+   - commit under the identity you want to publish, and look at the size of `results/` before you push;
+   - read the report's "About this report" note before quoting a concern, and contact the authors before citing one
+     publicly.
+
 ## Usage
 
 ```
