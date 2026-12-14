@@ -124,6 +124,8 @@ paper-audit/
     L2_reproduce.md      instructions for level L2
     L3_test.md           instructions for level L3
     report.md            instructions for writing the final report
+    brief.md, unattended.md, L3a_rule.md, L3b_run.md
+                         instructions for unattended L2/L3 (see Run L2 and L3 unattended)
   template/
     report.md            the fixed layout every report follows
   compute/
@@ -133,6 +135,7 @@ paper-audit/
   papers/                one folder per audited paper; five example audits (see papers/README.md)
   Dockerfile             the optional Docker image (see Run in Docker)
   docker-audit.sh        runs audit.sh inside that image
+  approvals/             your approvals of briefs and L3 rules, one file per paper (written by --approve)
   docker-entrypoint.sh   the image's entry point: runs audit.sh, or a program given as the first argument
   gpu-check.sh           installed in the image as `gpu-check`: is there a GPU, and can PyTorch use it
   .dockerignore          keeps papers/, docs/ and .git/ out of the image
@@ -376,6 +379,7 @@ step says what to choose and links to the details.
 ./audit.sh <paper> [--level L0|L1|L2|L3] [--code <git URL | folder>] [--claim "<text>"]...
                    [--model <name>] [--report-only]
                    [--compute <target>] [--gpu <model>] [--host <ssh host>]
+                   [--unattended [--no-container]] [--approve brief|rule] [--status]
 ```
 
 | Option | Meaning | Default |
@@ -389,6 +393,10 @@ step says what to choose and links to the details.
 | `--compute` | where L2/L3 run: `local`, `ssh`, `colab`, `runpod`, `lor` (Mirendil; `mirendil` also works), `aws`, `azure`, `gcp`. See [Compute for L2 and L3](#compute-for-l2-and-l3) | `local` |
 | `--gpu` | the GPU (or TPU) you want, in plain words: `T4`, `A100 80GB`, `H100`, `TPU v5e`. The agent maps it to the provider's name | chosen from L1's needs, with your OK |
 | `--host` | for `--compute ssh`: a host name from `~/.ssh/config` | none |
+| `--unattended` | run L2 and L3 without a session, inside an approved brief and rule. See [Run L2 and L3 unattended](#run-l2-and-l3-unattended) | off (interactive) |
+| `--no-container` | allow `--unattended` outside Docker | off |
+| `--approve brief` / `--approve rule` | approve `papers/<id>/brief.md` or `papers/<id>/L3_rule.md` as they are now | none |
+| `--status` | show what is done, what waits for your approval, and any question from a stopped run | none |
 
 Levels already done are skipped. To redo one, delete its file and run again. `--compute`, `--gpu` and `--host` are
 saved in `papers/<id>/compute.txt`, so a later `--level L3` uses the same machine unless you give new values.
@@ -495,6 +503,45 @@ rm papers/2610.37906/L1_code.md
 ```bash
 ./audit.sh 2604.01342 --report-only
 ```
+
+## Run L2 and L3 unattended
+
+New, and still being tested (phase A of [docs/autonomy-design.md](docs/autonomy-design.md)). Instead of sitting in
+the L2/L3 sessions, you make your decisions **before** the run, in two files, and approve each one. The agent then
+runs without asking, and stops with a question in a file when it needs you.
+
+```bash
+./docker-audit.sh 2604.01342 --level L3 --unattended   # 1. L0, L1 if missing; then the agent drafts brief.md and stops
+#    read and edit papers/2604.01342/brief.md: claims, scale, seeds, caps, what may change without asking
+./audit.sh 2604.01342 --approve brief                  # 2. records the brief's sha256 in approvals/2604.01342.txt
+./docker-audit.sh 2604.01342 --level L3 --unattended   # 3. L2 runs; then the agent drafts the test rule and stops
+#    read papers/2604.01342/L3_rule.md: does each rule judge only what its quoted claim says?
+./audit.sh 2604.01342 --approve rule                   # 4.
+./docker-audit.sh 2604.01342 --level L3 --unattended   # 5. the test runs under the approved rule; the report is rebuilt
+./audit.sh 2604.01342 --status                         #    at any point: what is done, what waits for you
+```
+
+What the script enforces, not the agent:
+
+| Check | What happens |
+|---|---|
+| The brief and the rule are approved | the run waits (exit code 3) until you run `--approve`; a file edited after its approval needs a new one |
+| Neither file changes during a run | if one does, the level file written in that run is moved to `logs/..._INVALID_...md` and does not count |
+| Agent spend | `agent cap (tokens)` in the brief, passed to `claude -p --max-budget-usd` (API billing; with a Claude plan the wall clock is the limit) |
+| Wall clock | `wall clock` in the brief, per level run. At the cap the script stops the agent and every job it started, and writes `BLOCKED.md` |
+| Paid compute | not allowed: the brief's `money cap (compute)` must be `$0`, and only `--compute local` or `ssh` are accepted |
+| Where it runs | in Docker by default; the approvals file is mounted read-only, so nothing in the container can approve itself |
+
+**When the agent needs you**, it writes `papers/<id>/BLOCKED.md` (what it was doing, the question, the options)
+and stops; `--status` shows it. Answer in `brief.md` (or `L3_rule.md`), approve again and rerun: the agent gets
+the question back and continues from the files already written. To retry without changes, delete `BLOCKED.md`.
+
+**Outside Docker** you must add `--no-container`: the agent then runs commands nobody approves, with access to your
+user account's files, keys and credentials. **In Docker** you need an image with these files: build it from this
+repository (`docker build -t paper-audit .`); the published `v0.3` image predates them.
+
+**To redo the unattended test**, delete `papers/<id>/L3_test.md` (the rule and its approval are kept). The
+interactive route is unchanged and stays the default.
 
 ## Compute for L2 and L3
 
@@ -647,6 +694,9 @@ run, including failures; report the settings where the claim holds too; every nu
 | `--code folder does not exist` | a typo in the folder path | check the path |
 | `L1_code failed` / `did not write ...` | the agent stopped: not signed in, usage limit reached, or it ran out of turns | the message shows the agent's last words and the log path; fix the cause and rerun (finished levels are kept) |
 | `report failed` | same causes as above, for the report step | fix and rerun with `--report-only`; the previous report is kept (`[warn] previous report kept`) |
+| `[waiting] ...` (exit code 3) | an unattended run needs you: a brief or rule to approve, or a question in `BLOCKED.md` | do what the message says, then rerun the same command; `--status` shows the state |
+| `--unattended runs L2/L3 commands nobody approves` | `--unattended` outside Docker | use `./docker-audit.sh`, or add `--no-container` knowing what it exposes |
+| `... was changed during the run` | the brief or the rule changed while the agent ran | check the change; approve again if you made it; rerun (the invalid level file is in `logs/`) |
 | `unknown --compute target` | a target with no runbook in `compute/` | use one of the listed targets, `ssh` with `--host`, or add a runbook |
 | `--compute ssh needs --host` | no machine named | add it to `~/.ssh/config` and pass `--host <name>` |
 | `TPUs are not available on ...` | `--gpu` names a TPU on a target without TPUs | use `--compute colab` or `gcp` |

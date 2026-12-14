@@ -15,6 +15,9 @@ IMAGE=${PAPER_AUDIT_IMAGE:-paper-audit}
 die() { echo "[error] $1" >&2; shift; for line in "$@"; do echo "        $line" >&2; done; exit 1; }
 
 [[ $# -ge 1 ]] || die "no paper given." "Example: ./docker-audit.sh 2604.01342  (same options as ./audit.sh)"
+for a in "$@"; do  # approvals and status are plain bash on your own machine; approvals cannot be made inside
+  [[ $a == --approve || $a == --status ]] && exec "$REPO/audit.sh" "$@"
+done
 command -v docker >/dev/null || die "the docker command was not found." "Install Docker (https://docs.docker.com/get-docker/)."
 docker info >/dev/null 2>&1 || die "Docker is not running." "Start Docker Desktop (or the Docker service) and rerun."
 docker image inspect "$IMAGE" >/dev/null 2>&1 || die "the image '$IMAGE' was not found." \
@@ -71,6 +74,13 @@ if [[ -n $COMPUTE && $COMPUTE != local && $COMPUTE != colab && ( $LEVEL == L2 ||
       "Run it without Docker: ./audit.sh $SRC ${ARGS[*]}"
 fi
 
+# Approvals: read-only, so nothing inside the container can approve its own brief or rule.
+APPROVAL_MOUNT=()
+if [[ -n $ID && ( $LEVEL == L2 || $LEVEL == L3 ) ]] && (( ! REPORT_ONLY )); then
+  mkdir -p "$REPO/approvals"; touch "$REPO/approvals/$ID.txt"
+  APPROVAL_MOUNT=(-v "$REPO/approvals/$ID.txt:/audit/approvals/$ID.txt:ro")
+fi
+
 # Mount: all of papers/ for L0, L1 and --report-only; only papers/<id>/ for L2 and L3 (the authors' code runs).
 if [[ $LEVEL == L2 || $LEVEL == L3 ]] && (( ! REPORT_ONLY )); then
   [[ -d $REPO/papers/$ID ]] || die "papers/$ID does not exist yet." \
@@ -87,7 +97,8 @@ USR=(); [[ $(uname -s) == Linux ]] && USR=(--user "$(id -u):$(id -g)")  # Docker
 
 exec docker run --rm --init --shm-size=2g "${TTY[@]+"${TTY[@]}"}" "${USR[@]+"${USR[@]}"}" \
   --hostname paper-audit \
-  "${MOUNTS[@]}" \
+  "${MOUNTS[@]}" "${APPROVAL_MOUNT[@]+"${APPROVAL_MOUNT[@]}"}" \
+  -e PAPER_AUDIT_CONTAINER=1 \
   -v paper-audit-claude:/home/auditor/.claude \
   -v paper-audit-uv-cache:/home/auditor/.cache/uv \
   -v paper-audit-venvs:/home/auditor/venvs \

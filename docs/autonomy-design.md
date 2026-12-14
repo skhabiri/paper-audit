@@ -1,7 +1,25 @@
 # Design note: running L2 and L3 without a human in the session
 
-Status: proposal, 2026-12-14. Nothing here is built. Tool versions checked: Claude Code 2.1.346 (`claude -p` has
-`--max-budget-usd`, `--permission-mode`, `--allowedTools`; no `--max-turns` is listed), macOS has no `timeout`.
+Status: phase A built 2026-12-14 (`--unattended`, `--approve`, `--status`, `--no-container` in `audit.sh`;
+`levels/brief.md`, `levels/unattended.md`, `levels/L3a_rule.md`, `levels/L3b_run.md`; README "Run L2 and L3
+unattended"). Tested with a stub in place of `claude` (every gate, the hash checks, the watchdog, blocks and
+resume) and in a locally built image (read-only approvals); **not yet tested with a real agent on a paper**.
+Phases B to D not started. Tool versions checked: Claude Code 2.1.346 (`claude -p` has `--max-budget-usd`,
+`--permission-mode`, `--allowedTools`; no `--max-turns` is listed), macOS has no `timeout`.
+
+How phase A differs from the proposal below, decided while building it:
+
+- **The brief is drafted on demand,** by its own step (`levels/brief.md`) the first time `--unattended` reaches L2,
+  not by L1. Papers audited before phase A get a brief too, and the interactive route costs nothing extra.
+- **The rule is a file of its own,** `L3_rule.md`, hashed whole, not a section of `L3_test.md`. L3b copies it word
+  for word into `L3_test.md` with the approval time and hash.
+- **Approvals live in `approvals/<id>.txt`,** outside `papers/<id>/`. `docker-audit.sh` mounts that one file
+  read-only, so the agent in the container can neither write it nor run `--approve` (which also refuses to run in
+  a container). On the plain route with `--no-container` this protection does not exist; the warning says so.
+- **Caps apply per level run** (L2, the rule draft and the test each get the brief's caps).
+- **A run whose brief or rule changed** has its level file moved to `logs/<level>_INVALID_<time>.md`.
+- **Unattended L3 runs once:** an existing `L3_test.md` is kept; delete it to run the test again.
+- `--compute ssh` is accepted with `--no-container` only, since the Docker route does not support `ssh` yet.
 
 ## 1. Goal
 

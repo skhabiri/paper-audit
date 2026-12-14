@@ -10,7 +10,9 @@ These apply to L2 and L3 wherever they run. The target's own runbook (`compute/<
    any GPU request, propose type, count, price and total, and wait for my OK.
 2. **Nothing paid starts without my OK.** Before creating, starting or resizing anything that costs money, show:
    target, GPU model and count, price per hour, estimated hours, estimated total, and how it will be stopped. Wait
-   for a clear yes. Prefer that I start the machine myself when the runbook allows it.
+   for a clear yes. Prefer that I start the machine myself when the runbook allows it. In an unattended run
+   (`--unattended`) nobody can say yes: the approved `brief.md` is the only permission, and its money cap for
+   compute is $0, so nothing paid starts at all.
 3. **Bound the spend.** Set a maximum runtime or auto-stop where the target supports it. Never leave a machine
    running when the work is done: stop or delete it, check that billing stopped, and record the final cost.
 4. **One entry point everywhere.** The same `work/run.sh [quick|full]` runs locally and remotely. Ship a bundle

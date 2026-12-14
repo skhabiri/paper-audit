@@ -4,22 +4,24 @@
 #   ./audit.sh <arXiv ID | arXiv URL | paper.pdf> [--level L0|L1|L2|L3] [--code <git URL | folder>]
 #              [--claim "<claim text or table/figure reference>"]... [--model <name>] [--report-only]
 #              [--compute local|ssh|colab|runpod|lor|aws|azure|gcp] [--gpu <model>] [--host <ssh host>]
+#              [--unattended [--no-container]] [--approve brief|rule] [--status]
 #
 # Levels run in order up to the one asked for (default L1); finished levels are skipped. L0 and L1 run
 # unattended; L2 and L3 open an interactive Claude Code session so you approve commands and the test rule.
-# The report is rewritten at the end of every call. Output: papers/<id>/ (see README.md).
+# With --unattended, L2 and L3 run without a session, inside an approved brief and an approved L3 rule
+# (docs/autonomy-design.md). The report is rewritten at the end of every call. Output: papers/<id>/.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 die()  { echo "[error] $1" >&2; shift; for line in "$@"; do echo "        $line" >&2; done; exit 1; }
 warn() { echo "[warn] $*" >&2; }
-usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2; [[ -n ${1:-} ]] && echo >&2 && die "$1"; exit 2; }
+usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' >&2; [[ -n ${1:-} ]] && echo >&2 && die "$1"; exit 2; }
 
 # --- 1. Arguments and requirements ----------------------------------------------------------------------
 [[ $# -ge 1 ]] || usage "no paper given. Example: ./audit.sh 2604.01342"
 SRC=$1; shift
 [[ $SRC == -* ]] && usage "the first argument must be the paper, got the option '$SRC'"
-LEVEL=L1; CODE=""; REPORT_ONLY=0; CLAIMS=(); MODEL_ARGS=(); COMPUTE=""; GPU=""; HOST=""
+LEVEL=L1; CODE=""; REPORT_ONLY=0; UNATTENDED=0; NO_CONTAINER=0; APPROVE=""; STATUS=0; CLAIMS=(); MODEL_ARGS=(); COMPUTE=""; GPU=""; HOST=""
 need_value() { [[ -n ${2:-} && ${2:-} != --* ]] || usage "$1 needs a value"; }
 while [[ $# -gt 0 ]]; do
   case $1 in
@@ -31,10 +33,73 @@ while [[ $# -gt 0 ]]; do
     --gpu)   need_value "$1" "${2:-}"; GPU=$2; shift 2 ;;
     --host)  need_value "$1" "${2:-}"; HOST=$2; shift 2 ;;
     --report-only) REPORT_ONLY=1; shift ;;
+    --unattended) UNATTENDED=1; shift ;;
+    --no-container) NO_CONTAINER=1; shift ;;
+    --approve) need_value "$1" "${2:-}"; APPROVE=$2; shift 2 ;;
+    --status) STATUS=1; shift ;;
     *) usage "unknown option '$1'" ;;
   esac
 done
 [[ $LEVEL =~ ^L[0-3]$ ]] || usage "--level must be L0, L1, L2 or L3, got '$LEVEL'"
+[[ -z $APPROVE || $APPROVE == brief || $APPROVE == rule ]] || usage "--approve takes 'brief' or 'rule', got '$APPROVE'"
+
+# --- 2. Identify the paper and fetch it -----------------------------------------------------------------
+if [[ -f $SRC ]]; then
+  [[ $(head -c 4 "$SRC") == "%PDF" ]] || die "$SRC is not a PDF file." "Pass the paper as a PDF or an arXiv ID."
+  ID=$(basename "$SRC" .pdf | tr -c 'A-Za-z0-9._\n-' '_')
+elif [[ -d papers/$SRC && $SRC != */* ]]; then   # an audit that exists, named by its folder
+  ID=$SRC
+else
+  ID=$(printf '%s' "$SRC" | sed -E 's#^https?://(www\.)?arxiv\.org/(abs|pdf)/##; s#\.pdf$##; s#v[0-9]+$##')
+  [[ $ID =~ ^[0-9]{4}\.[0-9]{4,5}$ ]] || die "not a file or an arXiv ID: '$SRC'." \
+    "Use an ID like 2604.01342, a link like https://arxiv.org/abs/2604.01342, or the path to a PDF that exists."
+fi
+P=papers/$ID
+APPROVALS=approvals/$ID.txt   # outside papers/<id>/: the container running L2/L3 sees it read-only, or not at all
+
+# --- Approvals and status: plain bash, no agent; run them on the host ----------------------------------------
+sha() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
+approved_hash() { grep "^$1 " "$APPROVALS" 2>/dev/null | tail -1 | cut -d' ' -f2; }
+approved_at() { grep "^$1 " "$APPROVALS" 2>/dev/null | tail -1 | cut -d' ' -f3; }
+approval_file() { case $1 in brief) echo "$P/brief.md" ;; rule) echo "$P/L3_rule.md" ;; esac; }
+approval_state() {  # missing | draft | approved | changed
+  local f; f=$(approval_file "$1")
+  if [[ ! -s $f ]]; then echo missing
+  elif [[ -z $(approved_hash "$1") ]]; then echo draft
+  elif [[ $(approved_hash "$1") == "$(sha "$f")" ]]; then echo approved
+  else echo changed; fi
+}
+in_container() { [[ -f /.dockerenv || -n ${PAPER_AUDIT_CONTAINER:-} ]]; }
+
+if [[ -n $APPROVE ]]; then
+  in_container && die "approve on your own machine, not inside the container:" "./audit.sh $ID --approve $APPROVE"
+  f=$(approval_file "$APPROVE")
+  [[ -s $f ]] || die "$f does not exist yet." "Run ./audit.sh $ID --level L$([[ $APPROVE == brief ]] && echo 2 || echo 3) --unattended to draft it."
+  mkdir -p approvals
+  echo "$APPROVE $(sha "$f") $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$APPROVALS"
+  echo "[approved] $f"
+  echo "           sha256 $(sha "$f"), recorded in $APPROVALS. Any later edit needs a new approval."
+  exit 0
+fi
+
+if (( STATUS )); then
+  [[ -d $P ]] || die "no audit for $ID yet ($P does not exist)."
+  echo "$P"
+  for f in L0_read L1_code L2_reproduce L3_test report; do
+    if [[ -s $P/$f.md ]]; then echo "  $f.md: done"; else echo "  $f.md: not yet"; fi
+  done
+  for a in brief rule; do
+    st=$(approval_state $a); line="  $(basename "$(approval_file $a)"): $st"
+    [[ $st == approved || $st == changed ]] && line="$line (approved $(approved_at $a))"
+    [[ $st == changed ]] && line="$line: edited after approval, approve again"
+    [[ $st == draft ]] && line="$line: review it, then ./audit.sh $ID --approve $a"
+    echo "$line"
+  done
+  [[ -f $P/compute.txt ]] && echo "  compute: $(sed -n 's/^COMPUTE_SAVED=//p' "$P/compute.txt")"
+  last=$(ls -d "$P"/results/*/ 2>/dev/null | tail -1 || true); [[ -n $last ]] && echo "  latest results: $last"
+  if [[ -s $P/BLOCKED.md ]]; then echo "  BLOCKED ($P/BLOCKED.md):"; sed 's/^/    /' "$P/BLOCKED.md"; fi
+  exit 0
+fi
 
 command -v claude >/dev/null || die "the claude command was not found." \
   "Install Claude Code (https://claude.com/claude-code), then run 'claude' once to sign in."
@@ -43,16 +108,6 @@ if [[ $LEVEL == L2 || $LEVEL == L3 ]] && ! command -v uv >/dev/null; then
   warn "uv was not found; L2/L3 use it for Python environments (https://docs.astral.sh/uv/)."
 fi
 
-# --- 2. Identify the paper and fetch it -----------------------------------------------------------------
-if [[ -f $SRC ]]; then
-  [[ $(head -c 4 "$SRC") == "%PDF" ]] || die "$SRC is not a PDF file." "Pass the paper as a PDF or an arXiv ID."
-  ID=$(basename "$SRC" .pdf | tr -c 'A-Za-z0-9._\n-' '_')
-else
-  ID=$(printf '%s' "$SRC" | sed -E 's#^https?://(www\.)?arxiv\.org/(abs|pdf)/##; s#\.pdf$##; s#v[0-9]+$##')
-  [[ $ID =~ ^[0-9]{4}\.[0-9]{4,5}$ ]] || die "not a file or an arXiv ID: '$SRC'." \
-    "Use an ID like 2604.01342, a link like https://arxiv.org/abs/2604.01342, or the path to a PDF that exists."
-fi
-P=papers/$ID
 (( REPORT_ONLY )) && ! ls "$P"/L[0-3]_*.md >/dev/null 2>&1 && die "nothing to report: $P has no level files yet." "Run ./audit.sh $SRC first."
 [[ -d $P ]] || trap '[[ -s $P/paper/paper.pdf ]] || rm -rf "$P"' EXIT   # a failed first fetch leaves nothing behind
 mkdir -p "$P/paper" "$P/logs"
@@ -131,9 +186,23 @@ if (( ${#CLAIMS[@]} )); then  # claims you want covered; L0 must include them (r
   [[ -s $P/L0_read.md ]] && warn "new --claim given but L0 is already done; delete $P/L0_read.md and $P/L1_code.md to include it."
 fi
 
+# --- Unattended L2/L3: only in a container, only on targets that cost nothing (phase A) ------------------------
+if (( UNATTENDED )) && [[ $LEVEL == L2 || $LEVEL == L3 ]] && (( ! REPORT_ONLY )); then
+  if ! in_container; then
+    (( NO_CONTAINER )) || die "--unattended runs L2/L3 commands nobody approves, so it runs in Docker by default." \
+      "Use: ./docker-audit.sh $SRC --level $LEVEL --unattended" \
+      "Or, knowing the agent and the authors' code can then reach your home folder, keys and credentials:" \
+      "./audit.sh $SRC --level $LEVEL --unattended --no-container"
+    warn "--no-container: the agent runs commands without approval, with access to your user account's files."
+  fi
+  [[ $COMPUTE == local || $COMPUTE == ssh ]] || die "--unattended supports --compute local and ssh only for now." \
+    "Paid targets need a spending cap and a machine lifetime first (docs/autonomy-design.md, phase C)." \
+    "Run $COMPUTE interactively: drop --unattended."
+fi
+
 # --- 3. Run the levels ----------------------------------------------------------------------------------
 prompt() {  # the level's instructions, with the paper folder filled in
-  sed "s#{{P}}#$P#g; s#{{ID}}#$ID#g; s#{{COMPUTE}}#$COMPUTE#g; s#{{GPU}}#${GPU:-not set, choose from the L1 needs}#g; s#{{HOST}}#${HOST:-none}#g" "levels/$1.md"
+  sed "s#{{P}}#$P#g; s#{{ID}}#$ID#g; s#{{RULE_APPROVED}}#${RULE_APPROVED:-}#g; s#{{COMPUTE}}#$COMPUTE#g; s#{{GPU}}#${GPU:-not set, choose from the L1 needs}#g; s#{{HOST}}#${HOST:-none}#g" "levels/$1.md"
 }
 
 agent_outcome() {  # the agent's last message and cost, from its stream-json log
@@ -171,12 +240,108 @@ interactive() {  # L2 and L3: you approve every command and the test rule
 
 READ_TOOLS="Read Glob Grep Write Edit Bash(ls:*) Bash(find:*) Bash(wc:*)"
 CODE_TOOLS="$READ_TOOLS WebSearch WebFetch Bash(git clone:*) Bash(git -C:*) Bash(git log:*) Bash(git rev-parse:*) Bash(unzip:*)"
+RUN_TOOLS="Read Glob Grep Write Edit Bash WebSearch WebFetch"   # unattended L2/L3: any command, no approvals
+
+waiting() {  # stop until the human acts; no report rebuild. Exit 3 = waiting for you
+  echo; echo "[waiting] $1"; shift; for line in "$@"; do echo "          $line"; done; exit 3
+}
+
+brief_caps() {  # read the caps of the approved brief
+  cap() { sed -nE "s/^- $1[^0-9]*([0-9]+(\.[0-9]+)?).*/\1/p" "$P/brief.md" | head -1; }
+  AGENT_USD=$(cap 'agent cap'); HOURS=$(cap 'wall clock'); MONEY=$(cap 'money cap')
+  [[ -n $AGENT_USD && -n $HOURS && -n $MONEY ]] || die "$P/brief.md lacks a cap line." \
+    "It needs, one per line: '- money cap (compute): \$0', '- agent cap (tokens): \$<n>', '- wall clock: <n> h'." \
+    "Fix it, approve it again (./audit.sh $ID --approve brief), and rerun."
+  awk -v m="$MONEY" 'BEGIN{exit !(m == 0)}' || die "the brief allows \$$MONEY of paid compute; unattended runs allow \$0 for now." \
+    "Set '- money cap (compute): \$0' and approve the brief again, or run L2/L3 interactively."
+}
+
+brief_gate() {  # an approved brief, or stop here
+  case $(approval_state brief) in
+    missing) unattended brief brief.md "$READ_TOOLS"
+             waiting "the agent drafted $P/brief.md: the claims, scale and caps for the unattended run." \
+               "Read and edit it, then: ./audit.sh $ID --approve brief" "Then rerun the same command." ;;
+    draft)   waiting "$P/brief.md is not approved yet." "Read and edit it, then: ./audit.sh $ID --approve brief" ;;
+    changed) waiting "$P/brief.md changed after it was approved." "Check the change, then: ./audit.sh $ID --approve brief" ;;
+  esac
+  if [[ -s $P/BLOCKED.md && ! $P/BLOCKED.md -ot $APPROVALS ]]; then
+    waiting "an earlier unattended run stopped with a question ($P/BLOCKED.md):" "$(sed -n '1,15p' "$P/BLOCKED.md")" \
+      "Answer it in brief.md (or L3_rule.md) and approve again; or delete BLOCKED.md to retry unchanged."
+  fi
+  brief_caps
+}
+
+unattended_run() {  # $1 level name, $2 prompt text, $3 file it must write. Caps from the brief, enforced here
+  local name=$1 text=$2 out=$3 log="$P/logs/${1}_${STAMP}.jsonl" secs pid dog rc=0 h_brief h_rule
+  secs=$(awk -v h="$HOURS" 'BEGIN{printf "%d", h*3600}')
+  h_brief=$(sha "$P/brief.md"); h_rule=$([[ -s $P/L3_rule.md ]] && sha "$P/L3_rule.md" || true)
+  if [[ -s $P/BLOCKED.md ]]; then  # answered by a new approval: keep the question with the logs, tell the agent
+    mv "$P/BLOCKED.md" "$P/logs/BLOCKED_${STAMP}.md"
+    text="$text
+
+An earlier unattended run stopped with the question in $P/logs/BLOCKED_${STAMP}.md. The human's answer is in the
+approved brief (and rule). Read both, then continue from the files already in work/, results/ and logs/."
+  fi
+  echo "[run] $name, unattended (caps: \$$AGENT_USD agent spend, $HOURS h; log: $log)"
+  rm -f "$P/.timed_out"
+  set -m   # own process groups: the watchdog can stop the agent and every job it started
+  claude -p "$text" "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" --permission-mode acceptEdits --allowedTools "$RUN_TOOLS" \
+    --max-budget-usd "$AGENT_USD" --output-format stream-json --verbose > "$log" 2>&1 < /dev/null &
+  pid=$!
+  ( sleep "$secs"; touch "$P/.timed_out"; kill -TERM -- -"$pid"; sleep 20; kill -KILL -- -"$pid" ) > /dev/null 2>&1 &
+  dog=$!
+  set +m
+  wait "$pid" || rc=$?
+  kill -TERM -- -"$pid" 2> /dev/null || true   # background jobs the agent left running
+  kill -TERM -- -"$dog" 2> /dev/null || true
+  wait "$dog" 2> /dev/null || true
+  agent_outcome "$log" || true
+  invalid() {  # the approval no longer covers this run: set its level file aside so it does not count
+    [[ -s $P/$out ]] && mv "$P/$out" "$P/logs/${out%.md}_INVALID_${STAMP}.md"
+    die "$1" "Its $out was moved to $P/logs/${out%.md}_INVALID_${STAMP}.md and does not count." "Log: $log"
+  }
+  [[ $(sha "$P/brief.md") == "$h_brief" ]] || invalid "$P/brief.md was changed during the run; the approval does not cover it."
+  [[ -z $h_rule || $(sha "$P/L3_rule.md") == "$h_rule" ]] || invalid "$P/L3_rule.md was changed during the run; the test is not valid under the approved rule."
+  if [[ -f $P/.timed_out ]]; then
+    rm -f "$P/.timed_out"
+    printf '# Blocked: wall-clock cap reached\n\n%s was stopped by the script after %s h (brief cap), at %s.\nRaise the cap or reduce the scale in brief.md, approve it again and rerun; finished files are kept.\n' \
+      "$name" "$HOURS" "$(date -u +%Y-%m-%dT%H:%MZ)" > "$P/BLOCKED.md"
+  fi
+  if [[ -s $P/BLOCKED.md ]]; then
+    waiting "$name stopped and needs you ($P/BLOCKED.md):" "$(sed -n '1,15p' "$P/BLOCKED.md")" \
+      "Answer it in brief.md (or L3_rule.md), approve again, and rerun."
+  fi
+  (( rc == 0 )) || die "$name failed (exit $rc)." "Log: $log" \
+    "Common causes: agent spend cap reached, usage limit reached, not signed in. Finished files are kept; rerun to continue."
+  check_written "$name" "$out" "$log"
+}
 
 if (( ! REPORT_ONLY )); then
   [[ -s $P/L0_read.md ]] || unattended L0_read L0_read.md "$READ_TOOLS"
   if [[ $LEVEL != L0 ]]; then [[ -s $P/L1_code.md ]] || unattended L1_code L1_code.md "$CODE_TOOLS"; fi
-  if [[ $LEVEL == L2 || $LEVEL == L3 ]]; then [[ -s $P/L2_reproduce.md ]] || interactive L2_reproduce L2_reproduce.md; fi
-  if [[ $LEVEL == L3 ]]; then interactive L3_test L3_test.md; fi
+  if (( UNATTENDED )) && [[ $LEVEL == L2 || $LEVEL == L3 ]]; then
+    brief_gate
+    [[ -s $P/L2_reproduce.md ]] || unattended_run L2_reproduce "$(prompt L2_reproduce; prompt unattended)" L2_reproduce.md
+    if [[ $LEVEL == L3 ]]; then
+      if [[ -s $P/L3_test.md ]]; then
+        echo "[skip] $P/L3_test.md exists; delete it to run the test again."
+      else
+        case $(approval_state rule) in
+          missing) unattended_run L3a_rule "$(prompt L3a_rule)" L3_rule.md
+                   waiting "the agent drafted the test rule in $P/L3_rule.md. No test has run." \
+                     "Check that each rule judges only what its quoted claim says; edit as needed." \
+                     "Then: ./audit.sh $ID --approve rule, and rerun the same command." ;;
+          draft)   waiting "$P/L3_rule.md is not approved yet." "Review it, then: ./audit.sh $ID --approve rule" ;;
+          changed) waiting "$P/L3_rule.md changed after it was approved." "Check the change, then: ./audit.sh $ID --approve rule" ;;
+        esac
+        RULE_APPROVED="$(approved_at rule), sha256 $(approved_hash rule)"
+        unattended_run L3_test "$(prompt L3_test; prompt L3b_run; prompt unattended)" L3_test.md
+      fi
+    fi
+  else
+    if [[ $LEVEL == L2 || $LEVEL == L3 ]]; then [[ -s $P/L2_reproduce.md ]] || interactive L2_reproduce L2_reproduce.md; fi
+    if [[ $LEVEL == L3 ]]; then interactive L3_test L3_test.md; fi
+  fi
 fi
 # keep the previous report until the new one is written; put it back if this step fails or is interrupted
 [[ -s $P/report.md ]] && mv "$P/report.md" "$P/report.prev.md"
