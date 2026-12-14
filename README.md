@@ -1,6 +1,7 @@
 # Paper audit
 
-Check whether the main claims of an AI paper hold, and get a short report in a fixed format.
+Check whether the main claims of a computational paper hold (machine learning and AI first), and get a short
+report in a fixed format.
 
 You give it a paper. An AI agent reads the paper, audits the authors' code, and, if you ask, reruns their
 experiments and tests the claims. Every step writes a file you can read, and the final report always has the same
@@ -13,6 +14,21 @@ sections.
 > **Read reports as leads, not verdicts.** An AI agent writes them. Until a claim has an L3 test it is "not tested",
 > and its concerns are warning signs to check against the cited page or `file:line`. The agent can be wrong. Contact a
 > paper's authors before citing a concern publicly.
+
+## Which papers it is for
+
+It tests claims that **computation can settle**: a number, a comparison or a property that you get by running
+code. The agent reads any paper, but it can only test what it can run.
+
+| Fit | Papers | What you get |
+|---|---|---|
+| **Good** | Machine learning and AI papers with experiments; computational papers in optimization, statistics, numerical methods and similar fields. Public code helps a lot, but L3 can build its own test without it | all levels; verdicts from L3 tests |
+| **Partial** | Papers that mix theory and experiments (the DC example has theorems and experiments) | the experiments are tested; theorems and proofs are read and flagged (L0, L1) but never verified, so they stay "not tested" |
+| **Partial** | Claims that need far more compute than you allow (large-scale pretraining, weeks of GPU time) | tested at a reduced scale the brief states, with what that scale can and cannot show |
+| **Not a fit** | Pure mathematics or theory (proofs only); wet-lab or field science (chemistry, biology, physics experiments); human-subject studies; claims that rest on private data, closed models or hardware you cannot get | L0 and L1 still run and list the warning signs, but nothing can be tested |
+
+The examples in [papers/](papers/README.md) show the range: point processes, optimization, bilevel learning,
+satellite networks, reservoir computing and data valuation, all with computational claims.
 
 ## What you get
 
@@ -40,6 +56,64 @@ you stay in control:
 At the end, **`report.md`** gives, for each claim: a verdict (**holds**, **does not hold**, **inconclusive** or
 **not tested**), the concerns found, the evidence (paper vs measured, with source files), where the claim does
 hold, and how to rerun everything.
+
+## Interactive or unattended: what applies in each
+
+L2 and L3 run in one of two modes. **Interactive** is the default: you sit in a Claude Code session and approve as
+it goes. **Unattended** (`--unattended`) runs without a session: you decide before the run, in files you approve,
+and the script enforces them. L0, L1 and the report run the same way in both. Each mode keeps its own controls;
+nothing from one is enforced in the other.
+
+| | Interactive (default) | Unattended (`--unattended`) |
+|---|---|---|
+| Where the decisions are made | in the session, as the agent asks | before the run, in `brief.md` and `L3_rule.md`, each approved with `--approve` |
+| `brief.md` (claims, scale, seeds, caps) | **not used**: the agent proposes a plan in the session and you answer there | required; the run waits until it is approved |
+| Wall clock cap | **none**: you are there and stop the session when you want | `wall clock` in the brief, per level run (default 4 h); the script stops the agent at the cap. Raise it in the brief and approve again, or give more time to a run in progress with `--extend <hours>` |
+| Agent spend cap | your Claude Code plan's own limits | `agent cap (tokens)` in the brief (default $0: Claude plan only) |
+| Paid compute (RunPod, clouds) | allowed; the agent asks before anything that costs money | not allowed: only `--compute local` or `ssh`, money cap $0 |
+| Commands | approved by you (or not, if you switch the session to auto mode) | run without approval, in Docker by default |
+| The L3 rule | written into `L3_test.md` in the session and approved by you there, before the test runs | written to `L3_rule.md` before L2 runs (after it, if L2 was already done); approved by you, or with `--accept-rule` settled between agents |
+| Data check of the rule after L2 | no separate check: problems come up in the session and you decide | `data_check.md`, by a separate agent; problems wait for you or are negotiated (`--accept-rule`) |
+| A question from the agent | asked in the session | written to `BLOCKED.md`; the run stops until you answer and rerun |
+| What the report says about approvals | the level ran interactively, approved by a person | how the brief and the rule were approved (by you, as drafted, or by the agents), and any `--extend` |
+
+You can switch modes between level runs (see [Going deeper later](#going-deeper-later---redo-and-earlier-results)).
+`--status` shows the mode of each level run so far.
+
+## Going deeper later: --redo and earlier results
+
+A finished level is skipped when you run the paper again. To look closer, for example after an unattended run,
+start the level again with `--redo`, in whichever mode you want:
+
+```bash
+./docker-audit.sh 2604.17560 --level L3 --unattended --accept-defaults --accept-rule   # an unattended run
+./audit.sh 2604.17560 --level L3 --redo        # later: the same level again, interactive, with your control
+```
+
+- **A level restarts from its beginning; it does not resume.** The interactive run behaves like any interactive
+  run, and the unattended run like any unattended run. `--redo` moves the level's file, and the later level files
+  that depend on it, to `logs/` with a `_prev_<time>` suffix. Redoing L2 also sets aside the data check, since the
+  rule must be checked against the new data. The report is rebuilt from the new files.
+- **Earlier computation is kept and can be reused.** `results/`, `work/` and `logs/` stay. Before a level starts,
+  the script writes `papers/<id>/previous_work.md`: the earlier level runs and their modes, their environments, the
+  set-aside files and the result folders. The agent reads it before planning and reuses what matches
+  (`levels/reuse.md`) instead of computing it again.
+- **What counts as a match.** Each L2/L3 run records its environment in `logs/env_<time>_<level>.txt`: where it ran
+  (the Docker image and its ID, or this machine), the authors' code version, and the compute target and GPU. Each
+  result folder gets a `meta.json` with that environment, the package versions (Python, PyTorch, CUDA...), the
+  settings, the seeds and the rule's sha256. A result is reused only if all of these match what the new run needs.
+  The mode it came from does not matter.
+- **A mismatch means a rerun.** A different image, package version, code commit, GPU or setting gives different
+  numbers, so a result from it is not reused. The agent may still use it to plan (sizes, timings), or rerun one
+  setting to confirm it reproduces exactly before relying on it. So moving from Docker to your own machine, or
+  from CPU to a GPU, starts the computation over. Results from before this feature have no `meta.json` and are
+  treated the same way.
+- **Earlier verdicts are leads, not evidence.** The new run applies its own rule to the numbers, and its level
+  file lists every result folder it reused and where it came from.
+- **The L3 rule.** An unattended run's `L3_rule.md` stays approved and is reused by a later unattended `--redo`.
+  An interactive run reads it as a starting point only; the rule that counts is the one you approve in the session.
+- **Keep the folder.** All of this lives in `papers/<id>/`. Results and logs are not all committed to git (large
+  files and pickles are ignored), so to continue on another machine, copy the whole folder rather than cloning.
 
 ## How it works: script, agent, instructions
 
@@ -126,6 +200,8 @@ paper-audit/
     report.md            instructions for writing the final report
     brief.md, unattended.md, L3a_rule.md, L3b_run.md, rule_review.md, rule_revise.md, rule_close.md,
     data_check.md        instructions for unattended L2/L3 (see Run L2 and L3 unattended)
+    negotiation.md       how the rule's author and the agent that raised a point negotiate it
+    reuse.md             how an L2/L3 run reuses earlier results (see Going deeper later)
   template/
     report.md            the fixed layout every report follows
   compute/
@@ -133,6 +209,7 @@ paper-audit/
     local.md, ssh.md, colab.md, runpod.md, lor.md, aws.md, azure.md, gcp.md
                          how L2/L3 run on each target
   papers/                one folder per audited paper; six example audits (see papers/README.md)
+  skills/paper-audit/    an assistant skill that sets up this workspace and helps choose a run (see Start from an AI assistant)
   Dockerfile             the optional Docker image (see Run in Docker)
   docker-audit.sh        runs audit.sh inside that image
   approvals/             your approvals of briefs and L3 rules, one file per paper (written by --approve)
@@ -160,6 +237,30 @@ paper-audit/
 | `papers/<id>/` | Everything about one paper. | Created by `audit.sh`; see [Where the results go](#where-the-results-go). |
 
 `audit.sh` is the only program. Everything else is plain text, so you change the audit's behaviour by editing text.
+
+## Start from an AI assistant
+
+`skills/paper-audit/SKILL.md` is a skill for an AI assistant. It does the setup for you and then asks what you want:
+
+- clones this repository (or updates your clone without touching your audits);
+- checks Claude Code, Docker, the image and the credential file, without ever reading the credential;
+- asks which paper, how deep, interactive or unattended, whether you review the brief and the rule yourself,
+  and which compute;
+- shows the exact commands and runs the ones you say go for.
+
+It starts no level on its own and never approves for you. Interactive and unattended L2/L3 runs are commands it
+gives you to run in your own terminal.
+
+To install it in Claude Code:
+
+```bash
+mkdir -p ~/.claude/skills/paper-audit && curl -fsSL https://raw.githubusercontent.com/skhabiri/paper-audit/main/skills/paper-audit/SKILL.md -o ~/.claude/skills/paper-audit/SKILL.md
+```
+
+Then ask Claude to "audit arXiv 2604.01342" (or any paper). The file is plain instructions in the `SKILL.md`
+format, so an assistant that reads skills from another folder can use the same file there; one that does not can
+be given its text as instructions. Whichever assistant runs the skill, the audit itself runs on Claude Code:
+`audit.sh` calls `claude`.
 
 ## Requirements
 
@@ -386,7 +487,7 @@ step says what to choose and links to the details.
                    [--model <name>] [--report-only]
                    [--compute <target>] [--gpu <model>] [--host <ssh host>]
                    [--unattended [--no-container] [--accept-defaults] [--accept-rule] [--review-model <name>] [--no-review]]
-                   [--approve brief|rule] [--status]
+                   [--redo] [--approve brief|rule] [--extend <hours>] [--status]
 ```
 
 | Option | Meaning | Default |
@@ -407,9 +508,11 @@ step says what to choose and links to the details.
 | `--no-review` | with `--unattended` and without `--accept-rule`: skip the advisory review of the rule that you approve yourself | off (advisory review on) |
 | `--review-model` | the model for that review, for example a different one from the drafting agent's | as `--model` |
 | `--approve brief` / `--approve rule` | approve `papers/<id>/brief.md` or `papers/<id>/L3_rule.md` as they are now | none |
+| `--redo` | run the level asked for again from its start, in either mode. Its file and the later level files go to `logs/` (suffix `_prev_<time>`); results, work and the L3 rule stay, so earlier computation can be reused. See [Going deeper later](#going-deeper-later---redo-and-earlier-results) | off |
+| `--extend <hours>` | give an unattended run in progress more wall clock (at most 24 h each time). Run it on your own machine, in another terminal, while the run goes; recorded in the approvals file and the report. The brief is not changed | none |
 | `--status` | show what is done, what waits for your approval, and any question from a stopped run | none |
 
-Levels already done are skipped. To redo one, delete its file and run again. `--compute`, `--gpu` and `--host` are
+Levels already done are skipped. To run one again, add `--redo` (or delete its file). `--compute`, `--gpu` and `--host` are
 saved in `papers/<id>/compute.txt`, so a later `--level L3` uses the same machine unless you give new values.
 
 ### Examples, using the four test papers
@@ -632,7 +735,7 @@ What the script enforces, not the agent:
 | The brief and the rule are approved | the run waits (exit code 3) until you run `--approve`; a file edited after its approval needs a new one |
 | Neither file changes during a run | if one does, the level file written in that run is moved to `logs/..._INVALID_...md` and does not count |
 | Agent spend | `agent cap (tokens)` in the brief. `$0` (the default) = free: Claude plan only, refused on an API key; the plan's own usage limits and the wall clock bound it. Above `$0`, passed to `claude -p --max-budget-usd` |
-| Wall clock | `wall clock` in the brief, per level run. At the cap the script stops the agent and every job it started, and writes `BLOCKED.md` |
+| Wall clock | `wall clock` in the brief, per level run. At the cap the script stops the agent and every job it started, and writes `BLOCKED.md`. A person can add time to a run in progress with `--extend <hours>`: the script reads it from the approvals file, which the container sees read-only, so the agent cannot extend its own run |
 | Paid compute | not allowed: the brief's `money cap (compute)` must be `$0`, and only `--compute local` or `ssh` are accepted |
 | Where it runs | in Docker by default; the approvals file is mounted read-only, so nothing in the container can approve itself |
 
@@ -650,10 +753,24 @@ the question back and continues from the files already written. To retry without
 
 **Outside Docker** you must add `--no-container`: the agent then runs commands nobody approves, with access to your
 user account's files, keys and credentials. **In Docker** you need an image with these files: build it from this
-repository (`docker build -t paper-audit .`); or pull the published `v0.4` image, which has them (earlier tags predate them).
+repository (`docker build -t paper-audit .`). The published `v0.4` image predates the negotiation of the rule,
+`--extend` and `--redo`; with it, `--extend` is recorded but not applied, because the script inside the image
+enforces the cap.
 
-**To redo the unattended test**, delete `papers/<id>/L3_test.md` (the rule and its approval are kept). The
-interactive route is unchanged and stays the default.
+**More time for a run in progress.** If a level run looks likely to hit its wall clock, give it more from another
+terminal, without stopping it:
+
+```bash
+./audit.sh 2604.01342 --extend 2     # 2 more hours for the run in progress; --status shows the new cap
+```
+
+It applies to the level run in progress only (the next run uses the brief's cap again) and is recorded in
+`approvals/<id>.txt`, `status.md` and the report. Do not edit `brief.md` during a run: that makes the run invalid.
+Once the cap is reached, the run has stopped; raise `wall clock` in the brief, approve it and rerun (finished
+results are kept).
+
+**To redo the unattended test**, add `--redo` (the rule and its approval are kept). The interactive route is
+unchanged and stays the default.
 
 ## Compute for L2 and L3
 
@@ -747,8 +864,10 @@ papers/<id>/
   L2_reproduce.md   the authors' numbers vs ours
   L3_test.md        the rules, the results, the verdicts
   work/             our own code for L2/L3 (environment, wrappers, run.sh)
-  results/          numbers and figures from our runs
+  results/          numbers and figures from our runs, each folder with a meta.json (its environment and settings)
   logs/             the agent's full log for every level, and every experiment run
+                    (also levels.log: each L2/L3 run and its mode; env_<time>_<level>.txt: its environment)
+  previous_work.md  written before each L2/L3 run: earlier work the agent may reuse (not committed)
   report.md         the final report
 ```
 
@@ -813,6 +932,9 @@ run, including failures; report the settings where the claim holds too; every nu
 | `[waiting] the data negotiation ended without agreement` | a rulings round did not settle the amendments after L2 | read `points.md` and `data_check.md`, amend the rule yourself, `--approve rule`, rerun |
 | `[waiting] the agents used the run's negotiation allowance` | 4 negotiations or 24 rounds since a person last approved the rule | read `points.md`, edit the rule as needed, `--approve rule`, rerun (that renews the allowance) |
 | `report.md: out of date` (in `--status`) | a level finished after the report was written | `./audit.sh <paper> --report-only` |
+| `[skip] ... exists; add --redo` | the level is already done | add `--redo` to run it again; earlier results stay and may be reused |
+| `no unattended run of ... is in progress` (from `--extend`) | the run ended, was stopped, or has not started | for the next run, raise `wall clock` in the brief and `--approve brief` |
+| `[waiting] ... Blocked: wall-clock cap reached` | the level run reached the brief's cap (plus any `--extend`) | raise `wall clock` in the brief, `--approve brief`, rerun; finished results are kept |
 | `unknown --compute target` | a target with no runbook in `compute/` | use one of the listed targets, `ssh` with `--host`, or add a runbook |
 | `--compute ssh needs --host` | no machine named | add it to `~/.ssh/config` and pass `--host <name>` |
 | `TPUs are not available on ...` | `--gpu` names a TPU on a target without TPUs | use `--compute colab` or `gcp` |

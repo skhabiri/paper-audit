@@ -10,3 +10,5 @@ papers/*/work/src_*/
 papers/*/work/colab/*.tar.gz
 papers/*/colab_results_*.tar.gz
 papers/*/results/**/*.pkl
+papers/*/previous_work.md
+papers/*/.run_active

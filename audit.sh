@@ -5,9 +5,10 @@
 #              [--claim "<claim text or table/figure reference>"]... [--model <name>] [--report-only]
 #              [--compute local|ssh|colab|runpod|lor|aws|azure|gcp] [--gpu <model>] [--host <ssh host>]
 #              [--unattended [--no-container] [--accept-defaults] [--accept-rule] [--review-model <name>] [--no-review]]
-#              [--approve brief|rule] [--status]
+#              [--redo] [--approve brief|rule] [--extend <hours>] [--status]
 #
-# Levels run in order up to the one asked for (default L1); finished levels are skipped. L0 and L1 run
+# Levels run in order up to the one asked for (default L1); finished levels are skipped. --redo runs the level asked
+# for again from its start (the earlier files go to logs/; earlier results stay and may be reused). L0 and L1 run
 # unattended; L2 and L3 open an interactive Claude Code session so you approve commands and the test rule.
 # With --unattended, L2 and L3 run without a session, inside an approved brief and an approved L3 rule
 # (docs/autonomy-design.md). The report is rewritten at the end of every call. Output: papers/<id>/.
@@ -22,7 +23,7 @@ usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' >&2; [[ -n ${1:-} ]] && ech
 [[ $# -ge 1 ]] || usage "no paper given. Example: ./audit.sh 2604.01342"
 SRC=$1; shift
 [[ $SRC == -* ]] && usage "the first argument must be the paper, got the option '$SRC'"
-LEVEL=L1; CODE=""; REPORT_ONLY=0; UNATTENDED=0; NO_CONTAINER=0; ACCEPT=0; ACCEPT_RULE=0; NO_REVIEW=0; REVIEW_MODEL=(); APPROVE=""; STATUS=0; CLAIMS=(); MODEL_ARGS=(); COMPUTE=""; GPU=""; HOST=""
+LEVEL=L1; CODE=""; REPORT_ONLY=0; UNATTENDED=0; NO_CONTAINER=0; ACCEPT=0; ACCEPT_RULE=0; NO_REVIEW=0; REVIEW_MODEL=(); APPROVE=""; STATUS=0; REDO=0; EXTEND=""; CLAIMS=(); MODEL_ARGS=(); COMPUTE=""; GPU=""; HOST=""
 need_value() { [[ -n ${2:-} && ${2:-} != --* ]] || usage "$1 needs a value"; }
 while [[ $# -gt 0 ]]; do
   case $1 in
@@ -42,6 +43,8 @@ while [[ $# -gt 0 ]]; do
     --review-model) need_value "$1" "${2:-}"; REVIEW_MODEL=(--model "$2"); shift 2 ;;
     --approve) need_value "$1" "${2:-}"; APPROVE=$2; shift 2 ;;
     --status) STATUS=1; shift ;;
+    --redo) REDO=1; shift ;;
+    --extend) need_value "$1" "${2:-}"; EXTEND=$2; shift 2 ;;
     *) usage "unknown option '$1'" ;;
   esac
 done
@@ -181,6 +184,28 @@ if [[ -n $APPROVE ]]; then
   exit 0
 fi
 
+# --extend: more wall clock for the unattended run in progress, given by a person. It is written to the approvals
+# file, which the container sees read-only, so the agent cannot extend its own run. The brief is not changed.
+extend_hours() {  # hours added after line $1 of the extend lines (the count when the run started)
+  { grep '^extend ' "$APPROVALS" 2>/dev/null || true; } | tail -n +"$(( $1 + 1 ))" | awk '{s += $2} END {print s + 0}'
+}
+extend_count() { grep -c '^extend ' "$APPROVALS" 2>/dev/null || true; }
+if [[ -n $EXTEND ]]; then
+  in_container && die "extend the run from your own machine, not inside the container:" "./audit.sh $ID --extend $EXTEND"
+  [[ $EXTEND =~ ^[0-9]+(\.[0-9]+)?$ ]] && awk -v h="$EXTEND" 'BEGIN{exit !(h > 0 && h <= 24)}' \
+    || die "--extend takes a number of hours, more than 0 and at most 24, got '$EXTEND'."
+  [[ -s $P/.run_active ]] || die "no unattended run of $ID is in progress, so there is nothing to extend." \
+    "For the next run, raise '- wall clock' in $P/brief.md and run ./audit.sh $ID --approve brief"
+  IFS=$'\t' read -r r_name r_start r_hours r_n0 < "$P/.run_active"
+  mkdir -p approvals
+  echo "extend $EXTEND $(date -u +%Y-%m-%dT%H:%M:%SZ) $r_name" >> "$APPROVALS"
+  total=$(awk -v a="$r_hours" -v b="$(extend_hours "$r_n0")" 'BEGIN{print a + b}')
+  echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) [person] wall clock of $r_name extended by $EXTEND h (now $total h from $r_start)" >> "$P/status.md"
+  echo "[extended] $r_name, started $r_start: wall clock now $total h ($r_hours h from the brief + $(extend_hours "$r_n0") h added)."
+  echo "           If the run ended in the last few seconds, this has no effect; check with ./audit.sh $ID --status"
+  exit 0
+fi
+
 if (( STATUS )); then
   [[ -d $P ]] || die "no audit for $ID yet ($P does not exist)."
   echo "$P"
@@ -212,6 +237,12 @@ if (( STATUS )); then
   [[ -s $P/data_check.md ]] && echo "  data check: $(data_check_state) for the rule as it is now"
   [[ -s $P/points.md ]] && echo "  negotiation: $(ledger_summary)"
   [[ -f $P/compute.txt ]] && echo "  compute: $(sed -n 's/^COMPUTE_SAVED=//p' "$P/compute.txt")"
+  if [[ -s $P/.run_active ]]; then
+    IFS=$'\t' read -r r_name r_start r_hours r_n0 < "$P/.run_active"
+    echo "  unattended run: $r_name, started $r_start, wall clock $(awk -v a="$r_hours" -v b="$(extend_hours "$r_n0")" 'BEGIN{print a + b}') h" \
+         "($r_hours h from the brief + $(extend_hours "$r_n0") h by --extend). If no container is running, it was interrupted."
+  fi
+  if [[ -s $P/logs/levels.log ]]; then echo "  level runs (newest last):"; tail -4 "$P/logs/levels.log" | sed 's/^/    /'; fi
   last=$(ls -td "$P"/results/*/ 2>/dev/null | head -1 || true); [[ -n $last ]] && echo "  newest results: $last"
   if [[ -s $P/status.md ]]; then echo "  agent progress ($P/status.md, last lines):"; tail -5 "$P/status.md" | sed 's/^/    /'; fi
   if [[ -s $P/BLOCKED.md ]]; then echo "  BLOCKED ($P/BLOCKED.md):"; sed 's/^/    /' "$P/BLOCKED.md"; fi
@@ -340,6 +371,11 @@ hardware() {  # one line describing the machine the runs will use, for the brief
 }
 
 approval_note() {  # how L2/L3 were approved, for the report
+  local deep=L3_test; [[ -s $P/L3_test.md ]] || deep=L2_reproduce
+  if [[ $(mode_of "$deep") == interactive ]]; then
+    echo "$deep ran interactively: a person approved each command$([[ $deep == L3_test ]] && echo " and the test rule") in the session (the brief and the approvals file apply to unattended runs only). Earlier runs of each level are listed in logs/levels.log."
+    return
+  fi
   [[ -s $P/brief.md ]] || { echo "L2/L3 ran interactively (no brief): nothing to add."; return; }
   local b r
   case $(approval_state brief) in
@@ -369,12 +405,15 @@ approval_note() {  # how L2/L3 were approved, for the report
   local t=""   # the L3a prompt writes one of these two lines into the rule's header
   grep -q '^Drafted before L2' "$P/L3_rule.md" 2>/dev/null && t=" The L3 rule was drafted before L2 ran, before any result was seen."
   grep -q '^Drafted after L2' "$P/L3_rule.md" 2>/dev/null && t=" The L3 rule was drafted after the L2 results were seen, so it is not blind."
+  local x; x=$(grep "^extend " "$APPROVALS" 2>/dev/null | awk '{printf "%s%s h during %s on %s", (NR>1 ? "; " : ""), $2, $4 (NF>4 ? " " $5 " " $6 : ""), $3}' || true)
+  [[ -n $x ]] && t="$t A person extended the wall clock with --extend: $x."
   echo "L2/L3 ran unattended: $b; $r.$t"
 }
 
 prompt() {  # the level's instructions, with the paper folder filled in
-  sed "s#{{P}}#$P#g; s#{{ID}}#$ID#g; s#{{RULE_APPROVED}}#${RULE_APPROVED:-}#g; s#{{ROUND}}#${ROUND:-}#g; s#{{NROUND}}#${NROUND:-}#g; s#{{RULING}}#$( (( ${RULING:-0} )) && echo yes || echo no)#g; s#{{HARD_ROUNDS}}#$HARD_ROUNDS#g; s#{{STAGE}}#${STAGE:-}#g; s#{{REVIEW_INPUT}}#${REVIEW_INPUT:-}#g; s#{{REVIEW_HISTORY}}#${REVIEW_HISTORY:-none: this is the first round}#g; s#{{HARDWARE}}#${HARDWARE:-}#g; s#{{APPROVAL_NOTE}}#${APPROVAL_NOTE:-}#g; s#{{COMPUTE}}#$COMPUTE#g; s#{{GPU}}#${GPU:-not set, choose from the L1 needs}#g; s#{{HOST}}#${HOST:-none}#g" "levels/$1.md"
+  sed "s#{{P}}#$P#g; s#{{ID}}#$ID#g; s#{{RULE_APPROVED}}#${RULE_APPROVED:-}#g; s#{{ROUND}}#${ROUND:-}#g; s#{{NROUND}}#${NROUND:-}#g; s#{{RULING}}#$( (( ${RULING:-0} )) && echo yes || echo no)#g; s#{{HARD_ROUNDS}}#$HARD_ROUNDS#g; s#{{STAGE}}#${STAGE:-}#g; s#{{REVIEW_INPUT}}#${REVIEW_INPUT:-}#g; s#{{REVIEW_HISTORY}}#${REVIEW_HISTORY:-none: this is the first round}#g; s#{{HARDWARE}}#${HARDWARE:-}#g; s#{{APPROVAL_NOTE}}#${APPROVAL_NOTE:-}#g; s#{{COMPUTE}}#$COMPUTE#g; s#{{GPU}}#${GPU:-not set, choose from the L1 needs}#g; s#{{HOST}}#${HOST:-none}#g; s#{{ENV_FILE}}#$P/logs/env_${STAMP}_${ENV_LEVEL:-}.txt#g" "levels/$1.md"
   if [[ -n ${NEGOTIATE:-} ]]; then NEGOTIATE=""; prompt negotiation; NEGOTIATE=1; fi
+  if [[ $1 == L2_reproduce || $1 == L3_test ]]; then ENV_LEVEL=$1; prompt reuse; fi
 }
 
 agent_outcome() {  # the agent's last message and cost, from its stream-json log
@@ -405,10 +444,56 @@ unattended() {  # L0, L1 and the report: limited tools, no approvals needed
 
 interactive() {  # L2 and L3: you approve every command and the test rule
   local name=$1 out=$2
+  run_context "$name" interactive
   echo "[run] $name (interactive: approve commands as they come; when $out is written and no background job is left, type /exit)"
   claude "$(prompt "$name")" "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" || warn "the $name session ended with an error."
   check_written "$name" "$out"
+  level_done "$name" interactive
 }
+
+# --- Earlier work: what a level run may reuse. Each L2/L3 run records the environment it ran in; results are
+# reused only where that environment and the settings match (levels/reuse.md). Mode does not matter.
+ENV_FILE=""
+env_fingerprint() {  # the things that change computed numbers, one per line
+  local code="none"
+  if [[ -d $P/code/.git ]]; then code="git $(git -C "$P/code" rev-parse HEAD 2>/dev/null || echo unknown)"
+  elif [[ -d $P/code ]]; then
+    code="folder, sha256 of its files under 5 MB: $( (cd "$P/code" && find . -type f -size -5M ! -path './.git/*' -print0 \
+      | LC_ALL=C sort -z | xargs -0 cat 2>/dev/null) | { if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi; } | cut -c1-16)"
+  fi
+  if in_container; then echo "where: container, image ${PAPER_AUDIT_IMAGE:-unknown} id ${PAPER_AUDIT_IMAGE_ID:-unknown}"
+  else echo "where: this machine, no container ($(uname -sm))"; fi
+  echo "code: $code"
+  echo "compute: $COMPUTE, GPU ${GPU:-none}, host ${HOST:-none}"
+}
+run_context() {  # $1 level name, $2 mode: record this run's environment; list earlier work for the agent
+  ENV_FILE="$P/logs/env_${STAMP}_$1.txt"
+  { echo "run: $1, $2, $(date -u +%Y-%m-%dT%H:%M:%SZ)"; env_fingerprint; } > "$ENV_FILE"
+  local pw=$P/previous_work.md f d
+  {
+    echo "# Earlier work in $P (listed by the script at $(date -u +%Y-%m-%dT%H:%M:%SZ), for the $1 run, $2)"
+    echo; echo "This run's environment ($ENV_FILE):"; sed 's/^/    /' "$ENV_FILE"
+    echo; echo "## Earlier level runs (logs/levels.log)"
+    if [[ -s $P/logs/levels.log ]]; then sed 's/^/- /' "$P/logs/levels.log"; else echo "none recorded"; fi
+    echo; echo "## Earlier environments (logs/env_*.txt)"
+    for f in "$P"/logs/env_*.txt; do if [[ -f $f && $f != "$ENV_FILE" ]]; then echo "- $(basename "$f"):"; sed "s/^/    /" "$f"; fi; done
+    echo; echo "## Earlier level files set aside (--redo, or invalid)"
+    ls "$P"/logs/*_prev_*.md "$P"/logs/*_INVALID_*.md 2>/dev/null | sed 's/^/- /' || true
+    echo; echo "## Result folders"
+    for d in "$P"/results/*/; do
+      [[ -d $d ]] || continue
+      if [[ -f $d/meta.json ]]; then echo "- $d (meta.json)"; else echo "- $d (no meta.json: environment unknown)"; fi
+    done
+    if [[ -s $P/L3_rule.md ]]; then
+      echo; echo "## L3 rule"
+      echo "- $P/L3_rule.md: $(approval_state rule)$([[ -n $(approved_how rule) ]] && echo " ($(approved_how rule))") for unattended runs"
+    fi
+  } > "$pw"
+}
+level_done() {  # $1 level name, $2 mode: one line per finished L2/L3 run
+  echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $1 $2 env_${STAMP}_$1.txt" >> "$P/logs/levels.log"
+}
+mode_of() { awk -v l="$1" '$2 == l {m = $3} END {print m}' "$P/logs/levels.log" 2>/dev/null || true; }
 
 READ_TOOLS="Read Glob Grep Write Edit Bash(ls:*) Bash(find:*) Bash(wc:*)"
 CODE_TOOLS="$READ_TOOLS WebSearch WebFetch Bash(git clone:*) Bash(git -C:*) Bash(git log:*) Bash(git rev-parse:*) Bash(unzip:*)"
@@ -467,6 +552,7 @@ unattended_run() {  # $1 level name, $2 prompt text, $3 file it must write, $4 "
   # Caps from the brief, enforced here
   local name=$1 text=$2 out=$3 log="$P/logs/${1}_${STAMP}${ROUND:+_r$ROUND}.jsonl" secs pid dog rc=0 h_brief h_rule=""
   secs=$(awk -v h="$HOURS" 'BEGIN{printf "%d", h*3600}')
+  if [[ $name == L2_reproduce || $name == L3_test ]]; then run_context "$name" unattended; fi
   h_brief=$(sha "$P/brief.md")
   [[ ${4:-} != rule && -s $P/L3_rule.md ]] && h_rule=$(sha "$P/L3_rule.md")
   if [[ -s $P/BLOCKED.md ]]; then  # answered by a new approval: keep the question with the logs, tell the agent
@@ -481,17 +567,30 @@ approved brief (and rule). Read both, then continue from the files already in wo
   echo "[run] $name, unattended (caps: $spend, $HOURS h; log: $log)"
   echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) [script] $name${ROUND:+ round $ROUND} started" >> "$P/status.md"
   rm -f "$P/.timed_out"
+  local n0; n0=$(extend_count)   # extensions given with --extend from now on count for this run
+  printf '%s\t%s\t%s\t%s\n' "$name${ROUND:+ round $ROUND}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$HOURS" "$n0" > "$P/.run_active"
   set -m   # own process groups: the watchdog can stop the agent and every job it started
   claude -p "$text" "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" --permission-mode acceptEdits --allowedTools "$RUN_TOOLS" \
     "${budget[@]+"${budget[@]}"}" --output-format stream-json --verbose > "$log" 2>&1 < /dev/null &
   pid=$!
-  ( sleep "$secs"; touch "$P/.timed_out"; kill -TERM -- -"$pid"; sleep 20; kill -KILL -- -"$pid" ) > /dev/null 2>&1 &
+  (  # the watchdog: the brief's cap plus any --extend a person adds while the run is going
+    start=$(date +%s)
+    while :; do
+      sleep "${PAPER_AUDIT_WATCH_SECS:-15}"
+      limit=$(awk -v s="$secs" -v e="$(extend_hours "$n0")" 'BEGIN{printf "%d", s + e * 3600}')
+      (( $(date +%s) - start >= limit )) && break
+    done
+    touch "$P/.timed_out"; kill -TERM -- -"$pid"; sleep 20; kill -KILL -- -"$pid"
+  ) > /dev/null 2>&1 &
   dog=$!
   set +m
   wait "$pid" || rc=$?
   kill -TERM -- -"$pid" 2> /dev/null || true   # background jobs the agent left running
   kill -TERM -- -"$dog" 2> /dev/null || true
   wait "$dog" 2> /dev/null || true
+  rm -f "$P/.run_active"
+  local added; added=$(extend_hours "$n0")
+  awk -v e="$added" 'BEGIN{exit !(e > 0)}' && note "$name${ROUND:+ round $ROUND}: wall clock was extended by a person by $added h (--extend)"
   agent_outcome "$log" || true
   invalid() {  # the approval no longer covers this run: set its level file aside so it does not count
     [[ -s $P/$out ]] && mv "$P/$out" "$P/logs/${out%.md}_INVALID_${STAMP}.md"
@@ -501,8 +600,8 @@ approved brief (and rule). Read both, then continue from the files already in wo
   [[ -z $h_rule || $(sha "$P/L3_rule.md") == "$h_rule" ]] || invalid "$P/L3_rule.md was changed during the run; the test is not valid under the approved rule."
   if [[ -f $P/.timed_out ]]; then
     rm -f "$P/.timed_out"
-    printf '# Blocked: wall-clock cap reached\n\n%s was stopped by the script after %s h (brief cap), at %s.\nRaise the cap or reduce the scale in brief.md, approve it again and rerun; finished files are kept.\n' \
-      "$name" "$HOURS" "$(date -u +%Y-%m-%dT%H:%MZ)" > "$P/BLOCKED.md"
+    printf '# Blocked: wall-clock cap reached\n\n%s was stopped by the script after %s h (%s h brief cap + %s h added with --extend), at %s.\nRaise the cap or reduce the scale in brief.md, approve it again and rerun; finished files are kept.\n' \
+      "$name" "$(awk -v a="$HOURS" -v b="$added" 'BEGIN{print a + b}')" "$HOURS" "$added" "$(date -u +%Y-%m-%dT%H:%MZ)" > "$P/BLOCKED.md"
   fi
   if [[ -s $P/BLOCKED.md ]]; then
     waiting "$name stopped and needs you ($P/BLOCKED.md):" "$(sed -n '1,15p' "$P/BLOCKED.md")" \
@@ -512,6 +611,7 @@ approved brief (and rule). Read both, then continue from the files already in wo
     "Common causes: agent spend cap reached, usage limit reached, not signed in. Finished files are kept; rerun to continue."
   check_written "$name" "$out" "$log"
   echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) [script] $name${ROUND:+ round $ROUND} finished: $out written" >> "$P/status.md"
+  if [[ $name == L2_reproduce || $name == L3_test ]]; then level_done "$name" unattended; fi
 }
 
 # --- The L3 rule: drafted before L2, settled by negotiation, checked against the data after L2 -----------------
@@ -756,13 +856,33 @@ data_gate() {  # after L2: can the approved rule be applied to the data L2 produ
   fi
 }
 
+# --redo: run the level asked for again from its start. Its file and every later level file (they depend on it) go to
+# logs/ with a _prev_ suffix; results/, work/ and the L3 rule stay, so the new run can reuse earlier computation
+if (( REDO )) && (( ! REPORT_ONLY )); then
+  levels=(L0_read L1_code L2_reproduce L3_test); first=${LEVEL#L}; moved=""
+  for i in 0 1 2 3; do
+    (( i >= first )) || continue
+    f=${levels[$i]}.md
+    if [[ -s $P/$f ]]; then mv "$P/$f" "$P/logs/${f%.md}_prev_${STAMP}.md"; moved="$moved $f"; fi
+  done
+  if (( first <= 2 )) && [[ -s $P/data_check.md ]]; then   # new L2 data: the rule must be checked against it again
+    mv "$P/data_check.md" "$P/logs/data_check_prev_${STAMP}.md"; moved="$moved data_check.md"
+  fi
+  if [[ -n $moved ]]; then
+    echo "[redo] set aside in $P/logs/ (suffix _prev_$STAMP):$moved"
+    note "--redo $LEVEL: set aside$moved"
+  else
+    echo "[redo] nothing to set aside: $LEVEL has not run yet."
+  fi
+fi
+
 if (( ! REPORT_ONLY )); then
   [[ -s $P/L0_read.md ]] || unattended L0_read L0_read.md "$READ_TOOLS"
   if [[ $LEVEL != L0 ]]; then [[ -s $P/L1_code.md ]] || unattended L1_code L1_code.md "$CODE_TOOLS"; fi
   if (( UNATTENDED )) && [[ $LEVEL == L2 || $LEVEL == L3 ]]; then
     brief_gate
     if [[ $LEVEL == L3 && -s $P/L3_test.md ]]; then
-      echo "[skip] $P/L3_test.md exists; delete it to run the test again."
+      echo "[skip] $P/L3_test.md exists; add --redo to run the test again."
     else
       # L3: the rule is written and settled before L2 runs, so it is fixed before any result is seen
       [[ $LEVEL == L3 ]] && rule_gate
@@ -775,7 +895,10 @@ if (( ! REPORT_ONLY )); then
     fi
   else
     if [[ $LEVEL == L2 || $LEVEL == L3 ]]; then [[ -s $P/L2_reproduce.md ]] || interactive L2_reproduce L2_reproduce.md; fi
-    if [[ $LEVEL == L3 ]]; then interactive L3_test L3_test.md; fi
+    if [[ $LEVEL == L3 ]]; then
+      if [[ -s $P/L3_test.md ]]; then echo "[skip] $P/L3_test.md exists; add --redo to run the test again."
+      else interactive L3_test L3_test.md; fi
+    fi
   fi
 fi
 # keep the previous report until the new one is written; put it back if this step fails or is interrupted

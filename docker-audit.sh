@@ -20,8 +20,8 @@ IMAGE=${PAPER_AUDIT_IMAGE:-paper-audit}
 die() { echo "[error] $1" >&2; shift; for line in "$@"; do echo "        $line" >&2; done; exit 1; }
 
 [[ $# -ge 1 ]] || die "no paper given." "Example: ./docker-audit.sh 2604.01342  (same options as ./audit.sh)"
-for a in "$@"; do  # approvals and status are plain bash on your own machine; approvals cannot be made inside
-  [[ $a == --approve || $a == --status ]] && exec "$REPO/audit.sh" "$@"
+for a in "$@"; do  # approvals, --extend and status are plain bash on your own machine; never made inside
+  [[ $a == --approve || $a == --status || $a == --extend ]] && exec "$REPO/audit.sh" "$@"
 done
 command -v docker >/dev/null || die "the docker command was not found." "Install Docker (https://docs.docker.com/get-docker/)."
 docker info >/dev/null 2>&1 || die "Docker is not running." "Start Docker Desktop (or the Docker service) and rerun."
@@ -29,13 +29,14 @@ docker image inspect "$IMAGE" >/dev/null 2>&1 || die "the image '$IMAGE' was not
   "Build it: docker build -t paper-audit $REPO" \
   "or pull the published one: docker pull ghcr.io/skhabiri/paper-audit:v0.4 && export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.4"
 SRC=$1; shift
-ARGS=(); MOUNTS=(); ENVS=(); LEVEL=L1; REPORT_ONLY=0; COMPUTE=""; ACCEPT=0; ACCEPT_RULE=0
+ARGS=(); MOUNTS=(); ENVS=(); LEVEL=L1; REPORT_ONLY=0; COMPUTE=""; ACCEPT=0; ACCEPT_RULE=0; REDO=0
 TOKEN_FILE=${PAPER_AUDIT_TOKEN_FILE:-$HOME/.config/paper-audit/token}
 while [[ $# -gt 0 ]]; do
   case $1 in
     --token-file) [[ -n ${2:-} ]] || die "--token-file needs a path"; TOKEN_FILE=$2; shift 2 ;;
     --level) LEVEL=${2:-}; ARGS+=("$1" "${2:-}"); shift 2 ;;
     --report-only) REPORT_ONLY=1; ARGS+=("$1"); shift ;;
+    --redo) REDO=1; shift ;;   # added to the first container run only (below)
     --accept-defaults) ACCEPT=1; ARGS+=("$1"); shift ;;
     --accept-rule) ACCEPT_RULE=1; ARGS+=("$1"); shift ;;
     --compute) COMPUTE=${2:-}; ARGS+=("$1" "${2:-}"); shift 2 ;;
@@ -74,6 +75,8 @@ fi
 if [[ $(uname -s) == Darwin ]]; then HOST_MEM=$(( $(sysctl -n hw.memsize) / 1073741824 ))
 else HOST_MEM=$(awk '/MemTotal/{printf "%d", $2/1048576}' /proc/meminfo 2>/dev/null || true); fi
 [[ -n $HOST_MEM ]] && ENVS+=(-e "PAPER_AUDIT_HOST_MEM_GB=$HOST_MEM")
+# The image, so each run can record the environment its results came from (results are reused only on a match)
+ENVS+=(-e "PAPER_AUDIT_IMAGE=$IMAGE" -e "PAPER_AUDIT_IMAGE_ID=$(docker image inspect -f '{{.Id}}' "$IMAGE" | cut -c1-19)")
 
 # The paper's ID, worked out exactly as audit.sh does.
 if [[ -f $SRC ]]; then
@@ -153,7 +156,8 @@ fi
 # person's approval); anything else that stops the run (a question in BLOCKED.md, a failed data check) is left to you.
 # At most: brief, rule before L2, and two amended rules after data checks.
 APPROVALS=$REPO/approvals/$ID.txt
-rc=0; run_container "${ARGS[@]+"${ARGS[@]}"}" || rc=$?
+FIRST=(${ARGS[@]+"${ARGS[@]}"}); (( REDO )) && FIRST+=(--redo)   # the reruns after an approval must not set aside again
+rc=0; run_container ${FIRST[@]+"${FIRST[@]}"} || rc=$?
 for _ in 1 2 3 4; do
   (( rc == 3 )) || break
   if (( ACCEPT )) && [[ -s $REPO/papers/$ID/brief.md ]] && ! grep -q '^brief ' "$APPROVALS" 2>/dev/null; then

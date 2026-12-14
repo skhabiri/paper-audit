@@ -73,6 +73,13 @@ How phase A differs from the proposal below, decided while building it:
   and a ledger (`points.md`) tracks each point. Progress means a round closes a blocking point and reopens none;
   a round without it is followed by a rulings round. Each negotiation has 6 rounds; the run has 4 negotiations
   and 24 rounds, renewed only by a person's approval.
+- *Extending a run, and redoing a level (2026-12-14):* the second DC rerun came close to its 4 h cap, and the
+  only way to give it more time was to change the brief, which invalidates the run. `--extend <hours>` now adds
+  time to the run in progress through the approvals file, which the container sees read-only, so the agent cannot
+  extend itself; the report records it. The brief stays the only place the cap is set, and only unattended runs
+  have one. `--redo` restarts a level in either mode. Each L2/L3 run records its environment and each result
+  folder gets a `meta.json`, so a later run reuses results only where the image, code, compute and settings
+  match (`levels/reuse.md`). A level restarts rather than resumes, so each mode keeps its own controls.
 
 ## 1. Goal
 
