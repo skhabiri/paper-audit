@@ -116,3 +116,9 @@
   - L3: add a compiled sequential loop (e.g. `torch.compile`/Numba/C++ in `work/`) and the Hillis-Steele autograd variant, and check whether "orders of magnitude" survives at the largest N each finishes.
 - **C2 deserves a short L2** (a few epochs at $M=2000$, $N=2^{24..26}$, batch $2^{19}$, plus one non-power-of-two N) on an A100. The code supports linear scaling with bounded per-batch memory, so a strong contradiction is not expected.
 - **C4 is low priority for L2.** No data pipeline is released and the Lazy MHP comparison uses copied numbers on other hardware, which the paper itself concedes. Only the "fits 3.2×10⁷ events" part is testable, and it is largely implied by C2.
+
+## Amendments
+- **2026-12-14, from L2** (`L2_reproduce.md`):
+  - **Settled.** `paper_code_mismatch` (C2, batch 2¹⁹ vs 2¹⁸): measured peak memory reproduces Fig. 1 to 3 decimals with batch **2¹⁸** (*inferred*: the Fig. 1 caption's 2¹⁹ is an error).
+  - **Confirmed.** `numerics` (C3, sequential log-likelihood indexes α transposed): it explains the whole Table 4a log-likelihood gap. Correcting that one index brings the error to the paper's values.
+  - **Confirmed.** `numerics` (C3, float32 ties): they explain the whole intensity and gradient gap against naive.

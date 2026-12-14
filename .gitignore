@@ -6,3 +6,6 @@ papers/*/logs/
 papers/*/work/data/
 papers/*/results/**/checkpoints*/
 papers/*/work/__pycache__/
+papers/*/work/src_*/
+papers/*/work/colab/*.tar.gz
+papers/*/colab_results_*.tar.gz

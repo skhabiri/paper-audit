@@ -640,8 +640,8 @@ To see what the agent did in any level, open its log in `papers/<id>/logs/`. Eac
 - The agent picks the main claims; a claim in an appendix is covered only if you name it with `--claim`.
 - L2/L3 can need GPUs, datasets and time the paper does not mention. L1's "For L2" section estimates this first.
 - The compute runbooks are instructions, not tested automation: provider consoles, GPU names and CLI flags change.
-  Only `local` (the DC paper) and `runpod` (the bilevel paper) have been run end to end; `colab`, `ssh`, `lor`,
-  `aws`, `azure` and `gcp` have not. The agent checks the provider's current help before running a command, and asks
+  Only `local` (the DC paper), `runpod` (the bilevel paper) and `colab` (the Hawkes paper, free T4) have been run
+  end to end; `ssh`, `lor`, `aws`, `azure` and `gcp` have not. The agent checks the provider's current help before running a command, and asks
   before anything that costs money.
 - Audits that reach L2 or L3 commit results files, so a push can be several MB. If `git push` fails over HTTPS with
   `HTTP 400` / `RPC failed`, raise git's upload buffer for this repository and push again:

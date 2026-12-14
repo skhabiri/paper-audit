@@ -4,7 +4,7 @@ Audits of five papers, run with this repository to test it. They are examples of
 
 | Paper | Level | Notes |
 |---|---|---|
-| [2604.01342](2604.01342/report.md) Hawkes prefix-scan likelihood | L1 | default run |
+| [2604.01342](2604.01342/report.md) Hawkes prefix-scan likelihood | L2 | C1/C2 on a free Colab T4, C3 on CPU; memory scaling reproduces, the speedup over autograd is under 10×, Table 4's likelihood and gradient errors do not reproduce (reference code indexes α transposed) |
 | [2604.17560](2604.17560/report.md) Multi-block DC functions | L3 | code passed with `--code` (OpenReview supplementary); L2 and L3 run locally on CPU; C4 holds against tuned SGD at equal epochs |
 | [2605.09209](2605.09209/report.md) Bilevel HG-MS | L3 | appendix claim added with `--claim`; L2 and L3 run on RunPod H100 PCIe pods (about $3.10 in all); C1 reproduced, and holds at matched outer steps |
 | [2609.33993](2609.33993/report.md) ASTRA satellite topology | L1 | control: a paper whose main speed claim held up in our own runs |
