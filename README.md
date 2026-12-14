@@ -187,7 +187,7 @@ rules, report and `papers/<id>/` are the same as without Docker. Design and reas
 
 ```bash
 docker build -t paper-audit .                  # once, from this folder; or use the published image:
-# docker pull ghcr.io/skhabiri/paper-audit:v0.2 && export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.2
+# docker pull ghcr.io/skhabiri/paper-audit:v0.3 && export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.3
 export CLAUDE_CODE_OAUTH_TOKEN=...             # your Claude plan (from `claude setup-token`), or
 export ANTHROPIC_API_KEY=...                   # an API key; the image has no credentials
 ./docker-audit.sh 2604.01342                   # same arguments as ./audit.sh
@@ -196,7 +196,7 @@ export ANTHROPIC_API_KEY=...                   # an API key; the image has no cr
 
 - **The image.** Build it yourself from this folder, or pull the published one,
   [`ghcr.io/skhabiri/paper-audit`](https://github.com/users/skhabiri/packages/container/package/paper-audit)
-  (tag `v0.2`, for linux/amd64 and linux/arm64). It holds this repository's public files and pinned tools
+  (tag `v0.3`, for linux/amd64 and linux/arm64). It holds this repository's public files and pinned tools
   (Claude Code 2.1.346, uv 0.13.10), and no credentials. `docker-audit.sh` uses `paper-audit` unless
   `PAPER_AUDIT_IMAGE` names another image.
 - **What it isolates.** The container sees only `papers/` (L0, L1, `--report-only`) or only the paper's own folder
@@ -229,7 +229,7 @@ export ANTHROPIC_API_KEY=...                   # an API key; the image has no cr
   `/dev/shm` too small for PyTorch data loaders; `docker-audit.sh` now passes `--shm-size=2g`. Not yet tested in
   Docker: L1, L3, and an audit run on a GPU.
 - **Check a GPU.** `gpu-check` in the image prints the GPU and whether PyTorch can use it, e.g.
-  `docker run --rm --gpus all ghcr.io/skhabiri/paper-audit:v0.2 gpu-check` on a Linux machine with an NVIDIA GPU,
+  `docker run --rm --gpus all ghcr.io/skhabiri/paper-audit:v0.3 gpu-check` on a Linux machine with an NVIDIA GPU,
   or `gpu-check --wait` as a cloud pod's start command (it then stays up so you can read the logs; remove the pod
   after). `docker-audit.sh` does not pass `--gpus` yet.
 
