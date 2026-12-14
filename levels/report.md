@@ -12,5 +12,8 @@ Write the report for `{{P}}`.
      sentence in the summary ("The scope and scale of L2/L3 were chosen by the agent and not reviewed by a
      person."). Where `{{P}}/brief.md` gives a claim's "cannot show" limit, state it next to that claim's verdict.
      If the L3 rule was approved after an agent review rather than by a person, put "(rule reviewed by an agent,
-     not a person: check the rule before citing)" next to every **does not hold** verdict.
+     not a person: check the rule before citing)" next to every **does not hold** verdict. If `{{P}}/L3_rule.md`
+     has a section "Unresolved review points", list each point next to the verdict of the claim it concerns. If a
+     person approved the rule over open review points, say so in the summary and list the points' numbers.
+     If `{{P}}/data_check.md` lists L2 statements as wrong, correct them where the report uses them.
    - Keep it short and plain. Someone who has not read the paper should understand the summary.

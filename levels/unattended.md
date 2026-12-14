@@ -17,4 +17,18 @@ any step above that says to tell me, show me or wait for my OK:
    scaled up, fits the brief's wall-clock cap with margin; otherwise reduce as the brief allows, or block.
 5. **The script enforces the caps** (agent spend and wall clock). If you are cut off, the run counts as blocked,
    so leave the files in a state a later run can continue from: write results as they come.
-6. **Finish cleanly.** When the level file is written, stop every background job you started and end your turn.
+6. **Memory before parallelism.** Before running jobs side by side or with several workers, measure one: run a
+   single job (one worker) of the quick setting and record its peak memory (`/usr/bin/time -v`, or the peak RSS a
+   script prints). Run at once only as many jobs or workers as fit in 80% of the memory available (the machine
+   line in the brief; in a container also `/sys/fs/cgroup/memory.max`). By default run jobs **one at a time**.
+   If a job dies without a Python error (`BrokenProcessPool`, exit 137, `Killed`), read the container's
+   out-of-memory counter `oom_kill` in `/sys/fs/cgroup/memory.events` before and after; if it rose, it was memory:
+   halve the workers and retry once, and record it. Save partial results often, so a killed job loses little.
+7. **Keep `{{P}}/status.md` current.** Append one line per step (`<UTC time> <what started, finished or failed>`),
+   so the human can see progress without reading logs. Never delete earlier lines.
+8. **Times.** The container's clock can drift. For durations, use `{{P}}/logs/host_clock.txt` (written by the
+   host) where it exists, and say which clock a time comes from.
+9. **The L3 rule, if it exists, was fixed before L2.** In L2, save to `results/` the raw quantities that
+   `{{P}}/L3_rule.md` names (per unit, per seed), but do not treat its thresholds as targets and do not compute its
+   verdicts.
+10. **Finish cleanly.** When the level file is written, stop every background job you started and end your turn.

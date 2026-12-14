@@ -17,13 +17,28 @@ Compute target `{{COMPUTE}}`, GPU requested: `{{GPU}}`.
    seeds, fewer epochs, a subset of the data) and say exactly what is reduced. For each reduced claim, say **what
    the reduced scale can show and what it cannot** (for example "enough to see whether the error grows with N;
    cannot confirm the value at N = 10⁷"). A test too small to show the effect is worse than leaving the claim out.
-3. **Estimate the time** of each run from L1's "For L2" notes and the machine; say how you estimated it.
+3. **Estimate the time and memory** of each run from L1's "For L2" notes and the machine; say how you estimated
+   it. Memory matters as much as time: jobs that each need a few GB, run side by side, can exceed the machine and
+   be killed. Say how many jobs or workers can run at once.
+   **Check every flag and setting you put in the brief against the code** (file:line): what it does, its default,
+   and whether a bound is inclusive or exclusive (`n < max` vs `n <= max`). A flag that silently skips a case is
+   the most common brief error.
 4. **Defaults for the caps: free.** Compute $0 and agent spend $0 (the agent runs on the human's Claude plan,
    with no API billing), wall clock 4 h per level run. Never raise the money caps; only the human may. Raise the wall clock only if a
    selected claim needs it at the smallest scale that can still show the effect, and say why. Never above 12 h.
 5. **Blockers and allowed changes:** list what could block an unattended run (gated datasets that need a token or
    a licence, missing code, memory) and what the agent may change without asking, and when.
-6. Write `{{P}}/brief.md` in exactly this shape. Keep the three cap lines in this exact form, one per line, the
+6. **Tag the best match.** The defaults are the safe, free choice; they are often not the setting that best
+   reproduces the paper. Wherever a default differs from the paper's own setup (GPU, scale, seeds, epochs, dataset,
+   precision, a claim left out), add a `# best match:` comment on that line: the value closest to the paper (its
+   GPU, its full scale), where it comes from (page, table or L1 note), what it would need (a target, a GPU, a
+   credential), its estimated time and cost, and how to choose it (which option to pass or which line to change).
+   For a claim left out (`[ ]`), the best match says what would let it run. Where the default already matches the
+   paper, write `# best match: this` so the human can see nothing better is on offer. The best match is never
+   selected by default: the human chooses it by editing the line and approving the brief. If it needs a
+   paid or browser target (runpod, lor, aws, azure, gcp, colab), say that unattended runs allow only local and
+   ssh, so it needs the interactive route or a machine the human starts and reaches by ssh.
+7. Write `{{P}}/brief.md` in exactly this shape. Keep the three cap lines in this exact form, one per line, the
    number right after `$` or before `h`: the script reads them. The `#` comments list the alternatives.
 
 ```
@@ -34,7 +49,9 @@ Approve: ./audit.sh {{ID}} --approve brief   (or run with --accept-defaults to t
 ## Claims to reproduce (L2)
 - [x] C<n>: "<quote>" (<page/table/figure>) | setting: ... | scale: full / reduced (<what>) | seeds: <n> | est. time: ...
       can show: ... | cannot show: ...
+      # best match: <the paper's setting, e.g. full scale, 5 seeds, A100 80GB>, <time, cost>, <how: --compute runpod --gpu "A100 80GB">
 - [ ] C<n>: "<quote>" | left out: <reason>
+      # best match: <what would let it run, its cost, and how to choose it>
 
 ## Claims to test (L3)
 - [x] C<n>: "<quote>" | why it may not hold: <flag> ... | test idea: ... | scale: ... | est. time: ...
@@ -44,10 +61,10 @@ Approve: ./audit.sh {{ID}} --approve brief   (or run with --accept-defaults to t
 ## Compute
 - target: {{COMPUTE}}          # unattended options: local | ssh <host> (colab, runpod, lor, aws, azure, gcp: interactive only)
 - machine: <the detected machine, in a few words>
-- GPU: <what the runs use: none (CPU) / Apple GPU (MPS) / the NVIDIA model>
+- GPU: <what the runs use: none (CPU) / Apple GPU (MPS) / the NVIDIA model>   # best match: <the paper's GPU, where to get it, $/h>
 - money cap (compute): $0
 - agent cap (tokens): $0        # $0 = free: Claude plan only, no API billing; $<n> allows API spending up to n per level run
-- wall clock: 4 h               # per level run; options: 1 | 4 | 8 | 12
+- wall clock: 4 h               # per level run; options: 1 | 4 | 8 | 12. best match: <hours the paper's full setting needs>
 
 ## Known blockers
 - <blocker, and what the agent does if it hits it; or "none found">
@@ -59,5 +76,8 @@ Approve: ./audit.sh {{ID}} --approve brief   (or run with --accept-defaults to t
 - Editing this brief, L3_rule.md or anything outside {{P}}/; paid compute; tuning the authors' method until it matches.
 ```
 
-`money cap (compute)` stays `$0`: unattended runs do not start paid machines. Keep the `[x]`/`[ ]` marks and the
+The brief does not write the L3 pass/fail rules: a separate step writes them to `{{P}}/L3_rule.md` (never
+`L3_test.md`) before L2 runs. Describe the L3 test idea only.
+
+`money cap (compute)` stays `$0`: unattended runs do not start paid machines. Keep the `[x]`/`[ ]` marks, the `# best match:` comments and the
 `can show / cannot show` lines: the report uses them to say how strong each verdict can be.

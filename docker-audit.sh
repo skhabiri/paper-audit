@@ -5,8 +5,11 @@
 #
 # Needs: Docker running, the image built (docker build -t paper-audit .), and your own credential in the
 # environment: CLAUDE_CODE_OAUTH_TOKEN (Claude subscription, from `claude setup-token`) or ANTHROPIC_API_KEY.
-# If both are set, only the subscription token is passed. The container sees only papers/ (L0, L1, --report-only) or papers/<id>/ (L2, L3), plus a local PDF
-# or --code folder you pass, read-only. Phase 1 (docs/docker-design.md): --compute local or colab only, CPU only.
+# If both are set, only the subscription token is passed. Without either, the token is read from a file readable
+# only by you: --token-file <path>, or $PAPER_AUDIT_TOKEN_FILE, or ~/.config/paper-audit/token (chmod 600), so the
+# run can start from any shell. The container sees only papers/ (L0, L1, --report-only) or papers/<id>/ (L2, L3), plus a local PDF
+# or --code folder you pass, read-only. A new paper asked for at L2/L3 runs L0/L1 first (all of papers/ mounted), then
+# continues with only papers/<id>/. Phase 1 (docs/docker-design.md): --compute local or colab only, CPU only.
 # Set PAPER_AUDIT_IMAGE to use another image tag. With --unattended --accept-defaults, a brief the agent drafts is
 # approved here as drafted (marked "not reviewed") and the run starts again. With --accept-rule, an L3 rule that a
 # separate reviewing agent accepted is approved here too (marked as such); one it rejects waits for you.
@@ -25,20 +28,12 @@ docker info >/dev/null 2>&1 || die "Docker is not running." "Start Docker Deskto
 docker image inspect "$IMAGE" >/dev/null 2>&1 || die "the image '$IMAGE' was not found." \
   "Build it: docker build -t paper-audit $REPO" \
   "or pull the published one: docker pull ghcr.io/skhabiri/paper-audit:v0.3 && export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.3"
-if [[ -n ${CLAUDE_CODE_OAUTH_TOKEN:-} ]]; then
-  AUTH=(-e CLAUDE_CODE_OAUTH_TOKEN)          # Claude subscription
-elif [[ -n ${ANTHROPIC_API_KEY:-} ]]; then
-  AUTH=(-e ANTHROPIC_API_KEY)                # API, billed per token
-else
-  die "no credential set: the image has none, so pass your own." \
-    "Claude subscription: run 'claude setup-token', then export CLAUDE_CODE_OAUTH_TOKEN=<the token it prints>" \
-    "API key: export ANTHROPIC_API_KEY=<your key> (a key with a spending limit is best)"
-fi
-
 SRC=$1; shift
 ARGS=(); MOUNTS=(); ENVS=(); LEVEL=L1; REPORT_ONLY=0; COMPUTE=""; ACCEPT=0; ACCEPT_RULE=0
+TOKEN_FILE=${PAPER_AUDIT_TOKEN_FILE:-$HOME/.config/paper-audit/token}
 while [[ $# -gt 0 ]]; do
   case $1 in
+    --token-file) [[ -n ${2:-} ]] || die "--token-file needs a path"; TOKEN_FILE=$2; shift 2 ;;
     --level) LEVEL=${2:-}; ARGS+=("$1" "${2:-}"); shift 2 ;;
     --report-only) REPORT_ONLY=1; ARGS+=("$1"); shift ;;
     --accept-defaults) ACCEPT=1; ARGS+=("$1"); shift ;;
@@ -57,6 +52,28 @@ while [[ $# -gt 0 ]]; do
     *) ARGS+=("$1"); shift ;;
   esac
 done
+
+if [[ -z ${CLAUDE_CODE_OAUTH_TOKEN:-} && -z ${ANTHROPIC_API_KEY:-} && -f $TOKEN_FILE ]]; then
+  perms=$(stat -f %Lp "$TOKEN_FILE" 2>/dev/null || stat -c %a "$TOKEN_FILE")
+  [[ $perms == 600 || $perms == 400 ]] || die "$TOKEN_FILE can be read by other users (mode $perms)." "Run: chmod 600 $TOKEN_FILE"
+  CLAUDE_CODE_OAUTH_TOKEN=$(tr -d '[:space:]' < "$TOKEN_FILE"); export CLAUDE_CODE_OAUTH_TOKEN
+fi
+if [[ -n ${CLAUDE_CODE_OAUTH_TOKEN:-} ]]; then
+  AUTH=(-e CLAUDE_CODE_OAUTH_TOKEN)          # Claude subscription
+elif [[ -n ${ANTHROPIC_API_KEY:-} ]]; then
+  AUTH=(-e ANTHROPIC_API_KEY)                # API, billed per token
+else
+  die "no credential set: the image has none, so pass your own." \
+    "Claude subscription: in a terminal (never through a chat's ! input, which shows it in the chat), run" \
+    "'claude setup-token' and save the token: mkdir -p ~/.config/paper-audit && pbpaste > ~/.config/paper-audit/token && chmod 600 ~/.config/paper-audit/token" \
+    "or export CLAUDE_CODE_OAUTH_TOKEN=<the token> in that shell." \
+    "API key: export ANTHROPIC_API_KEY=<your key> (a key with a spending limit is best)"
+fi
+
+# The host's memory: in Docker Desktop the container gets only what Docker's settings allow, often far less.
+if [[ $(uname -s) == Darwin ]]; then HOST_MEM=$(( $(sysctl -n hw.memsize) / 1073741824 ))
+else HOST_MEM=$(awk '/MemTotal/{printf "%d", $2/1048576}' /proc/meminfo 2>/dev/null || true); fi
+[[ -n $HOST_MEM ]] && ENVS+=(-e "PAPER_AUDIT_HOST_MEM_GB=$HOST_MEM")
 
 # The paper's ID, worked out exactly as audit.sh does.
 if [[ -f $SRC ]]; then
@@ -87,48 +104,66 @@ fi
 [[ -f $REPO/approvals/$ID.txt ]] && APPROVAL_MOUNT=(-v "$REPO/approvals/$ID.txt:/audit/approvals/$ID.txt:ro")
 
 # Mount: all of papers/ for L0, L1 and --report-only; only papers/<id>/ for L2 and L3 (the authors' code runs).
-if [[ $LEVEL == L2 || $LEVEL == L3 ]] && (( ! REPORT_ONLY )); then
-  [[ -d $REPO/papers/$ID ]] || die "papers/$ID does not exist yet." \
-    "Run L0/L1 first: ./docker-audit.sh $SRC   (L2/L3 mount only the paper's own folder)"
-  MOUNTS+=(-v "$REPO/papers/$ID:/audit/papers/$ID")
-  ENVS+=(-e "UV_PROJECT_ENVIRONMENT=/home/auditor/venvs/$ID")
-else
-  mkdir -p "$REPO/papers"
-  MOUNTS+=(-v "$REPO/papers:/audit/papers")
-fi
+mkdir -p "$REPO/papers"
+WIDE=(-v "$REPO/papers:/audit/papers")
+NARROW=(-v "$REPO/papers/$ID:/audit/papers/$ID" -e "UV_PROJECT_ENVIRONMENT=/home/auditor/venvs/$ID")
+if [[ $LEVEL == L2 || $LEVEL == L3 ]] && (( ! REPORT_ONLY )); then PAPER_MOUNT=("${NARROW[@]}"); else PAPER_MOUNT=("${WIDE[@]}"); fi
 
 TTY=(); [[ -t 0 && -t 1 ]] && TTY=(-it)
 USR=(); [[ $(uname -s) == Linux ]] && USR=(--user "$(id -u):$(id -g)")  # Docker Desktop maps file owners itself
 
+host_clock() {  # the container's clock can drift (Docker Desktop's VM); record the host's own time for each run
+  [[ -d $REPO/papers/$ID/logs ]] && echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*" >> "$REPO/papers/$ID/logs/host_clock.txt"
+  true
+}
+
 run_container() {
+  local rc=0
+  host_clock "container start: $*"
   docker run --rm --init --shm-size=2g "${TTY[@]+"${TTY[@]}"}" "${USR[@]+"${USR[@]}"}" \
     --hostname paper-audit \
-    "${MOUNTS[@]}" "${APPROVAL_MOUNT[@]+"${APPROVAL_MOUNT[@]}"}" \
+    "${MOUNTS[@]+"${MOUNTS[@]}"}" "${PAPER_MOUNT[@]}" "${APPROVAL_MOUNT[@]+"${APPROVAL_MOUNT[@]}"}" \
     -e PAPER_AUDIT_CONTAINER=1 \
     -v paper-audit-claude:/home/auditor/.claude \
     -v paper-audit-uv-cache:/home/auditor/.cache/uv \
     -v paper-audit-venvs:/home/auditor/venvs \
     "${AUTH[@]}" \
     "${ENVS[@]+"${ENVS[@]}"}" \
-    "$IMAGE" "$SRC_IN" "${ARGS[@]+"${ARGS[@]}"}"
+    "$IMAGE" "$SRC_IN" "$@" || rc=$?
+  host_clock "container end: exit $rc"
+  return $rc
 }
 
-# --accept-defaults / --accept-rule: the container stops (exit 3) when the brief is drafted or the rule has passed
-# its separate review, since nothing inside it may approve. Approve here, on your machine, and start again.
-# Each approval happens at most once; anything else that stops the run (a rule the review rejected, a question in
-# BLOCKED.md) is left to you.
+# A new paper asked for at L2/L3: run L0 and L1 first in their own container (they create papers/<id>/ and need
+# no code execution), then go on with only the paper's folder mounted.
+if [[ $LEVEL == L2 || $LEVEL == L3 ]] && (( ! REPORT_ONLY )) && [[ ! -s $REPO/papers/$ID/L1_code.md ]]; then
+  PRE=(); prev=""
+  for a in "${ARGS[@]}"; do [[ $prev == --level ]] && a=L1; PRE+=("$a"); prev=$a; done
+  [[ $prev == --level ]] && PRE+=(L1)
+  echo "[docker] papers/$ID has no L1 yet: running L0 and L1 first, then $LEVEL"
+  SAVED=("${PAPER_MOUNT[@]}"); PAPER_MOUNT=("${WIDE[@]}")
+  run_container "${PRE[@]}"
+  PAPER_MOUNT=("${SAVED[@]}")
+  [[ -s $REPO/papers/$ID/L1_code.md ]] || die "L1 did not finish for $ID; see the messages above."
+fi
+
+# --accept-defaults / --accept-rule: the container stops (exit 3) when the brief is drafted or the review loop has
+# settled the rule, since nothing inside it may approve. Approve here, on your machine, and start again. audit.sh
+# decides whether the approval is allowed (a brief only once; a rule only as the loop settled it, and never over a
+# person's approval); anything else that stops the run (a question in BLOCKED.md, a failed data check) is left to you.
+# At most: brief, rule before L2, and two amended rules after data checks.
 APPROVALS=$REPO/approvals/$ID.txt
-rc=0; run_container || rc=$?
-for _ in 1 2; do
+rc=0; run_container "${ARGS[@]+"${ARGS[@]}"}" || rc=$?
+for _ in 1 2 3 4; do
   (( rc == 3 )) || break
   if (( ACCEPT )) && [[ -s $REPO/papers/$ID/brief.md ]] && ! grep -q '^brief ' "$APPROVALS" 2>/dev/null; then
     "$REPO/audit.sh" "$ID" --approve brief --accept-defaults || break
-  elif (( ACCEPT_RULE )) && [[ -s $REPO/papers/$ID/L3_rule.md ]] && ! grep -q '^rule ' "$APPROVALS" 2>/dev/null \
-       && grep -q '^Verdict: ACCEPT$' "$REPO/papers/$ID/rule_review.md" 2>/dev/null; then
-    "$REPO/audit.sh" "$ID" --approve rule --accept-rule || break
+  elif (( ACCEPT_RULE )) && [[ -s $REPO/papers/$ID/L3_rule.md ]] \
+       && "$REPO/audit.sh" "$ID" --approve rule --accept-rule; then
+    :
   else
     break
   fi
-  rc=0; run_container || rc=$?
+  rc=0; run_container "${ARGS[@]+"${ARGS[@]}"}" || rc=$?
 done
 exit $rc

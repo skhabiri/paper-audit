@@ -124,8 +124,8 @@ paper-audit/
     L2_reproduce.md      instructions for level L2
     L3_test.md           instructions for level L3
     report.md            instructions for writing the final report
-    brief.md, unattended.md, L3a_rule.md, L3b_run.md
-                         instructions for unattended L2/L3 (see Run L2 and L3 unattended)
+    brief.md, unattended.md, L3a_rule.md, L3b_run.md, rule_review.md, rule_revise.md, rule_close.md,
+    data_check.md        instructions for unattended L2/L3 (see Run L2 and L3 unattended)
   template/
     report.md            the fixed layout every report follows
   compute/
@@ -224,6 +224,12 @@ export CLAUDE_CODE_OAUTH_TOKEN=$(pbpaste | tr -d '[:space:]') && pbcopy </dev/nu
      token must be on one line). For an API key, the same with `ANTHROPIC_API_KEY`.
   3. The variable lives only in that terminal tab: run `docker-audit.sh` there, and close the tab (or
      `unset CLAUDE_CODE_OAUTH_TOKEN`) when you are done.
+  4. Or, to start runs from any terminal tab, keep the token in a file only you can read:
+     `mkdir -p ~/.config/paper-audit && pbpaste > ~/.config/paper-audit/token && chmod 600 ~/.config/paper-audit/token && pbcopy </dev/null`.
+     `docker-audit.sh` reads it when neither variable is set (another path: `--token-file <path>` or
+     `PAPER_AUDIT_TOKEN_FILE`), and refuses a file other users can read. Delete the file to stop using it.
+  Never run `claude setup-token` through a chat window's command input (such as a `!` prompt): the token is then
+  shown in the chat. If that happens, revoke it in your Claude account settings and make a new one.
 - **What stays on your disk:** everything under `papers/`, as without Docker. Claude Code's settings and session
   history, the uv download cache and each paper's Python environment are kept in Docker volumes
   (`paper-audit-claude`, `paper-audit-uv-cache`, `paper-audit-venvs`), so a later run reuses them.
@@ -379,7 +385,7 @@ step says what to choose and links to the details.
 ./audit.sh <paper> [--level L0|L1|L2|L3] [--code <git URL | folder>] [--claim "<text>"]...
                    [--model <name>] [--report-only]
                    [--compute <target>] [--gpu <model>] [--host <ssh host>]
-                   [--unattended [--no-container] [--accept-defaults] [--accept-rule [--review-model <name>]]]
+                   [--unattended [--no-container] [--accept-defaults] [--accept-rule] [--review-model <name>] [--no-review]]
                    [--approve brief|rule] [--status]
 ```
 
@@ -397,7 +403,8 @@ step says what to choose and links to the details.
 | `--unattended` | run L2 and L3 without a session, inside an approved brief and rule. See [Run L2 and L3 unattended](#run-l2-and-l3-unattended) | off (interactive) |
 | `--no-container` | allow `--unattended` outside Docker | off |
 | `--accept-defaults` | with `--unattended`: take the brief as the agent drafted it, unread (marked as such in the report) | off |
-| `--accept-rule` | with `--unattended`: a separate agent reviews the L3 rule; if it finds nothing to change, the rule is approved and the test runs (marked as such in the report). Otherwise the run waits for you | off |
+| `--accept-rule` | with `--unattended`: a separate agent reviews the L3 rule and the drafting agent answers, for 3 rounds or more while each round leaves fewer blocking points open (at most 6); the settled rule is approved and the test runs (marked as such in the report). See [Run L2 and L3 unattended](#run-l2-and-l3-unattended) | off |
+| `--no-review` | with `--unattended` and without `--accept-rule`: skip the advisory review of the rule that you approve yourself | off (advisory review on) |
 | `--review-model` | the model for that review, for example a different one from the drafting agent's | as `--model` |
 | `--approve brief` / `--approve rule` | approve `papers/<id>/brief.md` or `papers/<id>/L3_rule.md` as they are now | none |
 | `--status` | show what is done, what waits for your approval, and any question from a stopped run | none |
@@ -518,10 +525,11 @@ runs without asking, and stops with a question in a file when it needs you.
 ./docker-audit.sh 2604.01342 --level L3 --unattended   # 1. L0, L1 if missing; then the agent drafts brief.md and stops
 #    read and edit papers/2604.01342/brief.md: claims, scale, seeds, caps, what may change without asking
 ./audit.sh 2604.01342 --approve brief                  # 2. records the brief's sha256 in approvals/2604.01342.txt
-./docker-audit.sh 2604.01342 --level L3 --unattended   # 3. L2 runs; then the agent drafts the test rule and stops
+./docker-audit.sh 2604.01342 --level L3 --unattended   # 3. the agent drafts the test rule, before L2, and stops
 #    read papers/2604.01342/L3_rule.md: does each rule judge only what its quoted claim says?
 ./audit.sh 2604.01342 --approve rule                   # 4.
-./docker-audit.sh 2604.01342 --level L3 --unattended   # 5. the test runs under the approved rule; the report is rebuilt
+./docker-audit.sh 2604.01342 --level L3 --unattended   # 5. L2 runs; a data check; the test runs under the approved
+                                                       #    rule; the report is rebuilt
 ./audit.sh 2604.01342 --status                         #    at any point: what is done, what waits for you
 ```
 
@@ -532,6 +540,18 @@ scale where needed and says for each claim what that scale **can and cannot show
 clock per level run, and **free**: $0 of compute and $0 of agent spend, meaning the agent runs on your Claude plan
 and the script refuses to start if the run would be billed to an `ANTHROPIC_API_KEY`. To allow API spending, set
 `agent cap (tokens): $<n>` in the brief and approve it. Colab is never a default: it needs your browser.
+
+**The rule is written before L2**, so it is fixed before any result is seen (a preregistration): the report says
+so. After L2, a **data check** (`levels/data_check.md`) confirms the rule can be applied to the data L2 produced:
+every quantity it names exists, every gate can be met with the number of units there are, and L2's statements
+about the code are right. It reads field names, shapes and counts, never the outcomes the rule judges. It ends
+`Data check: OK` or `Data check: PROBLEMS`; problems are fixed by dated amendments to the rule, which need a new
+approval (at most two data checks before a person is asked).
+
+**Defaults and the best match.** Each default is the safe, free choice. Where it differs from the paper's own
+setup (its GPU, full scale, seeds), the brief adds a `# best match:` comment with the setting closest to the paper,
+its time and cost, and how to choose it (for example `--compute runpod --gpu "A100 80GB"`, which runs
+interactively). Nothing is chosen for you: edit the line and approve the brief to use it.
 
 **Skip reading the brief** with `--accept-defaults`. One command then goes from the paper to the drafted rule:
 
@@ -547,28 +567,49 @@ claim's "cannot show" limit next to its verdict. `--accept-defaults` only takes 
 it never approves the L3 rule. (In Docker, the brief is drafted inside the container and approved by
 `docker-audit.sh` on your machine, which then starts the container again.)
 
-**Let an agent review the rule** with `--accept-rule`, and the whole audit runs with no stop unless something
+**Let agents settle the rule** with `--accept-rule`, and the whole audit runs with no stop unless something
 needs you:
 
 ```bash
 ./docker-audit.sh 2604.01342 --level L3 --unattended --accept-defaults --accept-rule
 ```
 
-After the rule is drafted, a fresh agent that sees the paper and the rule but not the drafting agent's log checks
-each rule: the exact quote, that the rule judges only what the quote commits to, that every condition is a number
-the test writes, that any reference is itself checked, that the scale and seeds can show the effect, and that the
-comparison is fair. It writes `papers/<id>/rule_review.md`, ending `Verdict: ACCEPT` or `Verdict: CHANGES NEEDED`.
+After the rule is drafted, a fresh agent that sees the paper and the rule but not the drafting agent's log reviews
+it (`levels/rule_review.md`): the exact quote, that the rule judges only what the quote commits to (size words
+such as "remarkable" included), that every condition is a number the test writes and every branch can be reached,
+that any reference is itself checked, that units sharing a source are not counted as independent, and that the
+comparison is fair. It writes `papers/<id>/rule_review.md` with numbered findings, each **blocking** or
+**advisory**, ending `Verdict: ACCEPT` (no blocking finding open) or `Verdict: CHANGES NEEDED`.
 
-- **ACCEPT:** the rule is approved as `auto-reviewed` and the test runs. The rule is still fixed before the test
-  (its hash is checked before and after), but no person read it, so the report puts "rule reviewed by an agent,
-  not a person: check the rule before citing" next to every **does not hold** verdict. Read that rule before you
-  use such a verdict.
-- **CHANGES NEEDED:** the run waits and shows the requested changes. Edit `L3_rule.md` and rerun (the edited rule
-  is reviewed again), or approve it as it is with `--approve rule`. A rerun without an edit does not pay for a
-  second review.
+The two agents then converge in a **bounded loop**, run by the script:
+
+1. On CHANGES NEEDED, the drafting agent answers every finding (`levels/rule_revise.md`): it accepts it and
+   changes the rule, or rejects it with a reason the reviewer can check, in `rule_response.md`.
+2. A fresh review follows. The reviewer gets the earlier reviews, the answers and the diff of the rule. It may
+   keep an earlier finding only by saying why the answer fails, and may raise new blocking findings **only on
+   text that changed**: round 1 must cover everything.
+3. Three review rounds (`PAPER_AUDIT_REVIEW_ROUNDS`), and more only while each round leaves fewer blocking findings
+   open than the one before, up to 6 (`PAPER_AUDIT_REVIEW_HARD_ROUNDS`): a loop that is converging is not cut off,
+   one that is stuck is. If blocking findings are still open when it stops, the drafting agent sets each to the **most conservative default** (`levels/rule_close.md`): the change the
+   reviewer asked for when it only makes the rule stricter, otherwise the part becomes inconclusive or reported
+   only. The points are listed under "Unresolved review points" in the rule, and the report shows them next to
+   the verdicts they affect.
+
+Every round's review, answer and rule diff is kept in `logs/`. The settled rule is approved as `auto-reviewed`
+(accepted) or `auto-closed` (rounds ran out); no person read it, so the report puts "rule reviewed by an agent, not
+a person: check the rule before citing" next to every **does not hold** verdict. If the data check after L2 finds
+problems, the same loop amends the rule, and the amended rule is checked against the data again.
+
 - `--review-model opus` (for example) runs the review on a different model from the drafting agent, so the two
-  are less likely to share a blind spot. In Docker, an accepted rule is approved by `docker-audit.sh` on your
-  machine, as for the brief. A rule you approved and then edited is never approved automatically.
+  are less likely to share a blind spot. In Docker, a settled rule is approved by `docker-audit.sh` on your
+  machine, as for the brief. A rule a person approved is never amended or approved automatically.
+- **Without `--accept-rule`, the reviewer advises and you decide.** When the run stops for your approval of the
+  rule, the same reviewer has already read it, once, and the stop message lists its blocking findings
+  (`rule_review.md`). Act on them or not; after you edit the rule, the next run reviews the new version as an
+  advisor again (with the earlier reviews in hand) before it stops for your approval. Nothing is approved
+  automatically. `--no-review` skips the advisory review.
+- You can still approve a rule yourself at any point (`--approve rule`). If the agent review of that same version
+  had open points, `--status` and the report say you approved over them and list them.
 
 What the script enforces, not the agent:
 
@@ -580,6 +621,14 @@ What the script enforces, not the agent:
 | Wall clock | `wall clock` in the brief, per level run. At the cap the script stops the agent and every job it started, and writes `BLOCKED.md` |
 | Paid compute | not allowed: the brief's `money cap (compute)` must be `$0`, and only `--compute local` or `ssh` are accepted |
 | Where it runs | in Docker by default; the approvals file is mounted read-only, so nothing in the container can approve itself |
+
+**Progress and memory.** The agent appends one line per step to `papers/<id>/status.md`, and the script adds a
+line when each step starts and ends; `--status` shows the last lines, the review round and the data check. Before
+running jobs side by side, the agent measures one job's peak memory and runs only as many at once as fit (by
+default one at a time); a job killed for memory (the container's `oom_kill` counter) is retried once with half the
+workers. In Docker Desktop the container gets only the memory set in Docker's settings, and `--status`'s machine
+line shows both that limit and the Mac's memory. `docker-audit.sh` records the host's clock for every container
+start and end in `logs/host_clock.txt`, since the container's clock can drift.
 
 **When the agent needs you**, it writes `papers/<id>/BLOCKED.md` (what it was doing, the question, the options)
 and stops; `--status` shows it. Answer in `brief.md` (or `L3_rule.md`), approve again and rerun: the agent gets
@@ -746,6 +795,9 @@ run, including failures; report the settings where the claim holds too; every nu
 | `[waiting] ...` (exit code 3) | an unattended run needs you: a brief or rule to approve, or a question in `BLOCKED.md` | do what the message says, then rerun the same command; `--status` shows the state |
 | `--unattended runs L2/L3 commands nobody approves` | `--unattended` outside Docker | use `./docker-audit.sh`, or add `--no-container` knowing what it exposes |
 | `... was changed during the run` | the brief or the rule changed while the agent ran | check the change; approve again if you made it; rerun (the invalid level file is in `logs/`) |
+| `[waiting] the data check found that ... cannot be applied` | the approved rule names a quantity L2 did not produce, or a gate no unit can meet | amend the rule (dated amendments), approve it again, rerun; or add `--accept-rule` if the rule was approved by the agents |
+| `[waiting] the rule failed 2 data checks` | the agents' amendments did not fix the rule | read `data_check.md`, amend the rule yourself, `--approve rule`, rerun |
+| `report.md: out of date` (in `--status`) | a level finished after the report was written | `./audit.sh <paper> --report-only` |
 | `unknown --compute target` | a target with no runbook in `compute/` | use one of the listed targets, `ssh` with `--host`, or add a runbook |
 | `--compute ssh needs --host` | no machine named | add it to `~/.ssh/config` and pass `--host <name>` |
 | `TPUs are not available on ...` | `--gpu` names a TPU on a target without TPUs | use `--compute colab` or `gcp` |
@@ -761,7 +813,7 @@ run, including failures; report the settings where the claim holds too; every nu
 | `no credential set` | neither `CLAUDE_CODE_OAUTH_TOKEN` nor `ANTHROPIC_API_KEY` is set in this terminal | load one ([Run in Docker](#run-in-docker), "Load your credential safely"); it must be set in the same terminal tab |
 | `API Error: 401` / `Invalid bearer token` (inside the session) | the token was revoked, mistyped, or copied with a line break or only in part | make a new one with `claude setup-token` and load it again; leave the session with Ctrl-C twice first |
 | `--compute ... is not supported in Docker yet` | `ssh`, `runpod` and the cloud targets need `./audit.sh` | rerun without Docker (the message shows the command) |
-| `papers/<id> does not exist yet` | L2/L3 mount only the paper's own folder, which L0/L1 create | run `./docker-audit.sh <paper>` first |
+| `... can be read by other users (mode ...)` | the token file is not private | `chmod 600` the file (the message shows the command) |
 | `unable to allocate shared memory` / `No space left on device` (in a PyTorch log) | the container's `/dev/shm` is too small | `docker-audit.sh` passes `--shm-size=2g`; for a bigger need, raise it there |
 
 Warnings (`[warn]`) do not stop the run, for example when arXiv has no LaTeX source (the PDF is used), when

@@ -34,6 +34,39 @@ How phase A differs from the proposal below, decided while building it:
   not hold" verdict from such a rule "check the rule before citing". The rule stays pre-registered (hash checked
   before and after the test); what moves from the person to an agent is only the fairness check.
 
+**Lessons from the first real run** (2605.15018, GPASV, 2026-12-14, local Docker CPU, `--accept-defaults
+--accept-rule`), and what changed:
+
+- *Three reviews, three rounds of new findings.* The first review found a C2 gate that no cell could meet and
+  unnamed C3 fields; the second found a tie rule that let "does not hold" fire on ties and an unfair time
+  accounting; the third raised points on text that had not changed ("remarkable" untested, the exact target
+  unchecked). The person approved over the third. Changes: **a bounded author-reviewer loop**
+  (`converge()` in `audit.sh`; `levels/rule_revise.md`, `levels/rule_close.md`). Findings are numbered and
+  blocking or advisory; the author accepts or rejects each with a checkable reason; later rounds see the history
+  and the diff and may block only on changed text; at most 3 rounds (`PAPER_AUDIT_REVIEW_ROUNDS`), then open points
+  are set to the most conservative default and listed in the rule ("Unresolved review points"), approved as
+  `auto-closed`. The reviewer's round-1 checklist and the L3a template now carry every class of problem found.
+- *The rule was written after L2 had been seen* (not blind), and its problems depended on L2's data shapes.
+  Changes: **the rule is drafted and settled before L2** (preregistered; the header says "Drafted before L2"), and
+  a **data check after L2** (`levels/data_check.md`) confirms the rule can be applied (quantities present,
+  every branch reachable with the unit counts, field meanings, L2's statements about the code) without looking at
+  outcomes. Problems are fixed by dated amendments through the same loop, at most two data checks before a person.
+- *A brief flag was off by one* (`--quadratic_max_n 128` skipped n = 128: the code tests `n < max`). The brief
+  step now checks every flag against the code, bounds included.
+- *L2 lost about an hour to memory:* several 4 GB workers in a 7.7 GB container, three jobs started at once. The
+  unattended rules now require measuring one job's peak memory first, one job at a time by default, reading the
+  container's `oom_kill` counter after an unexplained crash, retrying once with half the workers, and saving
+  partial results often. The machine line shows the cgroup limit and the host's memory.
+- Smaller: `status.md` progress lines; `--status` shows the newest results, a stale report, the review round and
+  the data check; the report states when a person approved over open review points; the host clock is logged in
+  `logs/host_clock.txt`; `docker-audit.sh` reads the token from a private file (`--token-file`,
+  `~/.config/paper-audit/token`) so a run can start from any shell.
+- *Follow-ups (same day):* the brief tags a `# best match:` per choice (the setting closest to the paper, with
+  its cost and how to choose it), never selected by default. The loop runs 3 rounds and continues while each
+  round leaves fewer blocking findings open, up to 6. Without `--accept-rule` the reviewer is an **advisor**: it
+  reviews each version of the rule a person is asked to approve (stage `advice`), its blocking findings are shown in
+  the stop message, and the person decides; `--no-review` skips it.
+
 ## 1. Goal
 
 Today L0 and L1 run unattended, but L2 and L3 are interactive sessions: someone has to sit with them, answer
