@@ -133,6 +133,9 @@ paper-audit/
   papers/                one folder per audited paper; five example audits (see papers/README.md)
   Dockerfile             the optional Docker image (see Run in Docker)
   docker-audit.sh        runs audit.sh inside that image
+  docker-entrypoint.sh   the image's entry point: runs audit.sh, or a program given as the first argument
+  gpu-check.sh           installed in the image as `gpu-check`: is there a GPU, and can PyTorch use it
+  .dockerignore          keeps papers/, docs/ and .git/ out of the image
   docs/                  design notes (docker-design.md)
   .gitignore             keeps downloaded papers, code and logs out of git
   LICENSE                MIT
@@ -188,8 +191,8 @@ rules, report and `papers/<id>/` are the same as without Docker. Design and reas
 ```bash
 docker build -t paper-audit .                  # once, from this folder; or use the published image:
 # docker pull ghcr.io/skhabiri/paper-audit:v0.3 && export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.3
-export CLAUDE_CODE_OAUTH_TOKEN=...             # your Claude plan (from `claude setup-token`), or
-export ANTHROPIC_API_KEY=...                   # an API key; the image has no credentials
+# your credential (the image has none): see "Load your credential safely" below
+export CLAUDE_CODE_OAUTH_TOKEN=$(pbpaste | tr -d '[:space:]') && pbcopy </dev/null   # Claude plan token, from the clipboard
 ./docker-audit.sh 2604.01342                   # same arguments as ./audit.sh
 ./docker-audit.sh 2604.01342 --level L2        # L2/L3: the container sees only papers/2604.01342/
 ```
@@ -208,10 +211,30 @@ export ANTHROPIC_API_KEY=...                   # an API key; the image has no cr
   an API key in `ANTHROPIC_API_KEY` (billed per token). If both are set, the subscription token is used. Each user
   passes their own; publishing the repo or the image shares none. Keep the token out of files and chat, and revoke
   it from your Claude account settings if it leaks.
+- **Load your credential safely.** Typing `export CLAUDE_CODE_OAUTH_TOKEN=<token>` saves the token in your shell
+  history. Instead:
+  1. Run `claude setup-token` **in a terminal** (not through an AI assistant's command input, which may record its
+     output), and copy the token it prints. It may be wrapped over two lines; copy both.
+  2. In the terminal where you will run `docker-audit.sh`, load it from the clipboard and clear the clipboard. On a
+     Mac: `export CLAUDE_CODE_OAUTH_TOKEN=$(pbpaste | tr -d '[:space:]') && pbcopy </dev/null`. On Linux or WSL:
+     `read -rs CLAUDE_CODE_OAUTH_TOKEN && export CLAUDE_CODE_OAUTH_TOKEN`, then paste at the hidden prompt (the
+     token must be on one line). For an API key, the same with `ANTHROPIC_API_KEY`.
+  3. The variable lives only in that terminal tab: run `docker-audit.sh` there, and close the tab (or
+     `unset CLAUDE_CODE_OAUTH_TOKEN`) when you are done.
 - **What stays on your disk:** everything under `papers/`, as without Docker. Claude Code's settings and session
   history, the uv download cache and each paper's Python environment are kept in Docker volumes
-  (`paper-audit-claude`, `paper-audit-uv-cache`, `paper-audit-venvs`), so a later run reuses them. Remove them with
-  `docker volume rm` when you no longer need them.
+  (`paper-audit-claude`, `paper-audit-uv-cache`, `paper-audit-venvs`), so a later run reuses them.
+- **Clean up.** Remove the volumes with
+  `docker volume rm paper-audit-claude paper-audit-uv-cache paper-audit-venvs` (this also forgets the
+  container's Claude settings), and the image with `docker image rm paper-audit` or
+  `docker image rm ghcr.io/skhabiri/paper-audit:v0.3`. One paper's environment alone:
+  `docker run --rm -v paper-audit-venvs:/v --entrypoint rm paper-audit -rf /v/<id>`.
+- **Update.** If you pulled the image, pull the newer tag and point `PAPER_AUDIT_IMAGE` at it; tags are listed on the
+  package page. If you built it, run `git pull` and then `docker build -t paper-audit .` again: the image holds a
+  copy of `audit.sh` and the prompts, so it does not change when the repository does.
+- **Run other commands in the image.** The entry point runs `audit.sh`, unless the first argument is a program:
+  `docker run --rm -it paper-audit bash` opens a shell in the image (no folders mounted), and
+  `docker run --rm paper-audit gpu-check` runs the GPU check.
 - **Limits of this first version:**
   - CPU only. On a Mac, Docker cannot use the Apple GPU, so for MPS use `./audit.sh` directly. NVIDIA GPU support
     is the next step.
@@ -629,6 +652,18 @@ run, including failures; report the settings where the claim holds too; every nu
 | `TPUs are not available on ...` | `--gpu` names a TPU on a target without TPUs | use `--compute colab` or `gcp` |
 | `nothing to report` | `--report-only` with no level files | run a level first |
 | `... needs a value` / `unknown option` / `--level must be ...` | a typing mistake in the options | the usage text is printed above the message |
+
+**In Docker** (`./docker-audit.sh`), these come first:
+
+| Message starts with | Cause | Fix |
+|---|---|---|
+| `the docker command was not found` / `Docker is not running` | Docker is not installed or not started | install Docker, or start Docker Desktop |
+| `the image 'paper-audit' was not found` | the image was neither built nor pulled | `docker build -t paper-audit .`, or pull the published image and set `PAPER_AUDIT_IMAGE` (the message shows both) |
+| `no credential set` | neither `CLAUDE_CODE_OAUTH_TOKEN` nor `ANTHROPIC_API_KEY` is set in this terminal | load one ([Run in Docker](#run-in-docker), "Load your credential safely"); it must be set in the same terminal tab |
+| `API Error: 401` / `Invalid bearer token` (inside the session) | the token was revoked, mistyped, or copied with a line break or only in part | make a new one with `claude setup-token` and load it again; leave the session with Ctrl-C twice first |
+| `--compute ... is not supported in Docker yet` | `ssh`, `runpod` and the cloud targets need `./audit.sh` | rerun without Docker (the message shows the command) |
+| `papers/<id> does not exist yet` | L2/L3 mount only the paper's own folder, which L0/L1 create | run `./docker-audit.sh <paper>` first |
+| `unable to allocate shared memory` / `No space left on device` (in a PyTorch log) | the container's `/dev/shm` is too small | `docker-audit.sh` passes `--shm-size=2g`; for a bigger need, raise it there |
 
 Warnings (`[warn]`) do not stop the run, for example when arXiv has no LaTeX source (the PDF is used), when
 `--code` is given but `code/` already exists (delete `papers/<id>/code/` to replace it), or when the cloud's command
