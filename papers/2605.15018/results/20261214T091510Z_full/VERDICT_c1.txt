@@ -1,0 +1,21 @@
+C1 VERDICT: HOLDS
+Strength: numeric check at n<=6 of formulas and limits; a pass is STRONG for the formulas and limits tested and says NOTHING about Thm 1 (uniqueness under GSCF+GWP+PVF), n>6 or convergence rate.
+Rule written after L2 summaries were read applies to C2/C3 only; C1 is independent of L2 data.
+mode=full n=[3, 4, 5, 6] graphs/cell=20
+reference checks: {"r1_n2": 1.1102230246251565e-16, "r1_n3_lam": 5.551115123125783e-17, "r1_n3_pvf": 2.7755575615628914e-17, "r1_pass": 1.0, "r2_ratio_12345": 1.0, "r2_ratio_12354": 1.2500000000000002, "r2_expected_12354": 1.25, "r2_support_equal": true, "r2_pass": true, "r2_R_beta50_TV_vs_thm2": 1.1518563880486e-15}
+(a) PVF max abs diff over 320 instance-beta pairs: 1.288e-14
+authors log_unnormalized_pmf vs R: max abs diff of normalised pmf = 1.332e-14 over 640 instance-beta pairs (reported; >1e-10 would be a code/paper mismatch); nan count 0
+dag_equal n=3 inst=40: TV_thm2(b=10.0)max=1.47e-03 TV_thm2(b=20.0)max=6.68e-08 TV_thm2(b=50.0)max=9.02e-17 | TV_pasv(b=10.0)max=1.47e-03 TV_pasv(b=20.0)max=6.68e-08 TV_pasv(b=50.0)max=9.02e-17 | mean support size=2.4
+dag_equal n=4 inst=40: TV_thm2(b=10.0)max=1.58e-03 TV_thm2(b=20.0)max=7.19e-08 TV_thm2(b=50.0)max=1.79e-16 | TV_pasv(b=10.0)max=1.58e-03 TV_pasv(b=20.0)max=7.19e-08 TV_pasv(b=50.0)max=1.79e-16 | mean support size=4.0
+dag_equal n=5 inst=40: TV_thm2(b=10.0)max=1.50e-03 TV_thm2(b=20.0)max=6.84e-08 TV_thm2(b=50.0)max=2.10e-16 | TV_pasv(b=10.0)max=1.50e-03 TV_pasv(b=20.0)max=6.84e-08 TV_pasv(b=50.0)max=2.10e-16 | mean support size=8.5
+dag_equal n=6 inst=40: TV_thm2(b=10.0)max=4.54e-03 TV_thm2(b=20.0)max=2.07e-07 TV_thm2(b=50.0)max=2.67e-16 | TV_pasv(b=10.0)max=4.54e-03 TV_pasv(b=20.0)max=2.07e-07 TV_pasv(b=50.0)max=2.67e-16 | mean support size=15.3
+dag_unequal n=3 inst=40: TV_thm2(b=10.0)max=2.86e-04 TV_thm2(b=20.0)max=1.30e-08 TV_thm2(b=50.0)max=1.28e-16 | TV_pasv(b=10.0)max=2.86e-04 TV_pasv(b=20.0)max=1.30e-08 TV_pasv(b=50.0)max=1.28e-16 | mean support size=1.9
+dag_unequal n=4 inst=40: TV_thm2(b=10.0)max=2.42e-04 TV_thm2(b=20.0)max=1.10e-08 TV_thm2(b=50.0)max=1.14e-16 | TV_pasv(b=10.0)max=2.42e-04 TV_pasv(b=20.0)max=1.10e-08 TV_pasv(b=50.0)max=1.14e-16 | mean support size=4.5
+dag_unequal n=5 inst=40: TV_thm2(b=10.0)max=6.42e-04 TV_thm2(b=20.0)max=2.92e-08 TV_thm2(b=50.0)max=1.98e-16 | TV_pasv(b=10.0)max=6.42e-04 TV_pasv(b=20.0)max=2.92e-08 TV_pasv(b=50.0)max=1.98e-16 | mean support size=7.6
+dag_unequal n=6 inst=40: TV_thm2(b=10.0)max=1.38e-03 TV_thm2(b=20.0)max=6.27e-08 TV_thm2(b=50.0)max=2.75e-16 | TV_pasv(b=10.0)max=1.38e-03 TV_pasv(b=20.0)max=6.27e-08 TV_pasv(b=50.0)max=2.75e-16 | mean support size=21.1
+cyclic n=3 inst=40: TV_thm2(b=10.0)max=1.73e-03 TV_thm2(b=20.0)max=7.87e-08 TV_thm2(b=50.0)max=7.67e-15 | mean support size=1.6
+cyclic n=4 inst=40: TV_thm2(b=10.0)max=5.53e-04 TV_thm2(b=20.0)max=2.51e-08 TV_thm2(b=50.0)max=6.49e-15 | mean support size=3.4
+cyclic n=5 inst=40: TV_thm2(b=10.0)max=2.20e-03 TV_thm2(b=20.0)max=1.00e-07 TV_thm2(b=50.0)max=2.14e-14 | mean support size=4.5
+cyclic n=6 inst=40: TV_thm2(b=10.0)max=1.56e-02 TV_thm2(b=20.0)max=7.20e-07 TV_thm2(b=50.0)max=2.75e-14 | mean support size=4.0
+(e) cyclic instances with forced-order poset supports agreeing: 134/160; of those, Thm2 limit == PASV on poset (TV<1e-9): 114; max TV 0.366
+(e) operationalisation: reduced DAG := pairs ordered the same way in every min-violation permutation; compared only if its linear extensions equal the min-violation set.

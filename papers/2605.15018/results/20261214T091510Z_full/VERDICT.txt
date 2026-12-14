@@ -1,0 +1,161 @@
+VERDICT (mode=full, claims=all, run 20261214T091510Z UTC)
+L3_rule.md sha256 before=bf6e84cf6fc1cf5f041012da067467d32972c3ebba6a49967417f09277c9b9cc after=bf6e84cf6fc1cf5f041012da067467d32972c3ebba6a49967417f09277c9b9cc unchanged
+
+=================== c1
+C1 VERDICT: HOLDS
+Strength: numeric check at n<=6 of formulas and limits; a pass is STRONG for the formulas and limits tested and says NOTHING about Thm 1 (uniqueness under GSCF+GWP+PVF), n>6 or convergence rate.
+Rule written after L2 summaries were read applies to C2/C3 only; C1 is independent of L2 data.
+mode=full n=[3, 4, 5, 6] graphs/cell=20
+reference checks: {"r1_n2": 1.1102230246251565e-16, "r1_n3_lam": 5.551115123125783e-17, "r1_n3_pvf": 2.7755575615628914e-17, "r1_pass": 1.0, "r2_ratio_12345": 1.0, "r2_ratio_12354": 1.2500000000000002, "r2_expected_12354": 1.25, "r2_support_equal": true, "r2_pass": true, "r2_R_beta50_TV_vs_thm2": 1.1518563880486e-15}
+(a) PVF max abs diff over 320 instance-beta pairs: 1.288e-14
+authors log_unnormalized_pmf vs R: max abs diff of normalised pmf = 1.332e-14 over 640 instance-beta pairs (reported; >1e-10 would be a code/paper mismatch); nan count 0
+dag_equal n=3 inst=40: TV_thm2(b=10.0)max=1.47e-03 TV_thm2(b=20.0)max=6.68e-08 TV_thm2(b=50.0)max=9.02e-17 | TV_pasv(b=10.0)max=1.47e-03 TV_pasv(b=20.0)max=6.68e-08 TV_pasv(b=50.0)max=9.02e-17 | mean support size=2.4
+dag_equal n=4 inst=40: TV_thm2(b=10.0)max=1.58e-03 TV_thm2(b=20.0)max=7.19e-08 TV_thm2(b=50.0)max=1.79e-16 | TV_pasv(b=10.0)max=1.58e-03 TV_pasv(b=20.0)max=7.19e-08 TV_pasv(b=50.0)max=1.79e-16 | mean support size=4.0
+dag_equal n=5 inst=40: TV_thm2(b=10.0)max=1.50e-03 TV_thm2(b=20.0)max=6.84e-08 TV_thm2(b=50.0)max=2.10e-16 | TV_pasv(b=10.0)max=1.50e-03 TV_pasv(b=20.0)max=6.84e-08 TV_pasv(b=50.0)max=2.10e-16 | mean support size=8.5
+dag_equal n=6 inst=40: TV_thm2(b=10.0)max=4.54e-03 TV_thm2(b=20.0)max=2.07e-07 TV_thm2(b=50.0)max=2.67e-16 | TV_pasv(b=10.0)max=4.54e-03 TV_pasv(b=20.0)max=2.07e-07 TV_pasv(b=50.0)max=2.67e-16 | mean support size=15.3
+dag_unequal n=3 inst=40: TV_thm2(b=10.0)max=2.86e-04 TV_thm2(b=20.0)max=1.30e-08 TV_thm2(b=50.0)max=1.28e-16 | TV_pasv(b=10.0)max=2.86e-04 TV_pasv(b=20.0)max=1.30e-08 TV_pasv(b=50.0)max=1.28e-16 | mean support size=1.9
+dag_unequal n=4 inst=40: TV_thm2(b=10.0)max=2.42e-04 TV_thm2(b=20.0)max=1.10e-08 TV_thm2(b=50.0)max=1.14e-16 | TV_pasv(b=10.0)max=2.42e-04 TV_pasv(b=20.0)max=1.10e-08 TV_pasv(b=50.0)max=1.14e-16 | mean support size=4.5
+dag_unequal n=5 inst=40: TV_thm2(b=10.0)max=6.42e-04 TV_thm2(b=20.0)max=2.92e-08 TV_thm2(b=50.0)max=1.98e-16 | TV_pasv(b=10.0)max=6.42e-04 TV_pasv(b=20.0)max=2.92e-08 TV_pasv(b=50.0)max=1.98e-16 | mean support size=7.6
+dag_unequal n=6 inst=40: TV_thm2(b=10.0)max=1.38e-03 TV_thm2(b=20.0)max=6.27e-08 TV_thm2(b=50.0)max=2.75e-16 | TV_pasv(b=10.0)max=1.38e-03 TV_pasv(b=20.0)max=6.27e-08 TV_pasv(b=50.0)max=2.75e-16 | mean support size=21.1
+cyclic n=3 inst=40: TV_thm2(b=10.0)max=1.73e-03 TV_thm2(b=20.0)max=7.87e-08 TV_thm2(b=50.0)max=7.67e-15 | mean support size=1.6
+cyclic n=4 inst=40: TV_thm2(b=10.0)max=5.53e-04 TV_thm2(b=20.0)max=2.51e-08 TV_thm2(b=50.0)max=6.49e-15 | mean support size=3.4
+cyclic n=5 inst=40: TV_thm2(b=10.0)max=2.20e-03 TV_thm2(b=20.0)max=1.00e-07 TV_thm2(b=50.0)max=2.14e-14 | mean support size=4.5
+cyclic n=6 inst=40: TV_thm2(b=10.0)max=1.56e-02 TV_thm2(b=20.0)max=7.20e-07 TV_thm2(b=50.0)max=2.75e-14 | mean support size=4.0
+(e) cyclic instances with forced-order poset supports agreeing: 134/160; of those, Thm2 limit == PASV on poset (TV<1e-9): 114; max TV 0.366
+(e) operationalisation: reduced DAG := pairs ordered the same way in every min-violation permutation; compared only if its linear extensions equal the min-violation set.
+
+=================== c3
+C3 scope: every verdict below applies to n <= 128 ONLY. The "remarkable" overhead in Table 1 is at n=1024, which this machine cannot run.
+C3 VERDICT (n<=128): does not hold
+  A (accuracy, allotted matched budget B, 32 pairs): does not hold  [surrogate-wins 0, direct-wins 32, ties 0]  weak=False
+  B (uncharged time): does not hold  [slower 0, faster 32, ties 0]  weak=False
+  B (charged time): does not hold  [slower 0, faster 32, ties 0]  weak=False
+  B overall (both accountings must agree): does not hold
+  B' (memory quad vs lin, 16 units): holds  [quad-larger 16, lin-larger 0, ties 0]  weak=False
+Reading of "in most cases"/"could introduce": share >= 0.6 of pairs (20 of 32; 13 of 16 units for B'), stricter than "most" (>0.5) and than the modal "could introduce"; chosen in the rule so one or two pairs near one half do not decide.
+Rule was written after L2 summaries were read (not blind). Strength capped at MODERATE.
+reference check (perm+linear n=128 identical in both pickles, max abs diff 0): PASS
+Per pair: n | case | surrogate | A | B_unch | B_chg | ARE_sur ARE_perm | t_sur t_sur+samp t_perm | frac_B_spent | tot_calls uniq_calls | mem_MB
+64 | scenario1_lambda=ones_omega=0.3 | linear | higher | lower | lower | 0.1110 0.0067 | 0.16 4.43 6.40 | 0.155 | 39173 608 | 0.5
+64 | scenario1_lambda=ones_omega=0.3 | quadratic | higher | lower | lower | 0.1330 0.0067 | 0.20 4.47 6.40 | 0.155 | 37638 608 | 1.4
+64 | scenario1_lambda=ones_omega=0.7 | linear | higher | lower | lower | 0.7571 0.0293 | 0.46 5.50 7.69 | 0.019 | 59223 4256 | 3.3
+64 | scenario1_lambda=ones_omega=0.7 | quadratic | higher | lower | lower | 0.5879 0.0293 | 0.46 5.49 7.69 | 0.019 | 52291 4256 | 9.4
+64 | scenario1_lambda=uniform_1_10_omega=0.3 | linear | higher | lower | lower | 0.1461 0.0072 | 0.13 4.55 6.60 | 0.146 | 35985 680 | 0.5
+64 | scenario1_lambda=uniform_1_10_omega=0.3 | quadratic | higher | lower | lower | 0.1520 0.0072 | 0.17 4.59 6.60 | 0.146 | 36051 680 | 1.5
+64 | scenario1_lambda=uniform_1_10_omega=0.7 | linear | higher | lower | lower | 0.6571 0.0235 | 0.48 5.67 8.03 | 0.017 | 56583 4352 | 3.3
+64 | scenario1_lambda=uniform_1_10_omega=0.7 | quadratic | higher | lower | lower | 0.4970 0.0235 | 0.53 5.73 8.03 | 0.017 | 58984 4352 | 9.3
+64 | scenario2_lambda=block_uniform_1_10_omega=uniform_0.5_1 | linear | higher | lower | lower | 2.4603 0.1420 | 0.41 4.81 6.88 | 0.006 | 57267 5560 | 4.3
+64 | scenario2_lambda=block_uniform_1_10_omega=uniform_0.5_1 | quadratic | higher | lower | lower | 1.8315 0.1420 | 0.55 4.95 6.88 | 0.006 | 59603 5560 | 12.6
+64 | scenario2_lambda=block_uniform_1_10_omega=uniform_0_0.5 | linear | higher | lower | lower | 1.7446 0.2224 | 0.33 3.29 4.94 | 0.019 | 55457 3479 | 3.2
+64 | scenario2_lambda=block_uniform_1_10_omega=uniform_0_0.5 | quadratic | higher | lower | lower | 1.6455 0.2224 | 0.44 3.40 4.94 | 0.019 | 58510 3479 | 9.7
+64 | scenario2_lambda=ones_omega=uniform_0.5_1 | linear | higher | lower | lower | 1.9289 0.0962 | 0.52 4.70 6.84 | 0.006 | 60662 5552 | 4.3
+64 | scenario2_lambda=ones_omega=uniform_0.5_1 | quadratic | higher | lower | lower | 1.5138 0.0962 | 0.59 4.77 6.84 | 0.006 | 59244 5552 | 12.4
+64 | scenario2_lambda=ones_omega=uniform_0_0.5 | linear | higher | lower | lower | 1.6801 0.0713 | 0.40 3.41 5.03 | 0.019 | 56560 3818 | 3.0
+64 | scenario2_lambda=ones_omega=uniform_0_0.5 | quadratic | higher | lower | lower | 1.3425 0.0713 | 0.42 3.43 5.03 | 0.019 | 54942 3818 | 9.3
+128 | scenario1_lambda=ones_omega=0.3 | linear | higher | lower | lower | 0.1153 0.0091 | 0.29 7.36 11.51 | 0.146 | 73319 1172 | 1.8
+128 | scenario1_lambda=ones_omega=0.3 | quadratic | higher | lower | lower | 0.1281 0.0091 | 0.47 5.65 11.51 | 0.146 | 99751 1172 | 9.2
+128 | scenario1_lambda=ones_omega=0.7 | linear | higher | lower | lower | 1.0781 0.0431 | 1.36 9.35 13.70 | 0.016 | 123183 7372 | 10.9
+128 | scenario1_lambda=ones_omega=0.7 | quadratic | higher | lower | lower | 0.9071 0.0431 | 1.06 6.93 13.70 | 0.016 | 111720 7372 | 55.9
+128 | scenario1_lambda=uniform_1_10_omega=0.3 | linear | higher | lower | lower | 0.1705 0.0085 | 0.36 7.35 11.50 | 0.137 | 81363 1306 | 2.0
+128 | scenario1_lambda=uniform_1_10_omega=0.3 | quadratic | higher | lower | lower | 0.1667 0.0085 | 0.38 5.66 11.50 | 0.137 | 88376 1306 | 10.2
+128 | scenario1_lambda=uniform_1_10_omega=0.7 | linear | higher | lower | lower | 0.8794 0.0413 | 1.18 9.28 13.95 | 0.014 | 117761 7694 | 11.3
+128 | scenario1_lambda=uniform_1_10_omega=0.7 | quadratic | higher | lower | lower | 0.7476 0.0413 | 1.22 7.22 13.95 | 0.014 | 119185 7694 | 58.0
+128 | scenario2_lambda=block_uniform_1_10_omega=uniform_0.5_1 | linear | higher | lower | lower | 2.0906 0.1418 | 1.34 9.87 14.04 | 0.005 | 123446 9583 | 14.4
+128 | scenario2_lambda=block_uniform_1_10_omega=uniform_0.5_1 | quadratic | higher | lower | lower | 1.8033 0.1418 | 1.47 7.95 14.04 | 0.005 | 124304 9583 | 74.1
+128 | scenario2_lambda=block_uniform_1_10_omega=uniform_0_0.5 | linear | higher | lower | lower | 2.3241 0.0957 | 1.03 7.64 11.13 | 0.009 | 115454 7585 | 10.8
+128 | scenario2_lambda=block_uniform_1_10_omega=uniform_0_0.5 | quadratic | higher | lower | lower | 1.8019 0.0957 | 1.20 6.13 11.13 | 0.009 | 127361 7585 | 54.3
+128 | scenario2_lambda=ones_omega=uniform_0.5_1 | linear | higher | lower | lower | 2.2068 0.1679 | 1.32 9.61 13.55 | 0.006 | 123223 9525 | 14.1
+128 | scenario2_lambda=ones_omega=uniform_0.5_1 | quadratic | higher | lower | lower | 2.0230 0.1679 | 1.30 7.46 13.55 | 0.006 | 125621 9525 | 72.1
+128 | scenario2_lambda=ones_omega=uniform_0_0.5 | linear | higher | lower | lower | 2.1876 0.1622 | 1.22 7.86 11.28 | 0.009 | 125652 7729 | 11.3
+128 | scenario2_lambda=ones_omega=uniform_0_0.5 | quadratic | higher | lower | lower | 1.7356 0.1622 | 1.15 6.00 11.28 | 0.009 | 121662 7729 | 58.4
+B' units: n | case | quad_mem_MB lin_mem_MB | mem cmp | quad_time lin_time | time cmp (reported)
+64 | scenario1_lambda=ones_omega=0.3 | 1.4 0.5 | higher | 0.20 0.16 | tie
+64 | scenario1_lambda=ones_omega=0.7 | 9.4 3.3 | higher | 0.46 0.46 | tie
+64 | scenario1_lambda=uniform_1_10_omega=0.3 | 1.5 0.5 | higher | 0.17 0.13 | tie
+64 | scenario1_lambda=uniform_1_10_omega=0.7 | 9.3 3.3 | higher | 0.53 0.48 | tie
+64 | scenario2_lambda=block_uniform_1_10_omega=uniform_0.5_1 | 12.6 4.3 | higher | 0.55 0.41 | tie
+64 | scenario2_lambda=block_uniform_1_10_omega=uniform_0_0.5 | 9.7 3.2 | higher | 0.44 0.33 | tie
+64 | scenario2_lambda=ones_omega=uniform_0.5_1 | 12.4 4.3 | higher | 0.59 0.52 | tie
+64 | scenario2_lambda=ones_omega=uniform_0_0.5 | 9.3 3.0 | higher | 0.42 0.40 | tie
+128 | scenario1_lambda=ones_omega=0.3 | 9.2 1.8 | higher | 0.47 0.29 | tie
+128 | scenario1_lambda=ones_omega=0.7 | 55.9 10.9 | higher | 1.06 1.36 | tie
+128 | scenario1_lambda=uniform_1_10_omega=0.3 | 10.2 2.0 | higher | 0.38 0.36 | tie
+128 | scenario1_lambda=uniform_1_10_omega=0.7 | 58.0 11.3 | higher | 1.22 1.18 | tie
+128 | scenario2_lambda=block_uniform_1_10_omega=uniform_0.5_1 | 74.1 14.4 | higher | 1.47 1.34 | tie
+128 | scenario2_lambda=block_uniform_1_10_omega=uniform_0_0.5 | 54.3 10.8 | higher | 1.20 1.03 | tie
+128 | scenario2_lambda=ones_omega=uniform_0.5_1 | 72.1 14.1 | higher | 1.30 1.32 | tie
+128 | scenario2_lambda=ones_omega=uniform_0_0.5 | 58.4 11.3 | higher | 1.15 1.22 | tie
+Reported 4: proxy_fit_peak_delta_mb mean by surrogate: linear=0.00, quadratic=0.00
+Reported 2 (matched wall-clock): pairs where permutation time < surrogate time (direct MC had less time): 0/32; pairs where permutation time > surrogate time (direct MC had more time than the surrogate): 32/32
+Reported 3: mean fraction of B spent: linear=0.046, quadratic=0.046
+Reported 6: Table 1 values at n=1024 not run (memory).
+Reported 1 (spent-budget accuracy): rerun reproduction check max abs diff of B, unique_utility_evals, final_are vs L2 pickles = 0 -> reproduced
+  spent-budget comparison: surrogate-wins 0, direct-wins 12, ties 20, pairs without a checkpoint at or below spend 0 (of 32)
+  64 | scenario1_lambda=ones_omega=0.3 | linear | direct MC at spent budget ARE 0.1038 vs surrogate 0.1110 | tie
+  64 | scenario1_lambda=ones_omega=0.3 | quadratic | direct MC at spent budget ARE 0.1038 vs surrogate 0.1330 | tie
+  64 | scenario1_lambda=ones_omega=0.7 | linear | direct MC at spent budget ARE 0.4377 vs surrogate 0.7571 | higher
+  64 | scenario1_lambda=ones_omega=0.7 | quadratic | direct MC at spent budget ARE 0.4377 vs surrogate 0.5879 | tie
+  64 | scenario1_lambda=uniform_1_10_omega=0.3 | linear | direct MC at spent budget ARE 0.1075 vs surrogate 0.1461 | higher
+  64 | scenario1_lambda=uniform_1_10_omega=0.3 | quadratic | direct MC at spent budget ARE 0.1075 vs surrogate 0.1520 | higher
+  64 | scenario1_lambda=uniform_1_10_omega=0.7 | linear | direct MC at spent budget ARE 0.4424 vs surrogate 0.6571 | tie
+  64 | scenario1_lambda=uniform_1_10_omega=0.7 | quadratic | direct MC at spent budget ARE 0.4424 vs surrogate 0.4970 | tie
+  64 | scenario2_lambda=block_uniform_1_10_omega=uniform_0.5_1 | linear | direct MC at spent budget ARE 1.7504 vs surrogate 2.4603 | tie
+  64 | scenario2_lambda=block_uniform_1_10_omega=uniform_0.5_1 | quadratic | direct MC at spent budget ARE 1.7504 vs surrogate 1.8315 | tie
+  64 | scenario2_lambda=block_uniform_1_10_omega=uniform_0_0.5 | linear | direct MC at spent budget ARE 1.3809 vs surrogate 1.7446 | tie
+  64 | scenario2_lambda=block_uniform_1_10_omega=uniform_0_0.5 | quadratic | direct MC at spent budget ARE 1.3809 vs surrogate 1.6455 | tie
+  64 | scenario2_lambda=ones_omega=uniform_0.5_1 | linear | direct MC at spent budget ARE 1.3151 vs surrogate 1.9289 | higher
+  64 | scenario2_lambda=ones_omega=uniform_0.5_1 | quadratic | direct MC at spent budget ARE 1.3151 vs surrogate 1.5138 | tie
+  64 | scenario2_lambda=ones_omega=uniform_0_0.5 | linear | direct MC at spent budget ARE 0.8609 vs surrogate 1.6801 | higher
+  64 | scenario2_lambda=ones_omega=uniform_0_0.5 | quadratic | direct MC at spent budget ARE 0.8609 vs surrogate 1.3425 | higher
+  128 | scenario1_lambda=ones_omega=0.3 | linear | direct MC at spent budget ARE 0.1143 vs surrogate 0.1153 | tie
+  128 | scenario1_lambda=ones_omega=0.3 | quadratic | direct MC at spent budget ARE 0.1143 vs surrogate 0.1281 | tie
+  128 | scenario1_lambda=ones_omega=0.7 | linear | direct MC at spent budget ARE 0.7411 vs surrogate 1.0781 | tie
+  128 | scenario1_lambda=ones_omega=0.7 | quadratic | direct MC at spent budget ARE 0.7411 vs surrogate 0.9071 | tie
+  128 | scenario1_lambda=uniform_1_10_omega=0.3 | linear | direct MC at spent budget ARE 0.1277 vs surrogate 0.1705 | tie
+  128 | scenario1_lambda=uniform_1_10_omega=0.3 | quadratic | direct MC at spent budget ARE 0.1277 vs surrogate 0.1667 | tie
+  128 | scenario1_lambda=uniform_1_10_omega=0.7 | linear | direct MC at spent budget ARE 0.6628 vs surrogate 0.8794 | tie
+  128 | scenario1_lambda=uniform_1_10_omega=0.7 | quadratic | direct MC at spent budget ARE 0.6628 vs surrogate 0.7476 | tie
+  128 | scenario2_lambda=block_uniform_1_10_omega=uniform_0.5_1 | linear | direct MC at spent budget ARE 1.7535 vs surrogate 2.0906 | higher
+  128 | scenario2_lambda=block_uniform_1_10_omega=uniform_0.5_1 | quadratic | direct MC at spent budget ARE 1.7535 vs surrogate 1.8033 | tie
+  128 | scenario2_lambda=block_uniform_1_10_omega=uniform_0_0.5 | linear | direct MC at spent budget ARE 1.1640 vs surrogate 2.3241 | higher
+  128 | scenario2_lambda=block_uniform_1_10_omega=uniform_0_0.5 | quadratic | direct MC at spent budget ARE 1.1640 vs surrogate 1.8019 | higher
+  128 | scenario2_lambda=ones_omega=uniform_0.5_1 | linear | direct MC at spent budget ARE 1.8210 vs surrogate 2.2068 | higher
+  128 | scenario2_lambda=ones_omega=uniform_0.5_1 | quadratic | direct MC at spent budget ARE 1.8210 vs surrogate 2.0230 | tie
+  128 | scenario2_lambda=ones_omega=uniform_0_0.5 | linear | direct MC at spent budget ARE 1.4029 vs surrogate 2.1876 | higher
+  128 | scenario2_lambda=ones_omega=uniform_0_0.5 | quadratic | direct MC at spent budget ARE 1.4029 vs surrogate 1.7356 | higher
+
+=================== c2
+C2 VERDICT: HOLDS
+Scope: conditional on the graphs drawn (1-3 per cell); says whether greedy is faster on THESE graphs across lambda/omega/init draws, not how often on new graph draws.
+Rule was written after L2 summaries were read (not blind). Strength capped at MODERATE; WEAK because: a passing cell has 0.01<=p<0.05.
+reference check vs results/c2_paper_summary.txt: PASS
+informative cells m=11 (dag 6, cyclic 5); passing k=9 (dag 6, cyclic 3); k/m=0.818
+n family p | recs ngraphs | greedy-win random-win tie untied | p | holm | informative pass | cens_rec cens_r cens_g | median ratio | per-graph [gw,rw,tie]
+8 random_dag 0.2 | 45 3 | 24 4 17 28 | 0.0001 | 0.0008 | True True | 0 0 0 | 0.500 | [8, 1, 6] [9, 0, 6] [7, 3, 5]
+8 random_dag 1.0 | 12 1 | 9 1 2 10 | 0.0107 | 0.0645 | True True single-graph | 0 0 0 | 0.500 | [9, 1, 2]
+8 random_digraph 0.2 | 36 3 | 18 1 17 19 | 0.0000 | 0.0004 | True True | 0 0 0 | 0.500 | [4, 1, 7] [8, 0, 4] [6, 0, 6]
+8 random_digraph 1.0 | 15 1 | 6 3 6 9 | 0.2539 | 0.2668 | True False single-graph | 3 1 2 | 0.500 | [6, 3, 6]
+16 random_dag 0.2 | 45 3 | 25 2 18 27 | 0.0000 | 0.0000 | True True | 0 0 0 | 0.500 | [8, 0, 7] [9, 1, 5] [8, 1, 6]
+16 random_dag 1.0 | 12 1 | 7 1 4 8 | 0.0352 | 0.1406 | True True single-graph | 0 0 0 | 1.000 | [7, 1, 4]
+16 random_digraph 0.2 | 36 3 | 16 2 18 18 | 0.0007 | 0.0046 | True True | 5 5 1 | 1.000 | [4, 0, 8] [6, 1, 5] [6, 1, 5]
+16 random_digraph 1.0 | 14 1 | 7 1 6 8 | 0.0352 | 0.1406 | True True single-graph | 6 6 1 | 1.000 | [7, 1, 6]
+24 random_dag 0.2 | 20 2 | 14 1 5 15 | 0.0005 | 0.0039 | True True | 0 0 0 | 0.500 | [8, 0, 2] [6, 1, 3]
+24 random_dag 1.0 | 8 1 | 6 0 2 6 | 0.0156 | 0.0781 | True True single-graph | 0 0 0 | 0.417 | [6, 0, 2]
+24 random_digraph 0.2 | 16 2 | 9 4 3 13 | 0.1334 | 0.2668 | True False | 4 2 2 | 1.000 | [4, 3, 1] [5, 1, 2]
+24 random_digraph 1.0 | 10 1 | 2 0 8 2 | 0.2500 | nan | False False single-graph | 3 3 3 | 1.000 | [2, 0, 8]
+Fig. 1 caption names no setting ("a representative setting"), so no single Fig.-1 cell can be identified; not judged.
+leave-censored-out (reported):
+  (8, 'random_dag', 0.2): uncensored recs 45 gw 24 rw 4 p=0.0001
+  (8, 'random_dag', 1.0): uncensored recs 12 gw 9 rw 1 p=0.0107
+  (8, 'random_digraph', 0.2): uncensored recs 36 gw 18 rw 1 p=0.0000
+  (8, 'random_digraph', 1.0): uncensored recs 12 gw 5 rw 1 p=0.1094
+  (16, 'random_dag', 0.2): uncensored recs 45 gw 25 rw 2 p=0.0000
+  (16, 'random_dag', 1.0): uncensored recs 12 gw 7 rw 1 p=0.0352
+  (16, 'random_digraph', 0.2): uncensored recs 31 gw 12 rw 2 p=0.0065
+  (16, 'random_digraph', 1.0): uncensored recs 8 gw 2 rw 1 p=0.5000
+  (24, 'random_dag', 0.2): uncensored recs 20 gw 14 rw 1 p=0.0005
+  (24, 'random_dag', 1.0): uncensored recs 8 gw 6 rw 0 p=0.0156
+  (24, 'random_digraph', 0.2): uncensored recs 12 gw 7 rw 2 p=0.0898
+  (24, 'random_digraph', 1.0): uncensored recs 7 gw 2 rw 0 p=0.2500
+code-default run (10000 chains, 1x1, n=8; no test): random_dag p=0.2 T_rand=256 T_greedy=128; random_dag p=0.2 T_rand=128 T_greedy=128; random_dag p=0.2 T_rand=256 T_greedy=128; random_dag p=0.2 T_rand=256 T_greedy=128; random_dag p=0.2 T_rand=256 T_greedy=128; random_dag p=1.0 T_rand=256 T_greedy=64; random_dag p=1.0 T_rand=128 T_greedy=128; random_dag p=1.0 T_rand=128 T_greedy=128; random_dag p=1.0 T_rand=256 T_greedy=128; random_digraph p=0.2 T_rand=256 T_greedy=128; random_digraph p=0.2 T_rand=128 T_greedy=128; random_digraph p=0.2 T_rand=256 T_greedy=256; random_digraph p=0.2 T_rand=256 T_greedy=128; random_digraph p=1.0 T_rand=512 T_greedy=1065; random_digraph p=1.0 T_rand=256 T_greedy=256; random_digraph p=1.0 T_rand=128 T_greedy=128; random_digraph p=1.0 T_rand=512 T_greedy=128; random_digraph p=1.0 T_rand=256 T_greedy=64
+

@@ -132,7 +132,7 @@ paper-audit/
     common.md            rules for running on any machine (cost approval, logs, stopping machines)
     local.md, ssh.md, colab.md, runpod.md, lor.md, aws.md, azure.md, gcp.md
                          how L2/L3 run on each target
-  papers/                one folder per audited paper; five example audits (see papers/README.md)
+  papers/                one folder per audited paper; six example audits (see papers/README.md)
   Dockerfile             the optional Docker image (see Run in Docker)
   docker-audit.sh        runs audit.sh inside that image
   approvals/             your approvals of briefs and L3 rules, one file per paper (written by --approve)

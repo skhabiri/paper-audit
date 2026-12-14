@@ -1,0 +1,113 @@
+# L3 rule: Generalized Priority-Aware Shapley Value (2605.15018)
+Drafted 2026-12-14 by the agent. Approve with ./audit.sh 2605.15018 --approve rule. Changes after approval are dated
+amendments at the end of this file and need a new approval before the run they affect.
+
+Revised 2026-12-14, before any approval, after the agent review (`rule_review.md`, verdict CHANGES NEEDED, rule sha256 7e597752…):
+- C3: exact fields named (`final_are`, `elapsed_seconds`, `proxy_tracemalloc_peak_mb`; `total_time` dropped); budget matching explained from the code (allotted B matched, spent budget 1–17% of B); B' is memory-only; verdicts limited to n ≤ 128; the 0.6 share stated as a stricter reading; 32 pairs / 16 units stated; spent-budget accuracy added as reported-only with a reproduction check.
+- C2: the graph-bootstrap and the 5-graph gate, which no cell could meet, replaced by a per-cell exact sign test on matched records, conditional on the graphs drawn; gate = 5 untied records; expected m = 11.
+- C1: r2 now says PASV on the reduced DAG.
+
+Second revision 2026-12-14, before any approval, after the second agent review (verdict CHANGES NEEDED, rule sha256 87799953…):
+- C3: "does not hold" now counts direct-wins (or "faster"), not non-wins; the tie limit is checked first; B' has tie handling; part B is computed with and without charging the surrogate for the value chain's burn-in and sampling, and a verdict needs both accountings to agree.
+- C2: a passing cell must also be consistent across its graph draws; single-graph cells are marked and can make the result weak.
+
+Notes for the approver (read first):
+1. **Run script name.** `work/run.sh` already exists (the L2 wrapper). To avoid overwriting it, the L3 wrapper is named
+   `work/run_l3.sh`. Rename in an amendment if you want a different name. It does not exist yet.
+2. **C2 and C3 reuse L2 data that the agent has already seen in summary form** (`results/c2_paper_summary.txt`,
+   `results/c3_surrogate_summary.txt`). Rules below are fixed before any new analysis, but they are not blind. The
+   verdict file must say "rule written after L2 summaries were read" and cap the strength at *moderate*.
+3. No experiment was run while drafting or revising this file. The revision read the L2 pickles for field names, budgets spent, graph draws and untied-record counts per cell (not wins or losses).
+4. Order in the brief is C1, C3, C2; the same order is kept here.
+5. All "mean ± interval" uses a two-sided 95% Student-t interval over chains unless stated.
+
+---
+
+## C1: GPASV is the unique ROV satisfying GSCF + GWP + PVF, and reduces to PASV on a DAG
+- **Claim (quote):** "The only ROV satisfying GSCF + GWP + PVF is GPASV." (Thm 1, Sec. 3.4) and "If $G_\omega$ is a DAG: $\widetilde{\Pi}^{G_\omega}=\Pi^{G_\omega}$, $M_\omega(S_t)=\max(S_t)$ for prefix $S_t$, and Theorem \ref{thm:hard-limit} shows that GPASV reduces to PASV \eqref{eq:pasv-prelim} on $G_\omega$." (Sec. 3.6, after Thm 2). Related, not judged: "When $\omega$ encodes a DAG with equal nonzero $\omega$'s and $\beta\to\infty$, \eqref{eq:gpasv} reduces to PASV" (Sec. 3.2).
+- **What the claim bounds:** (i) PVF, which the paper's definition must satisfy: with λ≡1, the pmf of eq. (gpasv) equals exp(-βV_ω(π))/Z for every β≥0. (ii) Thm 2 as stated: for every fixed λ, ω, the β→∞ limit of eq. (gpasv) equals the closed form in Thm 2 (min-violation set times stage-wise product with M_ω). (iii) For a DAG, that limit equals PASV eq. (pasv-prelim) (any positive weights, since the quote says "DAG", not "equal weights"). It does **not** bound uniqueness under the axioms (a proof; a numeric check cannot search all ROVs), nor n>6, nor the rate of convergence in β.
+- **Hypothesis:** The reduction might fail for a DAG with unequal weights, because the limit is a min-violation set and M_ω is an argmin of weighted violations (L0 flag, inferred). By the paper's own definitions it should still reduce (V=0 is attainable, so argmin = max), so a failure would point to an error in the paper or in the stage-wise formula. A second possible break: the code's pmf (`exp2_llm_evaluation/sampler.py:142-175`) may differ from the paper's formula.
+- **Test:** Brute force over all n! permutations, float64, log-space with log-sum-exp.
+  - Reference implementation R, written fresh in `work/` straight from the paper's eq. (gpasv), eq. (pasv-prelim), Thm 2 and the definitions of V_ω(π), V_ω(k;S) (Sec. 3.2), not from the authors' code. λ enters as λ_k directly.
+  - Reference check (must pass or the verdict is *inconclusive*): (r1) R on n=2 and n=3 hand-computed cases matches to 1e-12; (r2) R reproduces the Appendix example (Appendix "reduction examples", 5 players, edge 3→1 closing a cycle): the ratio PASV/GPASV, where PASV means PASV on the reduced DAG G_ω* as in the appendix, of the unnormalized limits on π=(1,2,3,5,4) equals 2λ_5/(λ_3+λ_5), and equals 1 on π=(1,2,3,4,5). The edge list is read from `paper/src/figures/tikz/reduction_to_pasv_cycle_dag.tex` and copied into the script with a comment.
+  - (a) PVF: for λ≡1, β∈{0, 0.5, 2, 10}, compare R's normalized pmf with exp(-βV_ω(π))/Z. Also compare the authors' `log_unnormalized_pmf` (with alpha=1, lam_k=-log λ_k so that exp(-α·lam_k)=λ_k; `sampler.py:164`), after normalizing over all permutations, with R. Graphs: random digraphs, weights i.i.d. uniform(0,2).
+  - (b) DAG limit: random DAGs (random order, each forward edge kept with prob 0.5; at least one edge), two weight cases: **equal** (all 1) and **unequal** (integer weights in {1,2,3}, so that nonzero violation gaps are ≥1); λ ∈ {all ones, random log-uniform on [0.2,5]}. Compute R's normalized pmf at β∈{10,20,50}. Reference for the limit: PASV eq. (pasv-prelim) implemented independently (max(S) = prefix members with no descendant in S, via transitive closure; support = linear extensions).
+  - (c) Thm 2 closed form on DAGs and (d) on cyclic graphs: random digraphs (edge prob 0.5, integer weights {1,2,3}, rejected unless a directed cycle exists), same λ cases and β. Reference: the Thm 2 closed form computed by brute force from the argmin definitions of Π̃ and M_ω.
+  - (e) Reported only: on the cyclic graphs, whether the Thm 2 limit equals PASV on the reduced DAG when supports agree (the paper says it does not).
+- **Settings:** n∈{3,4,5,6}; 20 random graphs per n per case (cases: PVF graphs, DAG-equal, DAG-unequal, cyclic); numpy seed 0 for graphs, 1 for λ; CPU only; no chains or MC. `quick`: n∈{3,4}, 5 graphs per cell. `full`: as stated.
+- **Rule:**
+  - Define TV(p,q)=½Σ_π|p(π)-q(π)| over all permutations of the instance.
+  - **inconclusive** if any reference check (r1, r2) fails, or any instance gives NaN/inf in R, or the authors-code comparison cannot run (then only the code part is inconclusive).
+  - **does not hold** if any of: (a) max over instances/β/perms of |p_R(π) - exp(-βV)/Z| > 1e-10; (b) for any DAG instance (equal or unequal weights), TV(p_R at β=50, PASV) > 1e-6, or TV does not decrease from β=10 to 20 to 50 (slack 1e-12); (c/d) for any instance, TV(p_R at β=50, Thm 2 closed form) > 1e-6.
+  - **holds** if none of the above fires and all four graph cases have all their instances run. Strength: this is a numeric check at n≤6 of a formula, so a pass is **strong for the formulas and limits tested** and says nothing about Thm 1's uniqueness; the verdict file must say so.
+  - If only the unequal-weight DAG fails, the verdict is still **does not hold** for the Sec. 3.6 sentence, with the equal-weight case reported as holding.
+- **Reported but not judged:** (r1)(r2) values; max/mean TV by case, n and β; agreement of the authors' `log_unnormalized_pmf` with R (max abs diff of normalized pmf; if it exceeds 1e-10 this is reported as a code/paper mismatch in the verdict, but the claim verdict rests on R); (e); the Sec. 3.2 sentence (equal weights only) as the equal-weight subset of (b); number of permutations with prob >1e-12 per case.
+- **Run:** `bash papers/2605.15018/work/run_l3.sh quick|full c1` writes `results/<UTC time>_<mode>/VERDICT.txt` (see note 1)
+
+---
+
+## C3: surrogate methods improve accuracy in most cases but carry runtime and memory overhead
+- **Claim (quote):** "while surrogate methods improve estimation accuracy in most cases, they (especially the quadratic method) could introduce remarkable runtime and memory overhead." (Sec. 4, Sim. 2, Key takeaway; Table 1 caption: "Runtime (seconds) and training memory (GB) under matched utility budgets (case 2). ... Permutation reports runtime only.")
+- **What the claim bounds:** Three parts, judged separately. **A (accuracy):** at matched utility budgets (the paper's Table 1 wording), the surrogate estimators (linear, quadratic) have lower error than direct MC in most cases. **B (runtime):** under the same matched budgets, the surrogates take longer than direct MC (permutation). **B' (memory ordering):** the quadratic method's training memory is larger than the linear method's. Time ordering between quadratic and linear is *not* judged: the paper's own Table 1 shows them equal in Scenario 1 at n=64 and 128 (26.51 vs 26.49 s; 46.72 vs 46.89 s), so the claim does not bound it. It does not bound: accuracy at matched wall-clock (the claim concedes extra runtime and promises nothing about it), n≥256, or the absolute numbers of Table 1.
+- **Scope of any verdict:** every "holds" or "does not hold" here applies to **n ≤ 128 only**. The "remarkable" overhead in Table 1 is at n=1024, which this machine cannot run; the brief's cannot-show line says the ordering at n≤128 may differ from n=1024. The verdict file must say so in its first line for C3.
+- **Reading of "in most cases" / "could introduce":** the rule requires a share of at least 0.6 of pairs. This is a stricter reading than the modal "could introduce" (which one case would satisfy) and a slightly stricter one than "most" (> 0.5). It is chosen so that a verdict is not decided by one or two pairs near one half. The verdict file must state this.
+- **Hypothesis:** `unstated_cost`: the accuracy advantage may appear only under particular budget accounting. L2 saw surrogate error 10–100x larger than direct MC and surrogate runtime 0.1–1.5 s vs permutation 5–11 s, so parts A and B may both fail here.
+- **How the script matches budgets (checked in the code and the L2 pickles before this revision):** the permutation run records B = its own unique utility evaluations (`main_surrogate.py:973`), and each surrogate is called with `unique_budget=B` (`main_surrogate.py:1029`, `:1052`). A surrogate stops early when its rho support has no new subsets left (loop condition with `max_new_support`, `main_surrogate.py:419`, `:450`). In the L2 runs the surrogates spent 1–17% of B. L2 note 4 ("budgets are not matched") is therefore half right: the *allotted* budget is matched, the *spent* budget is not. The rule judges the allotted budget (the paper's protocol) and reports the spent-budget comparison.
+- **Data and fields:** the L2 pickles `results/full/surrogate/surrogate.pkl` (permutation, linear: n=64 and 128; quadratic: n=64) and `results/full/surrogate_n128_quad/surrogate.pkl` (quadratic, n=128). Per case: `results[i]` with `n`, `case_label`, `rep_results[r]['B']`, `rep_results[r]['methods']` (one dict per method, key `method`). Fields used, per method dict:
+  - error: `final_are` (the script's `relative_are` against the exact target, `main_surrogate.py:145`);
+  - unique calls: `unique_utility_evals`; allotted budget: `rep_results[r]['B']`;
+  - time: `elapsed_seconds`. For the permutation method this is the whole run, which is the run that defines B (`time_curve` has a single entry at the end, `main_surrogate.py:970`), so it is the permutation time at budget B. For a surrogate it includes rho estimation and pair sampling (`main_surrogate.py:575-579`);
+  - training memory: `fit_diagnostics['proxy_tracemalloc_peak_mb']` (the `fit_mem` column, `main_surrogate.py:701`); the permutation method has none.
+  - The column `total_time` is only a printed label for `elapsed_seconds` (`main_surrogate.py:725`) and is not used by name.
+- **Pairs:** a pair is (case, n, surrogate). There are 8 cases at each of n=64 and n=128 and two surrogates, so **32 pairs** for A and B (linear from the first pickle; quadratic at n=128 from the second). B' has **16** (case, n) units. Reps: 5 per pair; intervals are two-sided 95% Student t, df=4.
+- **Reference check (must pass or C3 is *inconclusive*):** the permutation and linear results for n=128 in the two pickles are identical (same seeds; L2 note 3): `final_are`, `unique_utility_evals` and `B` equal to 1e-12 for every case and rep.
+- **Test:**
+  - **A-win** per pair: surrogate mean `final_are` < permutation mean `final_are` with non-overlapping intervals. **Direct-win** is the mirror. Otherwise **tie**.
+  - **B-test** per pair, under two time accountings, each written to `results/` per rep:
+    - *uncharged:* surrogate time = its `elapsed_seconds`;
+    - *charged:* surrogate time = its `elapsed_seconds` + the rep's `sampling_seconds` (the value chain's burn-in and sampling, `main_surrogate.py:953-972`, which the surrogate's pair sampler continues from with burn-in 0, `:990-991`). This charges the surrogate with the whole value-chain draw, an upper bound on its share.
+    - Per accounting: surrogate mean time > permutation mean `elapsed_seconds` with non-overlapping intervals = "slower"; the mirror = "faster"; otherwise tie.
+  - **B'-test** per (case, n): quadratic mean `proxy_tracemalloc_peak_mb` > linear mean with non-overlapping intervals = "quad-larger"; the mirror = "lin-larger"; otherwise tie.
+- **Settings:** analysis of the L2 pickles only; no new runs are needed for the judged parts. CPU, seconds. `quick`: runs the analysis on `results/quick/surrogate` (n=64, 1 rep) as a smoke test; with 1 rep no intervals exist, so `quick` writes "QUICK-ONLY, no verdict".
+- **Rule:** the conditions of each part are checked in the order written; the first that applies decides.
+  - Part A (32 pairs): **inconclusive** if more than 8 pairs are ties; **holds** if A-wins ≥ 20; **does not hold** if direct-wins ≥ 20; **inconclusive** otherwise.
+  - Part B, per accounting (32 pairs): **inconclusive** if more than 8 pairs are ties; **holds** if "slower" ≥ 20; **does not hold** if "faster" ≥ 20; **inconclusive** otherwise. Part B overall: **holds** if it holds under both accountings; **does not hold** if it does not hold under both; **inconclusive** otherwise. Both accountings are reported.
+  - Part B' (16 units): **inconclusive** if more than 4 units are ties; **holds** if quad-larger ≥ 13; **does not hold** if lin-larger ≥ 9 or quad-larger ≤ 4; **inconclusive** otherwise. Ties and overlapping intervals never count as passing.
+  - Claim as a whole (n ≤ 128): **holds** only if A, B and B' all hold; **does not hold** if any of them does not hold; otherwise **inconclusive**. The verdict lists A, B and B' separately, since a mixed result is the likely outcome and a one-word summary would hide it.
+  - Strength: a part is **weak** if its deciding count is within 2 pairs (or units) of its threshold. Capped at **moderate** (note 2).
+- **Reported but not judged:**
+  1. **Accuracy at the spent budget.** For each pair, direct-MC error with the same number of unique calls the surrogate actually spent. The L2 replay grid has only 10 checkpoints (B/10 … B), and in 150 of 200 pair-reps no checkpoint is at or below the surrogate's spend. So `run_l3.sh full c3` reruns `main_surrogate.py` with the L2 flags and seeds plus `--num_unique_checkpoints 400`, at n=64 and 128 (quadratic with `--quadratic_max_n 129`). Before use, the rerun must reproduce `B`, `unique_utility_evals` and `final_are` of every method and rep in the L2 pickles to 1e-12; if not, item 1 is reported as "not reproducible" and nothing else changes. Direct-MC error = permutation `are_by_unique_curve` at the largest checkpoint ≤ the surrogate's `unique_utility_evals`. The same win rule is applied and reported as a share. If the rerun does not fit in the wall clock, the verdict says so.
+  2. Accuracy at matched wall-clock: per pair, whether permutation `elapsed_seconds` is below the surrogate's (if so, direct MC had more time and the comparison is in the surrogate's favour only if it still wins).
+  3. Fraction of B spent by each surrogate (`unique_utility_evals / B`); total vs unique calls per method.
+  4. Time ordering quadratic vs linear per (case, n); `proxy_fit_peak_delta_mb` alongside the tracemalloc peak.
+  5. Per pair, the counts of slower / faster / tie under each time accounting (the charged one is judged together with the uncharged one, above).
+  6. Table 1 values at n=1024 (not run, memory).
+- **Run:** `bash papers/2605.15018/work/run_l3.sh quick|full c3` writes `results/<UTC time>_<mode>/VERDICT.txt` (see note 1)
+
+---
+
+## C2: greedy initialization significantly speeds up mixing
+- **Claim (quote):** "In particular, we find that our greedy initialization method (Algorithm 1) can significantly speed up mixing." (Sec. 4, Simulation 1, after Fig. 1)
+- **What the claim bounds:** Greedy initialization reaches the mixing criterion in fewer MH steps than random initialization, by an amount that is statistically distinguishable from no effect. It does not bound "competitive compared to literature" (no comparator is stated), the size of the speed-up, or settings the paper did not run. The word "can" makes the claim existential in form, but the paper supports it with a single "representative setting" in Fig. 1 (brief: `selective_reporting`), so the rule judges how widely it holds on the reduced grid and calls the claim as holding only if it is not confined to a few cells.
+- **Hypothesis:** `selective_reporting`: the gain may be limited to DAG cases or small n and absent on cyclic graphs, where Algorithm 1 was designed (L2 saw ratio 1.0 for cyclic graphs at n≥16). `weak_statistics`: mixing times are powers of 2 (L2 note 2), so many pairs tie.
+- **Data:** `results/full/mixing_paper/mixing_partial.pkl` (key `results`; n=8, 16; graph×init reps 3×3) and `results/full/mixing_paper_n24/mixing.pkl` (key `small`; n=24; 2×2). `results/full/mixing_default` (code defaults, n=8) is reported only. Each record holds both the `random` and `greedy` run for the same graph, λ, ω and init rep, so the pairs are matched by construction. Per record, T_m = `r[m]['D']['persist']['first_t']`; if None (never mixed), T_m = `r['horizon']` and the record is marked censored for m. No tuning, no re-selection of records.
+- **What the data allow (checked before this revision, counts only):** graph draws per cell are 3 (p=0.2, n=8/16), 2 (p=0.2, n=24) and 1 (p=1.0: the graph is deterministic, `main_mixing.py:86-90`). With so few graphs no interval *over graphs* is possible. The test is therefore **conditional on the graphs drawn**: the unit is the matched record, and the result says whether greedy is faster on these graphs across their λ, ω and initialization draws. It does not say how often this would hold on new graph draws, and the verdict file must say so. Records per cell: 8–45. Untied records per cell (T_greedy ≠ T_random): 2–28; one cell (n=24, random_digraph, p=1.0) has 2. (n=16, random_digraph, p=1.0 has 14 records, not 15: one case was lost in the crash, L2 deviation 1.)
+- **Test:**
+  - **Cell** = (n, graph_family, graph_p), pooling the U_λ and ω settings (as in L2): 12 cells (n∈{8,16,24} × random_dag, random_digraph × p∈{0.2,1.0}).
+  - Per record: **greedy-win** if T_greedy < T_random, **random-win** if T_greedy > T_random, **tie** if equal. Censoring is handled exactly by this ordering: a record where random never mixed and greedy did is a greedy-win, the mirror is a random-win, and both censored is a tie.
+  - Per cell: exact one-sided sign test on the untied records, H1: P(greedy-win) > ½; p = P(Binomial(u, ½) ≥ w), with u untied records and w greedy-wins. No resampling, no seed.
+  - **Reference check:** reproduce L2's per-cell medians of T_random and T_greedy and record counts in `results/c2_paper_summary.txt` exactly from the pickles. Any difference means the loading is wrong, and C2 is *inconclusive*.
+- **Settings:** the L2 grid as run: n∈{8,16,24}; p∈{0.2,1.0}; 1000 chains; lazy 0.5; seeds as in the pickles. CPU only, seconds. `quick`: analysis on `results/quick/mixing` only, "QUICK-ONLY, no verdict". If the pickles are missing, a rerun with the L2 flags is needed (about 3 h) and requires a new approval.
+- **Rule:** a cell is **informative** if it has at least 5 untied records (the smallest number at which the one-sided sign test can reach p < 0.05: 5 of 5 gives 1/32). A cell **passes** if p < 0.05 **and** it is consistent across graph draws: no graph draw in the cell has more random-wins than greedy-wins among its untied records (records sharing a graph are not independent, so a cell decided by one graph draw does not pass). A cell with p < 0.05 that fails this condition is reported as "p < 0.05, inconsistent across graphs". A p=1.0 cell has a single graph draw and is marked "single graph" in the verdict. Let m = informative cells (m_dag, m_cyc for random_dag and random_digraph), k = passing cells (k_dag, k_cyc). From the counts above, m = 11 is expected (m_dag = 6, m_cyc = 5).
+  - **inconclusive** if the reference check fails, or m < 6, or m_dag = 0, or m_cyc = 0.
+  - **does not hold** if k/m ≤ 0.5, or k_dag = 0, or k_cyc = 0.
+  - **holds** if k/m ≥ 0.75 and k_dag ≥ m_dag/2 and k_cyc ≥ m_cyc/2.
+  - **inconclusive** otherwise.
+  - Strength: **weak** if any passing cell has 0.01 ≤ p < 0.05, if more than half of the passing cells are single-graph cells, or if more than 25% of the records in the passing cells are censored for either method. Capped at **moderate** (note 2), and conditional on the graphs drawn (see above).
+- **Reported but not judged:** per cell, the counts (greedy-wins, random-wins, ties, censored per method), p, and the Holm-adjusted p over the informative cells; the ratio median(T_greedy)/median(T_random) as in L2; the same table split by graph draw; the one-setting reading closest to Fig. 1 (the cell named in the Fig. 1 caption, and whether it passes); the code-default results (10000 chains, 1×1, n=8; 4–5 records, no test); a leave-censored-out version.
+- **Run:** `bash papers/2605.15018/work/run_l3.sh quick|full c2` writes `results/<UTC time>_<mode>/VERDICT.txt` (see note 1)
+
+---
+
+## Claims not given a rule
+- **C4 (gap closes as β→∞)** and **C5 (LLM rankings stable)** are marked left out in the brief (`[ ]`): C4 is true by construction by the paper's account, and C5 needs the GPU cache and gated data. No rule is written.

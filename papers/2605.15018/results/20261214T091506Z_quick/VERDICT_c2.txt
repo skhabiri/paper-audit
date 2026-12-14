@@ -1,0 +1,2 @@
+C2 VERDICT: QUICK-ONLY, no verdict (analysis smoke test on results/quick/mixing, 1 record)
+records loaded: 3; fields ok: True

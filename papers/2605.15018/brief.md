@@ -1,0 +1,61 @@
+# Brief: Generalized Priority-Aware Shapley Value (2605.15018)
+Status: draft by the agent, 2026-12-14. Every value below is a default that runs as written.
+Approve: ./audit.sh 2605.15018 --approve brief   (or run with --accept-defaults to take it unread)
+
+## Claims to reproduce (L2)
+All times are estimates (inferred) and have not been measured. Basis: L1's "For L2" notes (`run_simulation.sh:9`: "several hours on multi-core CPU" at full scale), the paper's Table 1 runtimes (n=1024 permutation MC 205.55 s, quadratic surrogate 108.3 GB), and 8 cores / 7 GB here. Memory for the quadratic surrogate is assumed to grow about as n^2 (inferred), so n=128 is about 2 GB and n=256 would be about 7 GB, which does not fit. The agent runs a `quick` pass first (one setting, one chain) and scales from the measured time.
+
+- [x] C2: "Figure 1 suggests that the mixing speed of our algorithm is competitive compared to literature. In particular, we find that our greedy initialization method (Algorithm 1) can significantly speed up mixing." (Sec. 4, Sim. 1, Fig. 1) | setting: `main_mixing.py` at the paper's flags (`--num_chains 1000`, lazy 0.5), greedy vs random init, both graph families (random_dag, random_digraph) | scale: reduced (n in {8, 16, 24} instead of 4..24 step 2; p_edge in {0.2, 1.0} instead of {0.2, 0.8, 1.0}; U_λ and ω intervals as in the paper; `--graph_reps 3 --init_reps 3` instead of 5x5). One extra run at the code defaults (10000 chains, 1x1) at n=8 only, to report both as L1 requires | seeds: 9 (3 graph x 3 init draws) per setting | est. time: about 1.5 h
+      can show: whether greedy init reaches the mixing criterion in fewer steps than random init in every setting of the reduced grid (DAG and cyclic), and whether the advantage is limited to the one displayed setting; how "not mixed within the horizon" replicates are counted.
+      cannot show: "competitive compared to literature" (no comparator is stated in the paper); behaviour for n between the sampled values; the exact Fig. 1 curves, since 3x3 is fewer replicates than 5x5.
+- [x] C3: "the error of direct MC quickly decreases with sample budget; ... caching $U(S)$ significantly reduces computational cost." and "while surrogate methods improve estimation accuracy in most cases, they (especially the quadratic method) could introduce remarkable runtime and memory overhead." (Sec. 4, Sim. 2, Fig. 2, Fig. 3, Table 1) | setting: `main_accuracy.py` at the paper's settings (`--num_samples 20000 --burnin_exponent 2.5 --init_mode greedy`, thinning 1000), both synthetic scenarios (line DAG; DAG of cycles); `main_surrogate.py` with linear and quadratic surrogates; also one run at the script defaults (N=1000, burn-in n^2, random init) at the smallest n | scale: reduced (accuracy n in {32, 64, 128} instead of 32..2048; surrogate n in {64, 128} instead of 64..1024, `--quadratic_max_n 128`; `--nreps 5` instead of 10 chains; N_MC reduced to 5000 if `quick` shows a chain at n=128 takes over 20 min) | seeds: 5 chains, one fixed synthetic instance per (n, case) as in the paper (`--dag_seed 42`) | est. time: about 1.5 h
+      can show: the error-vs-budget slope of direct MC at n up to 128; whether the cache cuts distinct U(S) evaluations (`num_cached_subsets`); the ordering of runtime and memory permutation < linear < quadratic at n=64 and 128 on this machine, and the surrogates' accuracy at matched utility calls.
+      cannot show: the Table 1 values at n=1024 (205.55 s, 725.34 s, 1378.02 s, 108.3 GB), which need the cluster's memory; behaviour at n=2048; absolute runtimes (machine-dependent). The ordering at n<=128 may differ from n=1024.
+- [x] C4: "When $\beta$ is small, $\lambda_0$ moves the results more under GPASV than under PASV (black curve); ... and the gap closes as $\beta\to\infty$." (Sec. 4, Sim. 3, Fig. 4) | setting: `main_sweep.py` n=32, group of 16 players sharing λ_0, SOU and SOR utilities, N_MC 10,000, run twice: `--burn_in 10000` (paper) and the default 50,000 (code, `main_sweep.py:721`) | scale: reduced (`--nreps 5` instead of 10; β grid cut to 4 values spanning small to large if the script's grid is larger; the sweep runs fresh per point, since SNIS reuse is not implemented, `main_sweep.py:296-310`) | seeds: 5 chains | est. time: about 1 h
+      can show: whether the GPASV curve moves more with λ_0 than the PASV curve at small β, and whether the gap shrinks at large β, for both burn-in values.
+      cannot show: anything about the "reuse previous samples through the SNIS rule" statement (not implemented in the code); a result about the method beyond the definition, since the paper itself calls it "a direct consequence of GPASV's full support".
+- [ ] C5: "different balances of pairwise graph priority versus individual soft priority produce substantively different valuations of the same data." (Abstract; values 1.26, 6.85, 3.98, 1.05 in Sec. 5) | left out: the cache of utilities is not released and needs about 25M LLM calls with Qwen3.5-35B-A3B-fp8 on H100/H200-class GPUs (`run_llm.sh:9-18`); no GPU here. The LLM-free part (ranking chains and ESS) also needs the gated `lmsys/chatbot_arena_conversations`, which needs an `HF_TOKEN` that is not available to the unattended run. Select it only if an `HF_TOKEN` is set in the environment.
+
+## Claims to test (L3)
+L3's pass/fail rules are written in `L3_test.md` and approved before each run (CLAUDE.md rule 4). The ideas below are the starting point for the agent's draft.
+
+- [x] C1: "The only ROV satisfying GSCF + GWP + PVF is GPASV." and "if $G_\omega$ is a DAG ... GPASV reduces to PASV" (Thm 1, Sec. 3.4; Thm 2, Sec. 3.6) | why it may not hold: the PASV reduction is stated for a DAG; with unequal edge weights the β→∞ limit is a min-violation set and may not be the PASV distribution (inferred, L0 C1 flags) | test idea: for n in {3, 4, 5, 6}, enumerate all n! permutations and (a) compare `log_unnormalized_pmf` (`exp2_llm_evaluation/sampler.py:142-175`) with λ≡1 to exp(-βV_ω(π))/Z, (b) on random DAGs with equal weights, compare the β→∞ limit (β up to 50, in log space) with the PASV uniform distribution over linear extensions, (c) on a DAG with unequal weights, report whether (b) still holds, (d) on cyclic graphs, compare the limit with the min-violation permutation set | scale: n<=6, 20 random graphs per n and per case, seconds to minutes | est. time: under 15 min
+      can show: whether the formulas and the limits in Thm 2 hold numerically on small instances, including the unequal-weight case.
+      cannot show: uniqueness under the three axioms (Thm 1 is a proof; only a counterexample could refute it, and a numerical check cannot search all ROVs); behaviour at large n.
+- [x] C3: "while surrogate methods improve estimation accuracy in most cases, they (especially the quadratic method) could introduce remarkable runtime and memory overhead." (Sec. 4, Sim. 2, Table 1) | why it may not hold: `unstated_cost`: accuracy is compared at matched utility budgets but the surrogates cost 4-7x the wall-clock time in the paper's own Table 1; the claim may reverse at matched compute | test idea: at n in {64, 128} on both scenarios, compare direct MC and the linear and quadratic surrogates at (i) matched utility calls and (ii) matched wall-clock (the surrogate's fit and prediction time included, `main_surrogate.py:364-398`), 5 chains each; rule written before the run: the surrogate "wins" at a budget if its mean error is lower and the 95% intervals over chains do not overlap | scale: reduced as in L2 C3 (n<=128, 5 chains) | est. time: about 1.5 h (can reuse L2 outputs if present, and then about 30 min)
+      can show: whether the accuracy advantage of the surrogates survives matching on wall-clock at n<=128.
+      cannot show: the same comparison at n=1024, where the quadratic method's memory use is the main cost; the verdict on larger n is not covered.
+- [x] C2: "we find that our greedy initialization method (Algorithm 1) can significantly speed up mixing." (Sec. 4, Sim. 1) | why it may not hold: `selective_reporting`: Figure 1 is one "representative setting"; `weak_statistics`: "not mixed" replicates may be censored | test idea: on the reduced grid of L2 C2, for each setting compute the ratio of median mixing steps (greedy / random) with a bootstrap interval over the 9 replicates, counting censored replicates at the horizon; rule written before the run: the claim holds in a setting if the ratio is below 1 and the interval excludes 1; report the share of settings where it holds | scale: same as L2 C2 (reuses its results if present; otherwise reruns) | est. time: about 30 min on L2 results, 1.5 h if rerun
+      can show: in how many of the reduced-grid settings greedy init helps, and whether the effect depends on graph family, density or n.
+      cannot show: the size of the speed-up at the paper's 5x5 replication; "competitive with literature".
+- [ ] C4: "the gap closes as β→∞" (Sec. 4, Sim. 3) | left out: true by construction by the paper's own account, so a test would say little about the method; L2 already reports the curves.
+- [ ] C5: "the GPASV rankings remain stable for β≤16 (mean Kendall τ≥0.91)" and the rank changes between regimes (Sec. 5, App. robustness) | left out: needs the LLM utility cache (about 25M LLM calls, GPU), the gated Arena data (`HF_TOKEN`), and no code for the BT and round-robin baselines is released (L1); an MC-noise test of the rank changes cannot run on this machine.
+
+## Compute
+- target: local          # unattended options: local | ssh <host> (colab, runpod, lor, aws, azure, gcp: interactive only)
+- machine: Linux aarch64, 8 CPU cores, 7 GB memory, 166 GB free disk (container limits)
+- GPU: none (CPU)
+- money cap (compute): $0
+- agent cap (tokens): $0        # $0 = free: Claude plan only, no API billing; $<n> allows API spending up to n per level run
+- wall clock: 4 h               # per level run; options: 1 | 4 | 8 | 12
+
+## Known blockers
+- No GPU, and no released LLM cache: C5 is not run (listed as left out above). The agent does not try to download Qwen weights or call any API.
+- `lmsys/chatbot_arena_conversations` is gated and needs an `HF_TOKEN`: not used by any selected claim. If a selected run tries to download it, the agent skips that step and notes it.
+- Memory (7 GB): the quadratic surrogate at n>=256 does not fit. The agent keeps `--quadratic_max_n 128`, and stops a run that goes above 5 GB resident, writing the failed run to `logs/`.
+- Time: the L2 run holds three claims (about 4 h estimated at the stated scale) in a 4 h limit. Order of work: C2, then C3, then C4. If the clock is short, the agent applies the reductions under "Allowed without asking" rather than skip a claim.
+- Released scripts differ from the appendix (L1 `paper_code_mismatch`): the agent passes the paper's settings as explicit flags and does not edit `code/`. Wrappers go in `work/` with a note on what changed. If a flag named in this brief does not exist, the agent reads the script's argument parser and uses the nearest equivalent, and records it.
+- No `python3` in the sandbox: all runs use `uv` in `work/`; only numpy, pandas, scipy, scikit-learn, numba, matplotlib, seaborn and tqdm are installed (no torch or vllm). If a pinned version has no aarch64 wheel (numba), the agent uses the nearest installable version and records it.
+
+## Allowed without asking
+- 5 chains -> 3 when `quick` shows one chain takes over 20 min.
+- N_MC 20000 -> 5000 for C3 at n=128 when the projected time for the claim goes over 90 min.
+- Drop n=24 (C2) or n=128 (C3) when the projected time goes over the claim's estimate by 2x, and say so in the level file.
+- Reduce graph_reps x init_reps 3x3 -> 2x2 for C2 when `quick` shows the grid does not fit in 1.5 h.
+- Reduce the β grid for C4 to 3 values (small, middle, large) when the projected time goes over 1 h.
+- Run claims in parallel on the 8 cores (one process per core, at most 6) when memory stays under 5 GB.
+- Use the nearest installable package versions when a pinned one does not install.
+
+## Not allowed
+- Editing this brief, L3_rule.md or anything outside papers/2605.15018/; paid compute; tuning the authors' method until it matches.
+- Editing `code/`; downloading model weights or gated datasets; using any token; raising the wall clock.

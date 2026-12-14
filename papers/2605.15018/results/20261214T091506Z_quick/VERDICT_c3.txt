@@ -1,0 +1,2 @@
+C3 VERDICT: QUICK-ONLY, no verdict (smoke test on results/quick/surrogate; 1 rep, no intervals)
+cases loaded: 4; methods: ['permutation', 'linear_surrogate_subset', 'quadratic_surrogate_subset']
