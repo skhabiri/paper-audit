@@ -119,3 +119,11 @@ C3 used 5 seeds for N ≤ 10⁵ and **1 seed (seed 0) for N = 10⁶ (time limit)
 - **C3 stopped early, as asked.** The run was stopped by the user's request after seed 0 at N = 10⁶ (time limit). Seed 1 at N = 10⁶ was in progress and is discarded; there is a note at the end of `logs/c3_correctness_20261214T015929Z.log`.
 - **Colab returns.** All three Colab stages finished within budget (c2 about 17 min, c1 about 10 min). The returned archives (`colab_results_{quick,c2,c1}_*.tar.gz`) hold identical copies of shared files. Their contents were copied into `logs/` and `results/`.
 - **C4 skipped**, per plan: no data pipeline is released, and the Lazy MHP numbers are copied from another paper.
+
+## Amendments
+- **2026-12-14, from L3** (`L3_test.md`, `results/20261214T033705Z_l3-full/VERDICT.txt`). L3 compared against an independent float64 reference, R64. This refines two L2 conclusions:
+  - **Log-likelihood column.** The transposed α was not the only cause of the Table 4a log-likelihood gap.
+    - With the α index fixed, the authors' float32 sequential recurrence is still 4.0e-6, 5.4e-5 and 7.4e-4 off the float64 value at N = 10³, 10⁴, 10⁵.
+    - The scan itself is within 3.3e-7.
+    - So the values that "match the paper" after the fix (Notes) are the sequential reference's own float32 error, not the scan's. *Inferred:* the cause is its running float32 sum over events.
+  - **γ-gradient gap.** It is a real error of the paper-era scan, not of the metric: 1.1e-3–3.2e-3 normwise at N = 10⁵ (5 seeds) and 8.1e-2 at N = 10⁶. The sequential reference shares it. The HEAD Eq. 13 scan and the float64 run of the same code do not.

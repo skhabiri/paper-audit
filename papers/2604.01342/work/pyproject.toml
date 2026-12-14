@@ -3,6 +3,7 @@ name = "hawkes-audit"
 version = "0.1.0"
 requires-python = ">=3.11,<3.13"
 dependencies = [
+    "numba>=0.68.1",
     "numpy<2.4",
     "pymupdf>=2.2",
     "torch==2.9.1",

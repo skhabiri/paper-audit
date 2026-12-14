@@ -122,3 +122,7 @@
   - **Settled.** `paper_code_mismatch` (C2, batch 2¹⁹ vs 2¹⁸): measured peak memory reproduces Fig. 1 to 3 decimals with batch **2¹⁸** (*inferred*: the Fig. 1 caption's 2¹⁹ is an error).
   - **Confirmed.** `numerics` (C3, sequential log-likelihood indexes α transposed): it explains the whole Table 4a log-likelihood gap. Correcting that one index brings the error to the paper's values.
   - **Confirmed.** `numerics` (C3, float32 ties): they explain the whole intensity and gradient gap against naive.
+- **2026-12-14, from L3** (`L3_test.md`):
+  - **Confirmed.** `numerics` (C3, reference shares formula): the paper-era scan's γ-gradient is 1.1e-3–3.2e-3 normwise off a float64 reference at N = 10⁵, and 8.1e-2 at N = 10⁶. The float32 sequential reference has the same error, so the paper's scan-vs-sequential check could not see it. HEAD's Eq. 13 form (`_hawkes_nll.py:208-248`) is within 5.2e-7.
+  - **New.** The authors' float32 sequential log-likelihood is also inaccurate with the α index fixed: 7.4e-4 at N = 10⁵.
+
