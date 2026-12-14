@@ -11,4 +11,6 @@ Write the report for `{{P}}`.
    - **How the run was approved:** {{APPROVAL_NOTE}} If a brief was accepted without review, say so in one plain
      sentence in the summary ("The scope and scale of L2/L3 were chosen by the agent and not reviewed by a
      person."). Where `{{P}}/brief.md` gives a claim's "cannot show" limit, state it next to that claim's verdict.
+     If the L3 rule was approved after an agent review rather than by a person, put "(rule reviewed by an agent,
+     not a person: check the rule before citing)" next to every **does not hold** verdict.
    - Keep it short and plain. Someone who has not read the paper should understand the summary.

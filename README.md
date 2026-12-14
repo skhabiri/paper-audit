@@ -379,7 +379,8 @@ step says what to choose and links to the details.
 ./audit.sh <paper> [--level L0|L1|L2|L3] [--code <git URL | folder>] [--claim "<text>"]...
                    [--model <name>] [--report-only]
                    [--compute <target>] [--gpu <model>] [--host <ssh host>]
-                   [--unattended [--no-container] [--accept-defaults]] [--approve brief|rule] [--status]
+                   [--unattended [--no-container] [--accept-defaults] [--accept-rule [--review-model <name>]]]
+                   [--approve brief|rule] [--status]
 ```
 
 | Option | Meaning | Default |
@@ -395,7 +396,9 @@ step says what to choose and links to the details.
 | `--host` | for `--compute ssh`: a host name from `~/.ssh/config` | none |
 | `--unattended` | run L2 and L3 without a session, inside an approved brief and rule. See [Run L2 and L3 unattended](#run-l2-and-l3-unattended) | off (interactive) |
 | `--no-container` | allow `--unattended` outside Docker | off |
-| `--accept-defaults` | with `--unattended`: take the brief as the agent drafted it, unread (marked as such in the report). The L3 rule still needs `--approve rule` | off |
+| `--accept-defaults` | with `--unattended`: take the brief as the agent drafted it, unread (marked as such in the report) | off |
+| `--accept-rule` | with `--unattended`: a separate agent reviews the L3 rule; if it finds nothing to change, the rule is approved and the test runs (marked as such in the report). Otherwise the run waits for you | off |
+| `--review-model` | the model for that review, for example a different one from the drafting agent's | as `--model` |
 | `--approve brief` / `--approve rule` | approve `papers/<id>/brief.md` or `papers/<id>/L3_rule.md` as they are now | none |
 | `--status` | show what is done, what waits for your approval, and any question from a stopped run | none |
 
@@ -526,7 +529,9 @@ runs without asking, and stops with a question in a file when it needs you.
 Apple GPU, free disk; inside Docker, the container's limits) and the agent fits the brief to it: it selects
 (`[x]`) only the claims that can run there, lists the others unselected (`[ ]`) with the reason, reduces the
 scale where needed and says for each claim what that scale **can and cannot show**. Default caps: 4 h of wall
-clock and $10 of agent spend per level run, $0 of compute. Colab is never a default: it needs your browser.
+clock per level run, and **free**: $0 of compute and $0 of agent spend, meaning the agent runs on your Claude plan
+and the script refuses to start if the run would be billed to an `ANTHROPIC_API_KEY`. To allow API spending, set
+`agent cap (tokens): $<n>` in the brief and approve it. Colab is never a default: it needs your browser.
 
 **Skip reading the brief** with `--accept-defaults`. One command then goes from the paper to the drafted rule:
 
@@ -539,8 +544,31 @@ clock and $10 of agent spend per level run, $0 of compute. Colab is never a defa
 The approval is recorded as `auto` in `approvals/<id>.txt`, `--status` shows "as drafted, not reviewed", and the
 report says that the scope and scale were chosen by the agent and not reviewed by a person, and gives each
 claim's "cannot show" limit next to its verdict. `--accept-defaults` only takes a brief that was never approved;
-it never approves the L3 rule, which is what makes a verdict credible. (In Docker, the brief is drafted inside
-the container and approved by `docker-audit.sh` on your machine, which then starts the container again.)
+it never approves the L3 rule. (In Docker, the brief is drafted inside the container and approved by
+`docker-audit.sh` on your machine, which then starts the container again.)
+
+**Let an agent review the rule** with `--accept-rule`, and the whole audit runs with no stop unless something
+needs you:
+
+```bash
+./docker-audit.sh 2604.01342 --level L3 --unattended --accept-defaults --accept-rule
+```
+
+After the rule is drafted, a fresh agent that sees the paper and the rule but not the drafting agent's log checks
+each rule: the exact quote, that the rule judges only what the quote commits to, that every condition is a number
+the test writes, that any reference is itself checked, that the scale and seeds can show the effect, and that the
+comparison is fair. It writes `papers/<id>/rule_review.md`, ending `Verdict: ACCEPT` or `Verdict: CHANGES NEEDED`.
+
+- **ACCEPT:** the rule is approved as `auto-reviewed` and the test runs. The rule is still fixed before the test
+  (its hash is checked before and after), but no person read it, so the report puts "rule reviewed by an agent,
+  not a person: check the rule before citing" next to every **does not hold** verdict. Read that rule before you
+  use such a verdict.
+- **CHANGES NEEDED:** the run waits and shows the requested changes. Edit `L3_rule.md` and rerun (the edited rule
+  is reviewed again), or approve it as it is with `--approve rule`. A rerun without an edit does not pay for a
+  second review.
+- `--review-model opus` (for example) runs the review on a different model from the drafting agent, so the two
+  are less likely to share a blind spot. In Docker, an accepted rule is approved by `docker-audit.sh` on your
+  machine, as for the brief. A rule you approved and then edited is never approved automatically.
 
 What the script enforces, not the agent:
 
@@ -548,7 +576,7 @@ What the script enforces, not the agent:
 |---|---|
 | The brief and the rule are approved | the run waits (exit code 3) until you run `--approve`; a file edited after its approval needs a new one |
 | Neither file changes during a run | if one does, the level file written in that run is moved to `logs/..._INVALID_...md` and does not count |
-| Agent spend | `agent cap (tokens)` in the brief, passed to `claude -p --max-budget-usd` (API billing; with a Claude plan the wall clock is the limit) |
+| Agent spend | `agent cap (tokens)` in the brief. `$0` (the default) = free: Claude plan only, refused on an API key; the plan's own usage limits and the wall clock bound it. Above `$0`, passed to `claude -p --max-budget-usd` |
 | Wall clock | `wall clock` in the brief, per level run. At the cap the script stops the agent and every job it started, and writes `BLOCKED.md` |
 | Paid compute | not allowed: the brief's `money cap (compute)` must be `$0`, and only `--compute local` or `ssh` are accepted |
 | Where it runs | in Docker by default; the approvals file is mounted read-only, so nothing in the container can approve itself |

@@ -4,7 +4,8 @@
 #   ./audit.sh <arXiv ID | arXiv URL | paper.pdf> [--level L0|L1|L2|L3] [--code <git URL | folder>]
 #              [--claim "<claim text or table/figure reference>"]... [--model <name>] [--report-only]
 #              [--compute local|ssh|colab|runpod|lor|aws|azure|gcp] [--gpu <model>] [--host <ssh host>]
-#              [--unattended [--no-container] [--accept-defaults]] [--approve brief|rule] [--status]
+#              [--unattended [--no-container] [--accept-defaults] [--accept-rule [--review-model <name>]]]
+#              [--approve brief|rule] [--status]
 #
 # Levels run in order up to the one asked for (default L1); finished levels are skipped. L0 and L1 run
 # unattended; L2 and L3 open an interactive Claude Code session so you approve commands and the test rule.
@@ -15,13 +16,13 @@ cd "$(dirname "$0")"
 
 die()  { echo "[error] $1" >&2; shift; for line in "$@"; do echo "        $line" >&2; done; exit 1; }
 warn() { echo "[warn] $*" >&2; }
-usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' >&2; [[ -n ${1:-} ]] && echo >&2 && die "$1"; exit 2; }
+usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' >&2; [[ -n ${1:-} ]] && echo >&2 && die "$1"; exit 2; }
 
 # --- 1. Arguments and requirements ----------------------------------------------------------------------
 [[ $# -ge 1 ]] || usage "no paper given. Example: ./audit.sh 2604.01342"
 SRC=$1; shift
 [[ $SRC == -* ]] && usage "the first argument must be the paper, got the option '$SRC'"
-LEVEL=L1; CODE=""; REPORT_ONLY=0; UNATTENDED=0; NO_CONTAINER=0; ACCEPT=0; APPROVE=""; STATUS=0; CLAIMS=(); MODEL_ARGS=(); COMPUTE=""; GPU=""; HOST=""
+LEVEL=L1; CODE=""; REPORT_ONLY=0; UNATTENDED=0; NO_CONTAINER=0; ACCEPT=0; ACCEPT_RULE=0; REVIEW_MODEL=(); APPROVE=""; STATUS=0; CLAIMS=(); MODEL_ARGS=(); COMPUTE=""; GPU=""; HOST=""
 need_value() { [[ -n ${2:-} && ${2:-} != --* ]] || usage "$1 needs a value"; }
 while [[ $# -gt 0 ]]; do
   case $1 in
@@ -36,6 +37,8 @@ while [[ $# -gt 0 ]]; do
     --unattended) UNATTENDED=1; shift ;;
     --no-container) NO_CONTAINER=1; shift ;;
     --accept-defaults) ACCEPT=1; shift ;;
+    --accept-rule) ACCEPT_RULE=1; shift ;;
+    --review-model) need_value "$1" "${2:-}"; REVIEW_MODEL=(--model "$2"); shift 2 ;;
     --approve) need_value "$1" "${2:-}"; APPROVE=$2; shift 2 ;;
     --status) STATUS=1; shift ;;
     *) usage "unknown option '$1'" ;;
@@ -44,6 +47,7 @@ done
 [[ $LEVEL =~ ^L[0-3]$ ]] || usage "--level must be L0, L1, L2 or L3, got '$LEVEL'"
 [[ -z $APPROVE || $APPROVE == brief || $APPROVE == rule ]] || usage "--approve takes 'brief' or 'rule', got '$APPROVE'"
 (( ! ACCEPT || UNATTENDED || ${#APPROVE} )) || usage "--accept-defaults goes with --unattended"
+(( ! ACCEPT_RULE || UNATTENDED || ${#APPROVE} )) || usage "--accept-rule goes with --unattended"
 
 # --- 2. Identify the paper and fetch it -----------------------------------------------------------------
 if [[ -f $SRC ]]; then
@@ -61,8 +65,8 @@ APPROVALS=approvals/$ID.txt   # outside papers/<id>/: the container running L2/L
 
 # --- Approvals and status: plain bash, no agent; run them on the host ----------------------------------------
 sha() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
-approved_hash() { grep "^$1 " "$APPROVALS" 2>/dev/null | tail -1 | cut -d' ' -f2; }
-approved_at() { grep "^$1 " "$APPROVALS" 2>/dev/null | tail -1 | cut -d' ' -f3; }
+approved_hash() { grep "^$1 " "$APPROVALS" 2>/dev/null | tail -1 | cut -d' ' -f2 || true; }
+approved_at() { grep "^$1 " "$APPROVALS" 2>/dev/null | tail -1 | cut -d' ' -f3 || true; }
 approval_file() { case $1 in brief) echo "$P/brief.md" ;; rule) echo "$P/L3_rule.md" ;; esac; }
 approval_state() {  # missing | draft | approved | changed
   local f; f=$(approval_file "$1")
@@ -72,7 +76,15 @@ approval_state() {  # missing | draft | approved | changed
   else echo changed; fi
 }
 in_container() { [[ -f /.dockerenv || -n ${PAPER_AUDIT_CONTAINER:-} ]]; }
-approved_how() { grep "^$1 " "$APPROVALS" 2>/dev/null | tail -1 | cut -d' ' -f4; }   # empty = by the user, auto = --accept-defaults
+approved_how() { grep "^$1 " "$APPROVALS" 2>/dev/null | tail -1 | cut -d' ' -f4 || true; }   # empty = by the user; auto, auto-reviewed
+review_state() {  # the separate agent's review of L3_rule.md as it is now: accept | changes | none
+  local f=$P/rule_review.md
+  [[ -s $f && -s $P/L3_rule.md ]] || { echo none; return; }
+  [[ $(sed -n 's/^Reviewed rule sha256: //p' "$f" | tail -1) == "$(sha "$P/L3_rule.md")" ]] || { echo none; return; }
+  case $(grep -E '^Verdict: ' "$f" | tail -1) in
+    "Verdict: ACCEPT") echo accept ;; "Verdict: CHANGES NEEDED") echo changes ;; *) echo none ;;
+  esac
+}
 record_approval() {  # $1 brief|rule, $2 "" or auto
   local f; f=$(approval_file "$1")
   mkdir -p approvals
@@ -90,6 +102,15 @@ if [[ -n $APPROVE ]]; then
     record_approval brief auto
     echo "[approved] $f as drafted (--accept-defaults: not reviewed by a person)"; exit 0
   fi
+  if (( ACCEPT_RULE )); then  # used by docker-audit.sh --accept-rule: approve a rule the separate review accepted
+    [[ $APPROVE == rule ]] || die "--accept-rule approves only the L3 rule."
+    [[ $(approval_state rule) == draft ]] || die "--accept-rule approves only a rule never approved before." \
+      "This one was approved and then edited: review the change and run ./audit.sh $ID --approve rule"
+    [[ $(review_state) == accept ]] || die "the separate review did not accept $f as it is now (see $P/rule_review.md)." \
+      "Review the rule yourself and run ./audit.sh $ID --approve rule, or rerun with --accept-rule to review it again."
+    record_approval rule auto-reviewed
+    echo "[approved] $f (--accept-rule: accepted by a separate reviewing agent, not by a person)"; exit 0
+  fi
   record_approval "$APPROVE" ""
   echo "[approved] $f"
   echo "           sha256 $(sha "$f"), recorded in $APPROVALS. Any later edit needs a new approval."
@@ -104,7 +125,9 @@ if (( STATUS )); then
   done
   for a in brief rule; do
     st=$(approval_state $a); line="  $(basename "$(approval_file $a)"): $st"
-    [[ $st == approved || $st == changed ]] && line="$line (approved $(approved_at $a)$([[ $(approved_how $a) == auto ]] && echo ', as drafted, not reviewed'))"
+    how=$(approved_how $a); how=${how/auto-reviewed/, by the agent review, not by a person}; how=${how/auto/, as drafted, not reviewed}
+    [[ $st == approved || $st == changed ]] && line="$line (approved $(approved_at $a)$how)"
+    [[ $a == rule && $st == draft && $(review_state) != none ]] && line="$line; agent review: $(review_state)"
     [[ $st == changed ]] && line="$line: edited after approval, approve again"
     [[ $st == draft ]] && line="$line: review it, then ./audit.sh $ID --approve $a"
     echo "$line"
@@ -239,7 +262,9 @@ approval_note() {  # how L2/L3 were approved, for the report
     *) b="the brief is not approved in its current form" ;;
   esac
   case $(approval_state rule) in
-    approved) r="the L3 rule was approved by the user on $(approved_at rule)" ;;
+    approved) if [[ $(approved_how rule) == auto-reviewed ]]; then
+                r="the L3 rule was approved automatically on $(approved_at rule) after a separate agent reviewed it (--accept-rule), not by a person"
+              else r="the L3 rule was approved by the user on $(approved_at rule)"; fi ;;
     missing) r="there is no L3 rule file" ;;
     *) r="the L3 rule is not approved in its current form" ;;
   esac
@@ -297,6 +322,12 @@ brief_caps() {  # read the caps of the approved brief
   [[ -n $AGENT_USD && -n $HOURS && -n $MONEY ]] || die "$P/brief.md lacks a cap line." \
     "It needs, one per line: '- money cap (compute): \$0', '- agent cap (tokens): \$<n>', '- wall clock: <n> h'." \
     "Fix it, approve it again (./audit.sh $ID --approve brief), and rerun."
+  # \$0 of agent spend = free: the run must use a Claude plan, not API billing (an API key is never free)
+  if awk -v a="$AGENT_USD" 'BEGIN{exit !(a == 0)}' && [[ -n ${ANTHROPIC_API_KEY:-} && -z ${CLAUDE_CODE_OAUTH_TOKEN:-} ]]; then
+    die "the brief allows \$0 of agent spend (free, Claude plan only), but this run would be billed to ANTHROPIC_API_KEY." \
+      "Use a Claude plan instead: unset ANTHROPIC_API_KEY and export CLAUDE_CODE_OAUTH_TOKEN (from 'claude setup-token')," \
+      "or set '- agent cap (tokens): \$<n>' in the brief, approve it again, and rerun to allow API spending."
+  fi
   awk -v m="$MONEY" 'BEGIN{exit !(m == 0)}' || die "the brief allows \$$MONEY of paid compute; unattended runs allow \$0 for now." \
     "Set '- money cap (compute): \$0' and approve the brief again, or run L2/L3 interactively."
 }
@@ -338,11 +369,13 @@ unattended_run() {  # $1 level name, $2 prompt text, $3 file it must write. Caps
 An earlier unattended run stopped with the question in $P/logs/BLOCKED_${STAMP}.md. The human's answer is in the
 approved brief (and rule). Read both, then continue from the files already in work/, results/ and logs/."
   fi
-  echo "[run] $name, unattended (caps: \$$AGENT_USD agent spend, $HOURS h; log: $log)"
+  local budget=(--max-budget-usd "$AGENT_USD") spend="\$$AGENT_USD agent spend"
+  awk -v a="$AGENT_USD" 'BEGIN{exit !(a == 0)}' && { budget=(); spend="free: Claude plan only"; }
+  echo "[run] $name, unattended (caps: $spend, $HOURS h; log: $log)"
   rm -f "$P/.timed_out"
   set -m   # own process groups: the watchdog can stop the agent and every job it started
   claude -p "$text" "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" --permission-mode acceptEdits --allowedTools "$RUN_TOOLS" \
-    --max-budget-usd "$AGENT_USD" --output-format stream-json --verbose > "$log" 2>&1 < /dev/null &
+    "${budget[@]+"${budget[@]}"}" --output-format stream-json --verbose > "$log" 2>&1 < /dev/null &
   pid=$!
   ( sleep "$secs"; touch "$P/.timed_out"; kill -TERM -- -"$pid"; sleep 20; kill -KILL -- -"$pid" ) > /dev/null 2>&1 &
   dog=$!
@@ -372,6 +405,36 @@ approved brief (and rule). Read both, then continue from the files already in wo
   check_written "$name" "$out" "$log"
 }
 
+review_rule() {  # a fresh agent, read-only except its own file, judges L3_rule.md as it is now
+  local h saved=("${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}")
+  h=$(sha "$P/L3_rule.md")
+  (( ${#REVIEW_MODEL[@]} )) && MODEL_ARGS=("${REVIEW_MODEL[@]}")
+  rm -f "$P/rule_review.md"
+  unattended rule_review rule_review.md "$READ_TOOLS"
+  MODEL_ARGS=("${saved[@]+"${saved[@]}"}")
+  [[ $(sha "$P/L3_rule.md") == "$h" ]] || die "the reviewing agent changed $P/L3_rule.md; its review does not count." \
+    "Check the rule file (the change is not approved), then rerun."
+  printf '\nReviewed rule sha256: %s\n' "$h" >> "$P/rule_review.md"   # written by the script, after the review
+}
+
+accept_rule() {  # --accept-rule: review the rule if needed; approve it only if the review accepts it unchanged
+  [[ $(review_state) == none ]] && review_rule
+  case $(review_state) in
+    accept)
+      if in_container; then
+        waiting "the separate review accepted $P/L3_rule.md; docker-audit.sh approves it (--accept-rule) and starts again."
+      fi
+      record_approval rule auto-reviewed
+      echo "[approved] $P/L3_rule.md (--accept-rule: accepted by a separate reviewing agent, not by a person)" ;;
+    changes)
+      waiting "the separate review asks for changes to $P/L3_rule.md (details in $P/rule_review.md):" \
+        "$(grep -E '^- \*\*Change needed' "$P/rule_review.md" | grep -v ': *none' | head -8)" \
+        "Edit the rule and rerun (it is reviewed again), or approve it as it is: ./audit.sh $ID --approve rule" ;;
+    *) die "the review in $P/rule_review.md does not end with 'Verdict: ACCEPT' or 'Verdict: CHANGES NEEDED'." \
+         "Rerun to review again, or review the rule yourself and run ./audit.sh $ID --approve rule" ;;
+  esac
+}
+
 if (( ! REPORT_ONLY )); then
   [[ -s $P/L0_read.md ]] || unattended L0_read L0_read.md "$READ_TOOLS"
   if [[ $LEVEL != L0 ]]; then [[ -s $P/L1_code.md ]] || unattended L1_code L1_code.md "$CODE_TOOLS"; fi
@@ -384,10 +447,13 @@ if (( ! REPORT_ONLY )); then
       else
         case $(approval_state rule) in
           missing) unattended_run L3a_rule "$(prompt L3a_rule)" L3_rule.md
-                   waiting "the agent drafted the test rule in $P/L3_rule.md. No test has run." \
+                   if (( ACCEPT_RULE )); then accept_rule
+                   else waiting "the agent drafted the test rule in $P/L3_rule.md. No test has run." \
                      "Check that each rule judges only what its quoted claim says; edit as needed." \
-                     "Then: ./audit.sh $ID --approve rule, and rerun the same command." ;;
-          draft)   waiting "$P/L3_rule.md is not approved yet." "Review it, then: ./audit.sh $ID --approve rule" ;;
+                     "Then: ./audit.sh $ID --approve rule, and rerun the same command." \
+                     "Or let a separate agent review it, and approve it if it finds nothing to change: add --accept-rule."; fi ;;
+          draft)   if (( ACCEPT_RULE )); then accept_rule
+                   else waiting "$P/L3_rule.md is not approved yet." "Review it, then: ./audit.sh $ID --approve rule"; fi ;;
           changed) waiting "$P/L3_rule.md changed after it was approved." "Check the change, then: ./audit.sh $ID --approve rule" ;;
         esac
         RULE_APPROVED="$(approved_at rule), sha256 $(approved_hash rule)"

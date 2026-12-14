@@ -8,7 +8,8 @@
 # If both are set, only the subscription token is passed. The container sees only papers/ (L0, L1, --report-only) or papers/<id>/ (L2, L3), plus a local PDF
 # or --code folder you pass, read-only. Phase 1 (docs/docker-design.md): --compute local or colab only, CPU only.
 # Set PAPER_AUDIT_IMAGE to use another image tag. With --unattended --accept-defaults, a brief the agent drafts is
-# approved here as drafted (marked "not reviewed") and the run starts again; the L3 rule always needs --approve rule.
+# approved here as drafted (marked "not reviewed") and the run starts again. With --accept-rule, an L3 rule that a
+# separate reviewing agent accepted is approved here too (marked as such); one it rejects waits for you.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")" && pwd)
 IMAGE=${PAPER_AUDIT_IMAGE:-paper-audit}
@@ -35,12 +36,13 @@ else
 fi
 
 SRC=$1; shift
-ARGS=(); MOUNTS=(); ENVS=(); LEVEL=L1; REPORT_ONLY=0; COMPUTE=""; ACCEPT=0
+ARGS=(); MOUNTS=(); ENVS=(); LEVEL=L1; REPORT_ONLY=0; COMPUTE=""; ACCEPT=0; ACCEPT_RULE=0
 while [[ $# -gt 0 ]]; do
   case $1 in
     --level) LEVEL=${2:-}; ARGS+=("$1" "${2:-}"); shift 2 ;;
     --report-only) REPORT_ONLY=1; ARGS+=("$1"); shift ;;
     --accept-defaults) ACCEPT=1; ARGS+=("$1"); shift ;;
+    --accept-rule) ACCEPT_RULE=1; ARGS+=("$1"); shift ;;
     --compute) COMPUTE=${2:-}; ARGS+=("$1" "${2:-}"); shift 2 ;;
     --code)
       code=${2:-}
@@ -111,11 +113,22 @@ run_container() {
     "$IMAGE" "$SRC_IN" "${ARGS[@]+"${ARGS[@]}"}"
 }
 
+# --accept-defaults / --accept-rule: the container stops (exit 3) when the brief is drafted or the rule has passed
+# its separate review, since nothing inside it may approve. Approve here, on your machine, and start again.
+# Each approval happens at most once; anything else that stops the run (a rule the review rejected, a question in
+# BLOCKED.md) is left to you.
+APPROVALS=$REPO/approvals/$ID.txt
 rc=0; run_container || rc=$?
-# --accept-defaults: the container drafted the brief and stopped (exit 3), since nothing inside it may approve.
-# Approve the unreviewed draft here, on your machine, and start again once.
-if (( ACCEPT && rc == 3 )) && [[ -s $REPO/papers/$ID/brief.md ]] && ! grep -q '^brief ' "$REPO/approvals/$ID.txt" 2>/dev/null; then
-  "$REPO/audit.sh" "$ID" --approve brief --accept-defaults
+for _ in 1 2; do
+  (( rc == 3 )) || break
+  if (( ACCEPT )) && [[ -s $REPO/papers/$ID/brief.md ]] && ! grep -q '^brief ' "$APPROVALS" 2>/dev/null; then
+    "$REPO/audit.sh" "$ID" --approve brief --accept-defaults || break
+  elif (( ACCEPT_RULE )) && [[ -s $REPO/papers/$ID/L3_rule.md ]] && ! grep -q '^rule ' "$APPROVALS" 2>/dev/null \
+       && grep -q '^Verdict: ACCEPT$' "$REPO/papers/$ID/rule_review.md" 2>/dev/null; then
+    "$REPO/audit.sh" "$ID" --approve rule --accept-rule || break
+  else
+    break
+  fi
   rc=0; run_container || rc=$?
-fi
+done
 exit $rc

@@ -18,7 +18,8 @@ Compute target `{{COMPUTE}}`, GPU requested: `{{GPU}}`.
    the reduced scale can show and what it cannot** (for example "enough to see whether the error grows with N;
    cannot confirm the value at N = 10⁷"). A test too small to show the effect is worse than leaving the claim out.
 3. **Estimate the time** of each run from L1's "For L2" notes and the machine; say how you estimated it.
-4. **Defaults for the caps:** wall clock 4 h and agent cap $10 per level run. Raise the wall clock only if a
+4. **Defaults for the caps: free.** Compute $0 and agent spend $0 (the agent runs on the human's Claude plan,
+   with no API billing), wall clock 4 h per level run. Never raise the money caps; only the human may. Raise the wall clock only if a
    selected claim needs it at the smallest scale that can still show the effect, and say why. Never above 12 h.
 5. **Blockers and allowed changes:** list what could block an unattended run (gated datasets that need a token or
    a licence, missing code, memory) and what the agent may change without asking, and when.
@@ -45,7 +46,7 @@ Approve: ./audit.sh {{ID}} --approve brief   (or run with --accept-defaults to t
 - machine: <the detected machine, in a few words>
 - GPU: <what the runs use: none (CPU) / Apple GPU (MPS) / the NVIDIA model>
 - money cap (compute): $0
-- agent cap (tokens): $10
+- agent cap (tokens): $0        # $0 = free: Claude plan only, no API billing; $<n> allows API spending up to n per level run
 - wall clock: 4 h               # per level run; options: 1 | 4 | 8 | 12
 
 ## Known blockers

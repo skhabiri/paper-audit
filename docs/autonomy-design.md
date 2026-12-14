@@ -22,9 +22,17 @@ How phase A differs from the proposal below, decided while building it:
 - `--compute ssh` is accepted with `--no-container` only, since the Docker route does not support `ssh` yet.
 - **Defaults and `--accept-defaults`** (added 2026-12-14, after phase A). The script detects the machine and the
   agent drafts a brief whose every line runs as written: claims marked `[x]`/`[ ]`, a reduced scale with "can
-  show / cannot show" per claim, caps of 4 h and $10 per level run, $0 compute. `--accept-defaults` approves a
+  show / cannot show" per claim, a 4 h wall clock per level run, and free by default: $0 compute and $0 agent spend (Claude plan only; the
+  script refuses a $0 brief on an API key, and passes `--max-budget-usd` only for a cap above $0). `--accept-defaults` approves a
   never-approved brief unread, recorded as `auto`; the report says so. It never approves the L3 rule. In Docker,
   `docker-audit.sh` makes that approval on the host and restarts the container.
+- **Rule review and `--accept-rule`** (added 2026-12-14; the first piece of phase B, section 3.6). After L3a, a
+  fresh agent (`levels/rule_review.md`, read-only tools, optionally `--review-model`) reviews `L3_rule.md` and ends
+  with `Verdict: ACCEPT` or `Verdict: CHANGES NEEDED`; the script appends the sha256 of the rule it reviewed and
+  refuses a review that changed the rule. With `--accept-rule`, ACCEPT approves the rule as `auto-reviewed` (on
+  the host, by `docker-audit.sh`, in Docker); CHANGES NEEDED waits for the person. The report labels every "does
+  not hold" verdict from such a rule "check the rule before citing". The rule stays pre-registered (hash checked
+  before and after the test); what moves from the person to an agent is only the fairness check.
 
 ## 1. Goal
 
