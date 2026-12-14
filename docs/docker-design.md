@@ -5,7 +5,8 @@ published as `ghcr.io/skhabiri/paper-audit` (public, linux/amd64 and linux/arm64
 Mac). `v0.2` adds an entry script (a program given as the first argument runs instead of `audit.sh`) and
 `gpu-check`; on a RunPod RTX A4000 pod started from `v0.2`, PyTorch 2.7.1 (CUDA 12.6) saw and used the GPU
 (2026-12-13). `v0.3` (2026-12-14) carries the current `audit.sh` and level prompts, including the step that
-stops background jobs before `/exit`. Not done: `--gpus` in `docker-audit.sh`, a `-cuda-devel` variant. Phase 3 not started.
+stops background jobs before `/exit`. `v0.4` (2026-12-14, commit 4c1db64) adds unattended L2/L3: the brief, the rule settled
+before L2 by a bounded author-reviewer loop, the data check, and the memory rules. Not done: `--gpus` in `docker-audit.sh`, a `-cuda-devel` variant. Phase 3 not started.
 
 ## 1. Goal
 

@@ -27,7 +27,7 @@ command -v docker >/dev/null || die "the docker command was not found." "Install
 docker info >/dev/null 2>&1 || die "Docker is not running." "Start Docker Desktop (or the Docker service) and rerun."
 docker image inspect "$IMAGE" >/dev/null 2>&1 || die "the image '$IMAGE' was not found." \
   "Build it: docker build -t paper-audit $REPO" \
-  "or pull the published one: docker pull ghcr.io/skhabiri/paper-audit:v0.3 && export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.3"
+  "or pull the published one: docker pull ghcr.io/skhabiri/paper-audit:v0.4 && export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.4"
 SRC=$1; shift
 ARGS=(); MOUNTS=(); ENVS=(); LEVEL=L1; REPORT_ONLY=0; COMPUTE=""; ACCEPT=0; ACCEPT_RULE=0
 TOKEN_FILE=${PAPER_AUDIT_TOKEN_FILE:-$HOME/.config/paper-audit/token}
