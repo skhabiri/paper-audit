@@ -7,7 +7,8 @@
 # environment: CLAUDE_CODE_OAUTH_TOKEN (Claude subscription, from `claude setup-token`) or ANTHROPIC_API_KEY.
 # If both are set, only the subscription token is passed. The container sees only papers/ (L0, L1, --report-only) or papers/<id>/ (L2, L3), plus a local PDF
 # or --code folder you pass, read-only. Phase 1 (docs/docker-design.md): --compute local or colab only, CPU only.
-# Set PAPER_AUDIT_IMAGE to use another image tag.
+# Set PAPER_AUDIT_IMAGE to use another image tag. With --unattended --accept-defaults, a brief the agent drafts is
+# approved here as drafted (marked "not reviewed") and the run starts again; the L3 rule always needs --approve rule.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")" && pwd)
 IMAGE=${PAPER_AUDIT_IMAGE:-paper-audit}
@@ -34,11 +35,12 @@ else
 fi
 
 SRC=$1; shift
-ARGS=(); MOUNTS=(); ENVS=(); LEVEL=L1; REPORT_ONLY=0; COMPUTE=""
+ARGS=(); MOUNTS=(); ENVS=(); LEVEL=L1; REPORT_ONLY=0; COMPUTE=""; ACCEPT=0
 while [[ $# -gt 0 ]]; do
   case $1 in
     --level) LEVEL=${2:-}; ARGS+=("$1" "${2:-}"); shift 2 ;;
     --report-only) REPORT_ONLY=1; ARGS+=("$1"); shift ;;
+    --accept-defaults) ACCEPT=1; ARGS+=("$1"); shift ;;
     --compute) COMPUTE=${2:-}; ARGS+=("$1" "${2:-}"); shift 2 ;;
     --code)
       code=${2:-}
@@ -75,11 +77,12 @@ if [[ -n $COMPUTE && $COMPUTE != local && $COMPUTE != colab && ( $LEVEL == L2 ||
 fi
 
 # Approvals: read-only, so nothing inside the container can approve its own brief or rule.
+# Mounted whenever it exists, so the report can say how the run was approved.
 APPROVAL_MOUNT=()
 if [[ -n $ID && ( $LEVEL == L2 || $LEVEL == L3 ) ]] && (( ! REPORT_ONLY )); then
   mkdir -p "$REPO/approvals"; touch "$REPO/approvals/$ID.txt"
-  APPROVAL_MOUNT=(-v "$REPO/approvals/$ID.txt:/audit/approvals/$ID.txt:ro")
 fi
+[[ -f $REPO/approvals/$ID.txt ]] && APPROVAL_MOUNT=(-v "$REPO/approvals/$ID.txt:/audit/approvals/$ID.txt:ro")
 
 # Mount: all of papers/ for L0, L1 and --report-only; only papers/<id>/ for L2 and L3 (the authors' code runs).
 if [[ $LEVEL == L2 || $LEVEL == L3 ]] && (( ! REPORT_ONLY )); then
@@ -95,13 +98,24 @@ fi
 TTY=(); [[ -t 0 && -t 1 ]] && TTY=(-it)
 USR=(); [[ $(uname -s) == Linux ]] && USR=(--user "$(id -u):$(id -g)")  # Docker Desktop maps file owners itself
 
-exec docker run --rm --init --shm-size=2g "${TTY[@]+"${TTY[@]}"}" "${USR[@]+"${USR[@]}"}" \
-  --hostname paper-audit \
-  "${MOUNTS[@]}" "${APPROVAL_MOUNT[@]+"${APPROVAL_MOUNT[@]}"}" \
-  -e PAPER_AUDIT_CONTAINER=1 \
-  -v paper-audit-claude:/home/auditor/.claude \
-  -v paper-audit-uv-cache:/home/auditor/.cache/uv \
-  -v paper-audit-venvs:/home/auditor/venvs \
-  "${AUTH[@]}" \
-  "${ENVS[@]+"${ENVS[@]}"}" \
-  "$IMAGE" "$SRC_IN" "${ARGS[@]+"${ARGS[@]}"}"
+run_container() {
+  docker run --rm --init --shm-size=2g "${TTY[@]+"${TTY[@]}"}" "${USR[@]+"${USR[@]}"}" \
+    --hostname paper-audit \
+    "${MOUNTS[@]}" "${APPROVAL_MOUNT[@]+"${APPROVAL_MOUNT[@]}"}" \
+    -e PAPER_AUDIT_CONTAINER=1 \
+    -v paper-audit-claude:/home/auditor/.claude \
+    -v paper-audit-uv-cache:/home/auditor/.cache/uv \
+    -v paper-audit-venvs:/home/auditor/venvs \
+    "${AUTH[@]}" \
+    "${ENVS[@]+"${ENVS[@]}"}" \
+    "$IMAGE" "$SRC_IN" "${ARGS[@]+"${ARGS[@]}"}"
+}
+
+rc=0; run_container || rc=$?
+# --accept-defaults: the container drafted the brief and stopped (exit 3), since nothing inside it may approve.
+# Approve the unreviewed draft here, on your machine, and start again once.
+if (( ACCEPT && rc == 3 )) && [[ -s $REPO/papers/$ID/brief.md ]] && ! grep -q '^brief ' "$REPO/approvals/$ID.txt" 2>/dev/null; then
+  "$REPO/audit.sh" "$ID" --approve brief --accept-defaults
+  rc=0; run_container || rc=$?
+fi
+exit $rc

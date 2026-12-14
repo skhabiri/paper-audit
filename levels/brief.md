@@ -2,43 +2,61 @@ Draft the brief for unattended L2 and L3 of `{{P}}`. Read `{{P}}/L0_read.md`, `{
 `compute/common.md` first. No experiments, no downloads.
 
 The brief is the only instruction the unattended agent gets from the human: everything it would otherwise ask
-during the run must be decided here. A human will read it, edit it and approve it before anything runs.
+during the run must be decided here. **Every line must be a working default**: the human may approve it without
+reading it (`--accept-defaults`), so the brief as you write it must run to the end on the machine below, at no
+cost beyond the agent's own, within the caps.
 
-1. Choose the claims for L2 (reproduce) and L3 (test) from L1's "Suggested next step". Prefer claims that fit
-   the compute target `{{COMPUTE}}` (GPU: `{{GPU}}`) and the caps below. If a claim needs more than the target
-   offers, propose a reduced scale and say exactly what is reduced, or leave the claim out and say why.
-2. Estimate the time of each run from L1's "For L2" notes. Propose caps with margin; say how you estimated them.
-3. List what could block an unattended run (gated datasets that need a token or a licence, missing code, memory),
-   and what the agent may change without asking (for example fewer seeds, a smaller grid) and when.
-4. Write `{{P}}/brief.md` in exactly this shape. Keep the three cap lines in this exact form, one per line,
-   numbers only after `$` and before `h`: the script reads them.
+**The machine the runs will use** (detected by the script): {{HARDWARE}}.
+Compute target `{{COMPUTE}}`, GPU requested: `{{GPU}}`.
+
+1. **Choose the claims** for L2 (reproduce) and L3 (test) from L1's "Suggested next step". Select (`[x]`) only
+   claims that can run on the machine above within the caps; list the others unselected (`[ ]`) with the reason
+   (for example "needs a GPU with 40 GB", "timing claim, needs the paper's GPU"), so the human can see what was
+   left out and select it if they change the machine.
+2. **Fit the scale to the machine.** Where the full setting does not fit, propose a reduced one (smaller N, fewer
+   seeds, fewer epochs, a subset of the data) and say exactly what is reduced. For each reduced claim, say **what
+   the reduced scale can show and what it cannot** (for example "enough to see whether the error grows with N;
+   cannot confirm the value at N = 10⁷"). A test too small to show the effect is worse than leaving the claim out.
+3. **Estimate the time** of each run from L1's "For L2" notes and the machine; say how you estimated it.
+4. **Defaults for the caps:** wall clock 4 h and agent cap $10 per level run. Raise the wall clock only if a
+   selected claim needs it at the smallest scale that can still show the effect, and say why. Never above 12 h.
+5. **Blockers and allowed changes:** list what could block an unattended run (gated datasets that need a token or
+   a licence, missing code, memory) and what the agent may change without asking, and when.
+6. Write `{{P}}/brief.md` in exactly this shape. Keep the three cap lines in this exact form, one per line, the
+   number right after `$` or before `h`: the script reads them. The `#` comments list the alternatives.
 
 ```
 # Brief: <paper title> (<id>)
-Status: draft by the agent, <UTC date>. Approve with ./audit.sh {{ID}} --approve brief
+Status: draft by the agent, <UTC date>. Every value below is a default that runs as written.
+Approve: ./audit.sh {{ID}} --approve brief   (or run with --accept-defaults to take it unread)
 
 ## Claims to reproduce (L2)
-- C<n>: "<quote>" (<page/table/figure>) | setting: ... | scale: full / reduced (how) | seeds: <n> | est. time: ...
+- [x] C<n>: "<quote>" (<page/table/figure>) | setting: ... | scale: full / reduced (<what>) | seeds: <n> | est. time: ...
+      can show: ... | cannot show: ...
+- [ ] C<n>: "<quote>" | left out: <reason>
 
 ## Claims to test (L3)
-- C<n>: "<quote>" | why it may not hold: <flag> ... | test idea: ... | est. time: ...
+- [x] C<n>: "<quote>" | why it may not hold: <flag> ... | test idea: ... | scale: ... | est. time: ...
+      can show: ... | cannot show: ...
+- [ ] C<n>: ... | left out: <reason>
 
 ## Compute
-- target: {{COMPUTE}}
-- GPU: <model and count, or none>
+- target: {{COMPUTE}}          # unattended options: local | ssh <host> (colab, runpod, lor, aws, azure, gcp: interactive only)
+- machine: <the detected machine, in a few words>
+- GPU: <what the runs use: none (CPU) / Apple GPU (MPS) / the NVIDIA model>
 - money cap (compute): $0
-- agent cap (tokens): $<n>
-- wall clock: <n> h
+- agent cap (tokens): $10
+- wall clock: 4 h               # per level run; options: 1 | 4 | 8 | 12
 
 ## Known blockers
 - <blocker, and what the agent does if it hits it; or "none found">
 
 ## Allowed without asking
-- <change> when <condition>
+- <change> when <condition>     # for example: 5 seeds -> 3 if quick shows one seed takes over 20 min
 
 ## Not allowed
 - Editing this brief, L3_rule.md or anything outside {{P}}/; paid compute; tuning the authors' method until it matches.
 ```
 
-`money cap (compute)` stays `$0`: unattended runs do not start paid machines yet. `wall clock` is per level run
-(L2, the L3 rule draft and the L3 test each get it); `agent cap` is per level run too.
+`money cap (compute)` stays `$0`: unattended runs do not start paid machines. Keep the `[x]`/`[ ]` marks and the
+`can show / cannot show` lines: the report uses them to say how strong each verdict can be.

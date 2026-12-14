@@ -379,7 +379,7 @@ step says what to choose and links to the details.
 ./audit.sh <paper> [--level L0|L1|L2|L3] [--code <git URL | folder>] [--claim "<text>"]...
                    [--model <name>] [--report-only]
                    [--compute <target>] [--gpu <model>] [--host <ssh host>]
-                   [--unattended [--no-container]] [--approve brief|rule] [--status]
+                   [--unattended [--no-container] [--accept-defaults]] [--approve brief|rule] [--status]
 ```
 
 | Option | Meaning | Default |
@@ -395,6 +395,7 @@ step says what to choose and links to the details.
 | `--host` | for `--compute ssh`: a host name from `~/.ssh/config` | none |
 | `--unattended` | run L2 and L3 without a session, inside an approved brief and rule. See [Run L2 and L3 unattended](#run-l2-and-l3-unattended) | off (interactive) |
 | `--no-container` | allow `--unattended` outside Docker | off |
+| `--accept-defaults` | with `--unattended`: take the brief as the agent drafted it, unread (marked as such in the report). The L3 rule still needs `--approve rule` | off |
 | `--approve brief` / `--approve rule` | approve `papers/<id>/brief.md` or `papers/<id>/L3_rule.md` as they are now | none |
 | `--status` | show what is done, what waits for your approval, and any question from a stopped run | none |
 
@@ -520,6 +521,26 @@ runs without asking, and stops with a question in a file when it needs you.
 ./docker-audit.sh 2604.01342 --level L3 --unattended   # 5. the test runs under the approved rule; the report is rebuilt
 ./audit.sh 2604.01342 --status                         #    at any point: what is done, what waits for you
 ```
+
+**Every line of the brief is a working default.** The script detects the machine (CPU cores, memory, GPU or
+Apple GPU, free disk; inside Docker, the container's limits) and the agent fits the brief to it: it selects
+(`[x]`) only the claims that can run there, lists the others unselected (`[ ]`) with the reason, reduces the
+scale where needed and says for each claim what that scale **can and cannot show**. Default caps: 4 h of wall
+clock and $10 of agent spend per level run, $0 of compute. Colab is never a default: it needs your browser.
+
+**Skip reading the brief** with `--accept-defaults`. One command then goes from the paper to the drafted rule:
+
+```bash
+./docker-audit.sh 2604.01342 --level L3 --unattended --accept-defaults   # stops once: the rule needs you
+./audit.sh 2604.01342 --approve rule
+./docker-audit.sh 2604.01342 --level L3 --unattended --accept-defaults   # the test and the report
+```
+
+The approval is recorded as `auto` in `approvals/<id>.txt`, `--status` shows "as drafted, not reviewed", and the
+report says that the scope and scale were chosen by the agent and not reviewed by a person, and gives each
+claim's "cannot show" limit next to its verdict. `--accept-defaults` only takes a brief that was never approved;
+it never approves the L3 rule, which is what makes a verdict credible. (In Docker, the brief is drafted inside
+the container and approved by `docker-audit.sh` on your machine, which then starts the container again.)
 
 What the script enforces, not the agent:
 

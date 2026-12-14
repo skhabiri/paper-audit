@@ -4,8 +4,9 @@
 any step above that says to tell me, show me or wait for my OK:
 
 1. **The approved brief `{{P}}/brief.md` is my answer.** Do what it says, at the scale it says, for the claims it
-   lists. Changes it lists under "Allowed without asking" are allowed when their condition holds; record each one
-   in the level file's notes.
+   marks `[x]`; claims marked `[ ]` are out of scope. Changes it lists under "Allowed without asking" are allowed
+   when their condition holds; record each one in the level file's notes. Copy each claim's "can show / cannot
+   show" line into the level file's notes: it limits how strong the result can be.
 2. **Stay inside it.** If the next step needs a decision the brief does not cover (another claim, more time,
    paid compute, a credential, a dataset licence, a change to the approved rule), do not guess. Write
    `{{P}}/BLOCKED.md`: what you were doing, the question, the options with their cost, and what is already done.

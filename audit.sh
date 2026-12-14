@@ -4,7 +4,7 @@
 #   ./audit.sh <arXiv ID | arXiv URL | paper.pdf> [--level L0|L1|L2|L3] [--code <git URL | folder>]
 #              [--claim "<claim text or table/figure reference>"]... [--model <name>] [--report-only]
 #              [--compute local|ssh|colab|runpod|lor|aws|azure|gcp] [--gpu <model>] [--host <ssh host>]
-#              [--unattended [--no-container]] [--approve brief|rule] [--status]
+#              [--unattended [--no-container] [--accept-defaults]] [--approve brief|rule] [--status]
 #
 # Levels run in order up to the one asked for (default L1); finished levels are skipped. L0 and L1 run
 # unattended; L2 and L3 open an interactive Claude Code session so you approve commands and the test rule.
@@ -21,7 +21,7 @@ usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' >&2; [[ -n ${1:-} ]] && ech
 [[ $# -ge 1 ]] || usage "no paper given. Example: ./audit.sh 2604.01342"
 SRC=$1; shift
 [[ $SRC == -* ]] && usage "the first argument must be the paper, got the option '$SRC'"
-LEVEL=L1; CODE=""; REPORT_ONLY=0; UNATTENDED=0; NO_CONTAINER=0; APPROVE=""; STATUS=0; CLAIMS=(); MODEL_ARGS=(); COMPUTE=""; GPU=""; HOST=""
+LEVEL=L1; CODE=""; REPORT_ONLY=0; UNATTENDED=0; NO_CONTAINER=0; ACCEPT=0; APPROVE=""; STATUS=0; CLAIMS=(); MODEL_ARGS=(); COMPUTE=""; GPU=""; HOST=""
 need_value() { [[ -n ${2:-} && ${2:-} != --* ]] || usage "$1 needs a value"; }
 while [[ $# -gt 0 ]]; do
   case $1 in
@@ -35,6 +35,7 @@ while [[ $# -gt 0 ]]; do
     --report-only) REPORT_ONLY=1; shift ;;
     --unattended) UNATTENDED=1; shift ;;
     --no-container) NO_CONTAINER=1; shift ;;
+    --accept-defaults) ACCEPT=1; shift ;;
     --approve) need_value "$1" "${2:-}"; APPROVE=$2; shift 2 ;;
     --status) STATUS=1; shift ;;
     *) usage "unknown option '$1'" ;;
@@ -42,6 +43,7 @@ while [[ $# -gt 0 ]]; do
 done
 [[ $LEVEL =~ ^L[0-3]$ ]] || usage "--level must be L0, L1, L2 or L3, got '$LEVEL'"
 [[ -z $APPROVE || $APPROVE == brief || $APPROVE == rule ]] || usage "--approve takes 'brief' or 'rule', got '$APPROVE'"
+(( ! ACCEPT || UNATTENDED || ${#APPROVE} )) || usage "--accept-defaults goes with --unattended"
 
 # --- 2. Identify the paper and fetch it -----------------------------------------------------------------
 if [[ -f $SRC ]]; then
@@ -70,13 +72,25 @@ approval_state() {  # missing | draft | approved | changed
   else echo changed; fi
 }
 in_container() { [[ -f /.dockerenv || -n ${PAPER_AUDIT_CONTAINER:-} ]]; }
+approved_how() { grep "^$1 " "$APPROVALS" 2>/dev/null | tail -1 | cut -d' ' -f4; }   # empty = by the user, auto = --accept-defaults
+record_approval() {  # $1 brief|rule, $2 "" or auto
+  local f; f=$(approval_file "$1")
+  mkdir -p approvals
+  echo "$1 $(sha "$f") $(date -u +%Y-%m-%dT%H:%M:%SZ)${2:+ $2}" >> "$APPROVALS"
+}
 
 if [[ -n $APPROVE ]]; then
   in_container && die "approve on your own machine, not inside the container:" "./audit.sh $ID --approve $APPROVE"
   f=$(approval_file "$APPROVE")
   [[ -s $f ]] || die "$f does not exist yet." "Run ./audit.sh $ID --level L$([[ $APPROVE == brief ]] && echo 2 || echo 3) --unattended to draft it."
-  mkdir -p approvals
-  echo "$APPROVE $(sha "$f") $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$APPROVALS"
+  if (( ACCEPT )); then  # used by docker-audit.sh --accept-defaults: approve an unreviewed draft, marked as such
+    [[ $APPROVE == brief ]] || die "--accept-defaults never approves the L3 rule; review it and run --approve rule."
+    [[ $(approval_state brief) == draft ]] || die "--accept-defaults approves only a brief never approved before." \
+      "This one was approved and then edited: review the change and run ./audit.sh $ID --approve brief"
+    record_approval brief auto
+    echo "[approved] $f as drafted (--accept-defaults: not reviewed by a person)"; exit 0
+  fi
+  record_approval "$APPROVE" ""
   echo "[approved] $f"
   echo "           sha256 $(sha "$f"), recorded in $APPROVALS. Any later edit needs a new approval."
   exit 0
@@ -90,7 +104,7 @@ if (( STATUS )); then
   done
   for a in brief rule; do
     st=$(approval_state $a); line="  $(basename "$(approval_file $a)"): $st"
-    [[ $st == approved || $st == changed ]] && line="$line (approved $(approved_at $a))"
+    [[ $st == approved || $st == changed ]] && line="$line (approved $(approved_at $a)$([[ $(approved_how $a) == auto ]] && echo ', as drafted, not reviewed'))"
     [[ $st == changed ]] && line="$line: edited after approval, approve again"
     [[ $st == draft ]] && line="$line: review it, then ./audit.sh $ID --approve $a"
     echo "$line"
@@ -201,8 +215,39 @@ if (( UNATTENDED )) && [[ $LEVEL == L2 || $LEVEL == L3 ]] && (( ! REPORT_ONLY ))
 fi
 
 # --- 3. Run the levels ----------------------------------------------------------------------------------
+hardware() {  # one line describing the machine the runs will use, for the brief's defaults
+  local os arch cores mem gpu disk where=""
+  os=$(uname -s); arch=$(uname -m)
+  if [[ $os == Darwin ]]; then cores=$(sysctl -n hw.ncpu); mem=$(( $(sysctl -n hw.memsize) / 1073741824 ))
+  else cores=$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN); mem=$(awk '/MemTotal/{printf "%d", $2/1048576}' /proc/meminfo 2>/dev/null); fi
+  if command -v nvidia-smi >/dev/null && nvidia-smi -L >/dev/null 2>&1; then
+    gpu=$(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null | paste -sd';' -)
+  elif [[ $os == Darwin && $arch == arm64 ]]; then gpu="Apple GPU (MPS), sharing the ${mem} GB memory"
+  else gpu="none"; fi
+  disk=$(df -Pk "$P" 2>/dev/null | awk 'NR==2{printf "%d", $4/1048576}')
+  in_container && where=" (inside the Docker container: these are the container's limits; no GPU unless passed in)"
+  [[ $COMPUTE == ssh ]] && where=" (this is the machine running audit.sh, not the ssh host $HOST: check that host instead)"
+  echo "$os $arch, ${cores:-?} CPU cores, ${mem:-?} GB memory, GPU: ${gpu}, ${disk:-?} GB free disk${where}"
+}
+
+approval_note() {  # how L2/L3 were approved, for the report
+  [[ -s $P/brief.md ]] || { echo "L2/L3 ran interactively (no brief): nothing to add."; return; }
+  local b r
+  case $(approval_state brief) in
+    approved) if [[ $(approved_how brief) == auto ]]; then b="the brief was accepted as drafted by the agent, without review (--accept-defaults)"
+              else b="the brief was approved by the user on $(approved_at brief)"; fi ;;
+    *) b="the brief is not approved in its current form" ;;
+  esac
+  case $(approval_state rule) in
+    approved) r="the L3 rule was approved by the user on $(approved_at rule)" ;;
+    missing) r="there is no L3 rule file" ;;
+    *) r="the L3 rule is not approved in its current form" ;;
+  esac
+  echo "L2/L3 ran unattended: $b; $r."
+}
+
 prompt() {  # the level's instructions, with the paper folder filled in
-  sed "s#{{P}}#$P#g; s#{{ID}}#$ID#g; s#{{RULE_APPROVED}}#${RULE_APPROVED:-}#g; s#{{COMPUTE}}#$COMPUTE#g; s#{{GPU}}#${GPU:-not set, choose from the L1 needs}#g; s#{{HOST}}#${HOST:-none}#g" "levels/$1.md"
+  sed "s#{{P}}#$P#g; s#{{ID}}#$ID#g; s#{{RULE_APPROVED}}#${RULE_APPROVED:-}#g; s#{{HARDWARE}}#${HARDWARE:-}#g; s#{{APPROVAL_NOTE}}#${APPROVAL_NOTE:-}#g; s#{{COMPUTE}}#$COMPUTE#g; s#{{GPU}}#${GPU:-not set, choose from the L1 needs}#g; s#{{HOST}}#${HOST:-none}#g" "levels/$1.md"
 }
 
 agent_outcome() {  # the agent's last message and cost, from its stream-json log
@@ -256,12 +301,23 @@ brief_caps() {  # read the caps of the approved brief
     "Set '- money cap (compute): \$0' and approve the brief again, or run L2/L3 interactively."
 }
 
+accept_brief() {  # --accept-defaults: take the drafted brief unread. Approvals are made outside the container only
+  if in_container; then
+    waiting "$P/brief.md is drafted; docker-audit.sh approves it as drafted (--accept-defaults) and starts again."
+  fi
+  record_approval brief auto
+  echo "[approved] $P/brief.md as drafted (--accept-defaults: not reviewed by a person)"
+}
+
 brief_gate() {  # an approved brief, or stop here
   case $(approval_state brief) in
-    missing) unattended brief brief.md "$READ_TOOLS"
-             waiting "the agent drafted $P/brief.md: the claims, scale and caps for the unattended run." \
-               "Read and edit it, then: ./audit.sh $ID --approve brief" "Then rerun the same command." ;;
-    draft)   waiting "$P/brief.md is not approved yet." "Read and edit it, then: ./audit.sh $ID --approve brief" ;;
+    missing) HARDWARE=$(hardware); unattended brief brief.md "$READ_TOOLS"
+             if (( ACCEPT )); then accept_brief
+             else waiting "the agent drafted $P/brief.md: the claims, scale and caps for the unattended run." \
+               "Read and edit it, then: ./audit.sh $ID --approve brief" "Then rerun the same command." \
+               "Or take it as drafted: add --accept-defaults to the command."; fi ;;
+    draft)   if (( ACCEPT )); then accept_brief
+             else waiting "$P/brief.md is not approved yet." "Read and edit it, then: ./audit.sh $ID --approve brief"; fi ;;
     changed) waiting "$P/brief.md changed after it was approved." "Check the change, then: ./audit.sh $ID --approve brief" ;;
   esac
   if [[ -s $P/BLOCKED.md && ! $P/BLOCKED.md -ot $APPROVALS ]]; then
@@ -346,6 +402,7 @@ fi
 # keep the previous report until the new one is written; put it back if this step fails or is interrupted
 [[ -s $P/report.md ]] && mv "$P/report.md" "$P/report.prev.md"
 trap '[[ ! -s $P/report.md && -s $P/report.prev.md ]] && mv "$P/report.prev.md" "$P/report.md" && echo "[warn] previous report kept" >&2' EXIT
+APPROVAL_NOTE=$(approval_note)
 unattended report report.md "$READ_TOOLS"
 rm -f "$P/report.prev.md"
 

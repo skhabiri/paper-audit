@@ -20,6 +20,11 @@ How phase A differs from the proposal below, decided while building it:
 - **A run whose brief or rule changed** has its level file moved to `logs/<level>_INVALID_<time>.md`.
 - **Unattended L3 runs once:** an existing `L3_test.md` is kept; delete it to run the test again.
 - `--compute ssh` is accepted with `--no-container` only, since the Docker route does not support `ssh` yet.
+- **Defaults and `--accept-defaults`** (added 2026-12-14, after phase A). The script detects the machine and the
+  agent drafts a brief whose every line runs as written: claims marked `[x]`/`[ ]`, a reduced scale with "can
+  show / cannot show" per claim, caps of 4 h and $10 per level run, $0 compute. `--accept-defaults` approves a
+  never-approved brief unread, recorded as `auto`; the report says so. It never approves the L3 rule. In Docker,
+  `docker-audit.sh` makes that approval on the host and restarts the container.
 
 ## 1. Goal
 

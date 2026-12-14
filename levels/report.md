@@ -8,4 +8,7 @@ Write the report for `{{P}}`.
    - A level that was not run is written as "not run" in the summary and its section says "Not run."
    - Verdicts use only: **holds**, **does not hold**, **inconclusive**, **not tested**. Without L3, a claim is
      "not tested" even if L0/L1 found strong flags; the flags go in the "Concerns" column.
+   - **How the run was approved:** {{APPROVAL_NOTE}} If a brief was accepted without review, say so in one plain
+     sentence in the summary ("The scope and scale of L2/L3 were chosen by the agent and not reviewed by a
+     person."). Where `{{P}}/brief.md` gives a claim's "cannot show" limit, state it next to that claim's verdict.
    - Keep it short and plain. Someone who has not read the paper should understand the summary.
