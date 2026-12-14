@@ -66,6 +66,13 @@ How phase A differs from the proposal below, decided while building it:
   round leaves fewer blocking findings open, up to 6. Without `--accept-rule` the reviewer is an **advisor**: it
   reviews each version of the rule a person is asked to approve (stage `advice`), its blocking findings are shown in
   the stop message, and the person decides; `--no-review` skips it.
+- *Negotiation (after the first DC rerun, 2026-12-14):* the second data check found that the amendment written to
+  fix the first one was itself wrong (a claim about PyTorch's shuffle order), because the rule reviewer that
+  approved it could not see the data. Now the agent that raised a point judges the answer and has the final say
+  (the reviewer before L2, the data checker after), the author may accept, counter or dispute with evidence,
+  and a ledger (`points.md`) tracks each point. Progress means a round closes a blocking point and reopens none;
+  a round without it is followed by a rulings round. Each negotiation has 6 rounds; the run has 4 negotiations
+  and 24 rounds, renewed only by a person's approval.
 
 ## 1. Goal
 

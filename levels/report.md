@@ -16,4 +16,7 @@ Write the report for `{{P}}`.
      has a section "Unresolved review points", list each point next to the verdict of the claim it concerns. If a
      person approved the rule over open review points, say so in the summary and list the points' numbers.
      If `{{P}}/data_check.md` lists L2 statements as wrong, correct them where the report uses them.
+     If the note says points were **ruled over the author's objection**, name each next to the verdict of the claim
+     it concerns, with the author's objection in a few words (from `rule_response.md` and the archived responses in
+     `logs/`), so a reader can see where the agents disagreed and who decided.
    - Keep it short and plain. Someone who has not read the paper should understand the summary.

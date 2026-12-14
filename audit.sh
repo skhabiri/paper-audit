@@ -106,10 +106,40 @@ data_check_state() {  # the data check of L3_rule.md as it is now: ok | problems
     "Data check: OK") echo ok ;; "Data check: PROBLEMS") echo problems ;; *) echo none ;;
   esac
 }
+# The negotiation ledger (points.md): read by --status, the report note and the negotiation itself
+POINT_RE='^- \*\*[RD][0-9]+(\.[0-9]+)?\*\* \[(blocking|advisory)\] (open|insist|ruling|resolved|conceded|ruled|noted):'
+CLOSED='(resolved|conceded|ruled|noted)'
+points() { grep -E "$POINT_RE" "$1" 2>/dev/null || true; }   # the ledger lines of a file
+point_ids() {  # $1 file, $2 status pattern, $3 blocking | advisory | "" (both): the IDs, sorted
+  points "$1" | grep -E "\[${3:-[a-z]+}\] $2:" | sed -E 's/^- \*\*([^*]+)\*\*.*/\1/' | sort -u || true
+}
+open_blocking() { point_ids "$1" '(open|insist|ruling)' blocking; }
+ledger_stage() { sed -n 's/^Negotiation: \([a-z]*\) round .*/\1/p' "$P/points.md" 2>/dev/null | tail -1 || true; }
+ledger_round() { sed -n 's/^Negotiation: [a-z]* round //p' "$P/points.md" 2>/dev/null | tail -1 || true; }
+ledger_seed() {  # $1 findings file: each finding becomes an open point (one without a tag counts as blocking)
+  grep -E '^- \*\*[RD][0-9]+(\.[0-9]+)?\*\*' "$1" | sed -E \
+    -e 's/^- \*\*([^*]+)\*\* \[(blocking|advisory)\] ?(.*)$/- **\1** [\2] open: \3/' \
+    -e '/\] open: /!s/^- \*\*([^*]+)\*\* ?(.*)$/- **\1** [blocking] open: \2/' | cut -c1-240 > "$P/points.md" || true
+}
+ledger_stamp() {  # $1 stage, $2 round: the script's own last line, then a copy with the logs
+  local t; t=$(mktemp "$P/.points.XXXX")
+  grep -v '^Negotiation: ' "$P/points.md" > "$t" || true; mv "$t" "$P/points.md"
+  echo "Negotiation: $1 round $2" >> "$P/points.md"
+  archive points.md "${1}_r${2}"
+}
+ledger_summary() {  # one line for --status and the report
+  local f=$P/points.md c
+  [[ -s $f ]] || return 0
+  c() { point_ids "$f" "$1" blocking | grep -c . || true; }
+  echo "$(ledger_stage) round $(ledger_round): $(open_blocking "$f" | grep -c . || true) blocking open, $(c resolved) resolved, $(c conceded) conceded by the raiser, $(c ruled) ruled over the author"
+}
+
 record_approval() {  # $1 brief|rule, $2 "" or auto
   local f; f=$(approval_file "$1")
   mkdir -p approvals
   echo "$1 $(sha "$f") $(date -u +%Y-%m-%dT%H:%M:%SZ)${2:+ $2}" >> "$APPROVALS"
+  # a person's approval of the rule renews the run's negotiation allowance
+  if [[ $1 == rule && -z ${2:-} && -d $P/logs ]]; then echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) reset" >> "$P/logs/negotiation.log"; fi
 }
 
 if [[ -n $APPROVE ]]; then
@@ -131,6 +161,10 @@ if [[ -n $APPROVE ]]; then
                  "Review the change and run ./audit.sh $ID --approve rule" ;;
       *) die "$f is already approved as it is." ;;
     esac
+    if [[ $(approval_state rule) == changed && $(data_check_state) == ok ]]; then   # amended after L2, settled with the data checker
+      record_approval rule auto-reviewed
+      echo "[approved] $f (--accept-rule: amendments settled with the data checker, not by a person)"; exit 0
+    fi
     case $(review_state) in
       accept) record_approval rule auto-reviewed
               echo "[approved] $f (--accept-rule: accepted by a separate reviewing agent, not by a person)" ;;
@@ -161,7 +195,7 @@ if (( STATUS )); then
   else echo "  report.md: not yet"; fi
   for a in brief rule; do
     st=$(approval_state $a); line="  $(basename "$(approval_file $a)"): $st"
-    how=$(approved_how $a); how=${how/auto-reviewed/, by the agent review, not by a person}
+    how=$(approved_how $a); how=${how/auto-reviewed/, settled by negotiation between agents, not by a person}
     how=${how/auto-closed/, after the review rounds ran out, open points set to the default}; how=${how/auto/, as drafted, not reviewed}
     [[ $st == approved || $st == changed ]] && line="$line (approved $(approved_at $a)$how)"
     [[ $a == rule && $st == approved && -z $(approved_how rule) && $(review_state) == changes ]] && \
@@ -171,8 +205,12 @@ if (( STATUS )); then
     [[ $st == draft ]] && line="$line: review it, then ./audit.sh $ID --approve $a"
     echo "$line"
   done
-  [[ -s $P/rule_review.md ]] && echo "  rule review: $(review_label), $(review_state) for the rule as it is now"
+  if [[ -s $P/rule_review.md ]]; then
+    if [[ $(review_state) == none && $(data_check_state) == ok ]]; then echo "  rule review: $(review_label), of the version before the amendments after L2 (those were settled with the data checker)"
+    else echo "  rule review: $(review_label), $(review_state) for the rule as it is now"; fi
+  fi
   [[ -s $P/data_check.md ]] && echo "  data check: $(data_check_state) for the rule as it is now"
+  [[ -s $P/points.md ]] && echo "  negotiation: $(ledger_summary)"
   [[ -f $P/compute.txt ]] && echo "  compute: $(sed -n 's/^COMPUTE_SAVED=//p' "$P/compute.txt")"
   last=$(ls -td "$P"/results/*/ 2>/dev/null | head -1 || true); [[ -n $last ]] && echo "  newest results: $last"
   if [[ -s $P/status.md ]]; then echo "  agent progress ($P/status.md, last lines):"; tail -5 "$P/status.md" | sed 's/^/    /'; fi
@@ -311,8 +349,8 @@ approval_note() {  # how L2/L3 were approved, for the report
   esac
   case $(approval_state rule) in
     approved) case $(approved_how rule) in
-                auto-reviewed) r="the L3 rule was approved automatically on $(approved_at rule) after a separate agent reviewed it (--accept-rule, $(review_label)), not by a person" ;;
-                auto-closed) r="the L3 rule was approved automatically on $(approved_at rule) after the agent review rounds ran out ($(review_label)) with points still open; each open point was set to the conservative default and is listed under 'Unresolved review points' in L3_rule.md; that closed version was not reviewed again and no person read it" ;;
+                auto-reviewed) r="the L3 rule was approved automatically on $(approved_at rule) after the author settled it with the agents that raised points on it (--accept-rule: the reviewer for the draft, $(review_label); the data checker for amendments after L2), not by a person" ;;
+                auto-closed) r="the L3 rule was approved automatically on $(approved_at rule) after the negotiation with the reviewer ended without agreement ($(review_label)); each open point was set to the conservative default and is listed under 'Unresolved review points' in L3_rule.md; that closed version was not reviewed again and no person read it" ;;
                 *) r="the L3 rule was approved by the user on $(approved_at rule)"
                    if [[ $(review_state) == changes ]]; then
                      r="$r, while the separate agent review of that same version still asked for changes (open points: $(open_points | sed -E 's/^- \*\*(R[0-9.]+)\*\*.*/\1/' | paste -sd, - | sed 's/^$/see rule_review.md/')); the user approved over them"
@@ -321,6 +359,13 @@ approval_note() {  # how L2/L3 were approved, for the report
     missing) r="there is no L3 rule file" ;;
     *) r="the L3 rule is not approved in its current form" ;;
   esac
+  local l="" ids f   # what the negotiations settled: points the raiser conceded, and points it ruled over the author
+  for f in "$P"/logs/points_*_final.md "$P/points.md"; do
+    [[ -s $f ]] || continue
+    ids=$(point_ids "$f" ruled blocking | paste -sd, -); [[ -n $ids ]] && l="$l ruled over the author's objection: $ids ($(basename "$f"));"
+    ids=$(point_ids "$f" conceded blocking | paste -sd, -); [[ -n $ids ]] && l="$l conceded to the author: $ids ($(basename "$f"));"
+  done
+  [[ -n $l ]] && r="$r. In the negotiation of the rule, points were$l see the ledgers and the rulings in rule_review.md / data_check.md"
   local t=""   # the L3a prompt writes one of these two lines into the rule's header
   grep -q '^Drafted before L2' "$P/L3_rule.md" 2>/dev/null && t=" The L3 rule was drafted before L2 ran, before any result was seen."
   grep -q '^Drafted after L2' "$P/L3_rule.md" 2>/dev/null && t=" The L3 rule was drafted after the L2 results were seen, so it is not blind."
@@ -328,7 +373,8 @@ approval_note() {  # how L2/L3 were approved, for the report
 }
 
 prompt() {  # the level's instructions, with the paper folder filled in
-  sed "s#{{P}}#$P#g; s#{{ID}}#$ID#g; s#{{RULE_APPROVED}}#${RULE_APPROVED:-}#g; s#{{ROUND}}#${ROUND:-}#g; s#{{MAX_ROUNDS}}#$MAX_ROUNDS#g; s#{{HARD_ROUNDS}}#$HARD_ROUNDS#g; s#{{STAGE}}#${STAGE:-}#g; s#{{REVIEW_INPUT}}#${REVIEW_INPUT:-}#g; s#{{REVIEW_HISTORY}}#${REVIEW_HISTORY:-none: this is the first round}#g; s#{{HARDWARE}}#${HARDWARE:-}#g; s#{{APPROVAL_NOTE}}#${APPROVAL_NOTE:-}#g; s#{{COMPUTE}}#$COMPUTE#g; s#{{GPU}}#${GPU:-not set, choose from the L1 needs}#g; s#{{HOST}}#${HOST:-none}#g" "levels/$1.md"
+  sed "s#{{P}}#$P#g; s#{{ID}}#$ID#g; s#{{RULE_APPROVED}}#${RULE_APPROVED:-}#g; s#{{ROUND}}#${ROUND:-}#g; s#{{NROUND}}#${NROUND:-}#g; s#{{RULING}}#$( (( ${RULING:-0} )) && echo yes || echo no)#g; s#{{HARD_ROUNDS}}#$HARD_ROUNDS#g; s#{{STAGE}}#${STAGE:-}#g; s#{{REVIEW_INPUT}}#${REVIEW_INPUT:-}#g; s#{{REVIEW_HISTORY}}#${REVIEW_HISTORY:-none: this is the first round}#g; s#{{HARDWARE}}#${HARDWARE:-}#g; s#{{APPROVAL_NOTE}}#${APPROVAL_NOTE:-}#g; s#{{COMPUTE}}#$COMPUTE#g; s#{{GPU}}#${GPU:-not set, choose from the L1 needs}#g; s#{{HOST}}#${HOST:-none}#g" "levels/$1.md"
+  if [[ -n ${NEGOTIATE:-} ]]; then NEGOTIATE=""; prompt negotiation; NEGOTIATE=1; fi
 }
 
 agent_outcome() {  # the agent's last message and cost, from its stream-json log
@@ -367,9 +413,9 @@ interactive() {  # L2 and L3: you approve every command and the test rule
 READ_TOOLS="Read Glob Grep Write Edit Bash(ls:*) Bash(find:*) Bash(wc:*)"
 CODE_TOOLS="$READ_TOOLS WebSearch WebFetch Bash(git clone:*) Bash(git -C:*) Bash(git log:*) Bash(git rev-parse:*) Bash(unzip:*)"
 RUN_TOOLS="Read Glob Grep Write Edit Bash WebSearch WebFetch"   # unattended L2/L3: any command, no approvals
-MAX_ROUNDS=${PAPER_AUDIT_REVIEW_ROUNDS:-3}   # rule reviews per stage; past this the loop goes on only while it progresses
-HARD_ROUNDS=${PAPER_AUDIT_REVIEW_HARD_ROUNDS:-6}   # never more reviews than this per stage; then conservative defaults
-MAX_DATA_CHECKS=2                            # data checks of the rule after L2 before a person is asked
+HARD_ROUNDS=${PAPER_AUDIT_REVIEW_HARD_ROUNDS:-6}     # rounds per negotiation (each approval starts a new one)
+RUN_NEGOTIATIONS=${PAPER_AUDIT_NEGOTIATIONS:-4}      # negotiations per run, renewed only by a person's approval
+RUN_ROUNDS=${PAPER_AUDIT_NEGOTIATION_ROUNDS:-24}     # rounds per run, renewed only by a person's approval
 
 waiting() {  # stop until the human acts; no report rebuild. Exit 3 = waiting for you
   echo; echo "[waiting] $1"; shift; for line in "$@"; do echo "          $line"; done; exit 3
@@ -468,22 +514,74 @@ approved brief (and rule). Read both, then continue from the files already in wo
   echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) [script] $name${ROUND:+ round $ROUND} finished: $out written" >> "$P/status.md"
 }
 
-# --- The L3 rule: drafted before L2, settled by a bounded author-reviewer loop, checked against the data after L2 ---
+# --- The L3 rule: drafted before L2, settled by negotiation, checked against the data after L2 -----------------
+# A negotiation: the agent that raised the points (the reviewer for the draft, the data checker after L2) judges the
+# author's answers and has the final say. points.md holds every point and its status; the script reads it to measure
+# progress. Each negotiation has HARD_ROUNDS rounds; the whole run has RUN_NEGOTIATIONS and RUN_ROUNDS, which only a
+# person's approval of the rule renews.
 archive() { [[ -s $P/$1 ]] && cp "$P/$1" "$P/logs/${1%.md}_${2}.md"; true; }   # keep each round's file with the logs
+note() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) [script] $*" >> "$P/status.md"; }
+neg_log() { mkdir -p "$P/logs"; echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*" >> "$P/logs/negotiation.log"; }
+since_reset() {  # "<negotiations> <rounds>" since a person last approved the rule
+  awk '$2 == "reset" {s = 0; n = 0; next} $2 == "start" {s++} $2 == "round" {n++} END {print s + 0, n + 0}' \
+    "$P/logs/negotiation.log" 2>/dev/null || echo "0 0"
+}
 
-review_rule() {  # $1 stage, $2 round. A fresh agent, read-only except its own file, judges L3_rule.md as it is now
-  local stage=$1 h saved=("${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}") prev
-  ROUND=$2; STAGE=$stage
-  h=$(sha "$P/L3_rule.md")
-  # what the reviewer gets from earlier rounds: their reviews, the author's answers, and the rule diff since the last review
-  REVIEW_HISTORY=$(ls "$P"/logs/rule_review_"${stage}"_r*.md "$P"/logs/rule_response_"${stage}"_r*.md 2>/dev/null | paste -sd' ' - || true)
-  prev=$(ls "$P"/logs/L3_rule_"${stage}"_r*.md 2>/dev/null | tail -1 || true)
+history_for() {  # $1 stage, $2 round: earlier judgements, the author's answers, earlier ledgers, the rule diff
+  local h prev
+  case $1 in
+    data) h=$(ls "$P"/logs/data_check_r*.md 2>/dev/null | paste -sd' ' - || true) ;;
+    *)    h=$(ls "$P"/logs/rule_review_"$1"_r*.md 2>/dev/null | paste -sd' ' - || true) ;;
+  esac
+  h="$h $(ls "$P"/logs/rule_response_"$1"_r*.md "$P"/logs/points_"$1"_r*.md 2>/dev/null | paste -sd' ' - || true)"
+  prev=$(ls "$P"/logs/L3_rule_"$1"_r*.md 2>/dev/null | tail -1 || true)
   if [[ -n $prev ]]; then
-    diff "$prev" "$P/L3_rule.md" > "$P/logs/rule_diff_${stage}_r${ROUND}.txt" || true
-    REVIEW_HISTORY="$REVIEW_HISTORY $P/logs/rule_diff_${stage}_r${ROUND}.txt"
+    diff "$prev" "$P/L3_rule.md" > "$P/logs/rule_diff_${1}_r${2}.txt" || true
+    h="$h $P/logs/rule_diff_${1}_r${2}.txt"
   fi
-  [[ -n ${REVIEW_HISTORY// /} ]] || REVIEW_HISTORY=""
-  cp "$P/L3_rule.md" "$P/logs/L3_rule_${stage}_r${ROUND}.md"
+  cp "$P/L3_rule.md" "$P/logs/L3_rule_${1}_r${2}.md"
+  h=$(echo $h); echo "${h:-none: this is the first round}"
+}
+
+ledger_finish() {  # $1 stage, $2 round, $3 judge's file: the ledger the judge wrote, checked against its verdict
+  local prev=$P/logs/points_${1}_r$(( $2 - 1 )).md open
+  LEDGER_MISSING=""
+  if [[ ! -s $P/points.md ]]; then
+    if [[ -s $prev ]]; then cp "$prev" "$P/points.md"; LEDGER_MISSING=1
+      note "negotiation $1 round $2: the judge wrote no points.md; the previous ledger was kept"
+    else ledger_seed "$3"; fi
+  fi
+  ledger_stamp "$1" "$2"
+  open=$(open_blocking "$P/points.md" | paste -sd, -)
+  [[ -n $open ]] || return 0
+  # blocking points still open in the ledger override a verdict that says the rule is settled
+  if [[ $1 == data ]]; then
+    [[ $(data_check_state) == ok ]] && printf '\n(Set by the script: points.md lists blocking points still open: %s.)\nData check: PROBLEMS\n' "$open" >> "$3"
+  else
+    [[ $(review_state) == accept ]] && printf '\n(Set by the script: points.md lists blocking points still open: %s.)\nVerdict: CHANGES NEEDED\n' "$open" >> "$3"
+  fi
+  true
+}
+
+ledger_progress() {  # $1 stage, $2 round: progress | stalled | cycle, against the ledger of the round before
+  local prev=$P/logs/points_${1}_r$(( $2 - 1 )).md cur=$P/points.md cp cc reopened missing new
+  [[ -s $prev ]] || { echo progress; return; }
+  cp=$(point_ids "$prev" "$CLOSED" blocking); cc=$(point_ids "$cur" "$CLOSED" blocking)
+  reopened=$(comm -23 <(echo "$cp") <(echo "$cc") | grep . | paste -sd, - || true)
+  missing=$(comm -23 <(point_ids "$prev" '[a-z]+') <(point_ids "$cur" '[a-z]+') | grep . | paste -sd, - || true)
+  new=$(comm -13 <(echo "$cp") <(echo "$cc") | grep -c . || true)
+  note "negotiation $1 round $2: $new blocking point(s) closed this round, $(open_blocking "$cur" | grep -c . || true) open${reopened:+; reopened: $reopened}${missing:+; dropped: $missing}"
+  if [[ -n $reopened || -n $missing || -n $LEDGER_MISSING ]]; then echo cycle
+  elif (( new >= 1 )); then echo progress
+  else echo stalled; fi
+}
+
+review_rule() {  # $1 stage (draft | advice), $2 round. A fresh agent, read-only except its own files, judges the rule
+  local stage=$1 h saved=("${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}")
+  ROUND=$2; NROUND=$2; STAGE=$stage
+  h=$(sha "$P/L3_rule.md")
+  REVIEW_HISTORY=$(history_for "$stage" "$ROUND")
+  [[ $stage == advice ]] || { NEGOTIATE=1; rm -f "$P/points.md"; }   # the judge writes the whole ledger anew
   (( ${#REVIEW_MODEL[@]} )) && MODEL_ARGS=("${REVIEW_MODEL[@]}")
   rm -f "$P/rule_review.md"
   unattended rule_review rule_review.md "$READ_TOOLS"
@@ -491,74 +589,122 @@ review_rule() {  # $1 stage, $2 round. A fresh agent, read-only except its own f
   [[ $(sha "$P/L3_rule.md") == "$h" ]] || die "the reviewing agent changed $P/L3_rule.md; its review does not count." \
     "Check the rule file (the change is not approved), then rerun."
   printf '\nReview round: %s %s\nReviewed rule sha256: %s\n' "$stage" "$ROUND" "$h" >> "$P/rule_review.md"   # by the script
+  if [[ $stage != advice ]]; then ledger_finish "$stage" "$ROUND" "$P/rule_review.md"; neg_log "round $stage $ROUND"; fi
   archive rule_review.md "${stage}_r${ROUND}"
-  echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) [script] rule review $stage round $ROUND: $(review_state)" >> "$P/status.md"
-  ROUND=""
+  note "rule review $stage round $ROUND: $(review_state)"
+  ROUND=""; NROUND=""; NEGOTIATE=""
 }
 
-revise_rule() {  # $1 stage, $2 round, $3 findings file (a review or the data check). The author answers each point
-  ROUND=$2; STAGE=$1; REVIEW_INPUT=$3
+data_run() {  # $1 negotiation round, or empty for the first check of this version of the rule
+  local n h
+  n=$(sed -n 's/^Data check round: //p' "$P/data_check.md" 2>/dev/null | tail -1 || true); n=$(( ${n:-0} + 1 ))
+  archive data_check.md "r$((n - 1))"
+  if [[ -n ${1:-} ]]; then
+    STAGE=data; NROUND=$1; NEGOTIATE=1; REVIEW_HISTORY=$(history_for data "$1"); rm -f "$P/points.md"
+  fi
+  rm -f "$P/data_check.md"
+  h=$(sha "$P/L3_rule.md")
+  ROUND=$n; unattended_run data_check "$(prompt data_check)" data_check.md; ROUND=""
+  printf '\nData check round: %s\nChecked rule sha256: %s\n' "$n" "$h" >> "$P/data_check.md"
+  if [[ -n ${1:-} ]]; then ledger_finish data "$1" "$P/data_check.md"; neg_log "round data $1"; fi
+  note "data check round $n${1:+ (negotiation round $1)}: $(data_check_state)"
+  NROUND=""; NEGOTIATE=""
+}
+
+revise_rule() {  # $1 stage, $2 round, $3 the judge's file. The author answers each point that is not closed
+  local hp=""
+  ROUND=$2; NROUND=$2; STAGE=$1; REVIEW_INPUT=$3; NEGOTIATE=1
+  [[ -s $P/points.md ]] && hp=$(sha "$P/points.md")
   rm -f "$P/rule_response.md"
   unattended_run rule_revise "$(prompt rule_revise)" rule_response.md rule
+  if [[ -n $hp && $(sha "$P/points.md" 2>/dev/null) != "$hp" ]]; then   # the ledger is the judge's: undo the author's edit
+    cp "$P/logs/points_${1}_r${2}.md" "$P/points.md"; note "the author edited points.md in round $2; the edit was undone"
+  fi
   archive rule_response.md "${1}_r${2}"
-  ROUND=""; REVIEW_INPUT=""
+  ROUND=""; NROUND=""; REVIEW_INPUT=""; NEGOTIATE=""
 }
 
-close_rule() {  # $1 stage, $2 round: the rounds are used up; the author sets each open point to the conservative default
+close_rule() {  # $1 stage, $2 round: no agreement; the author sets each unsettled point to the conservative default
   ROUND=$2; STAGE=$1; REVIEW_INPUT=$P/rule_review.md
   rm -f "$P/rule_response.md"
   unattended_run rule_close "$(prompt rule_close)" rule_response.md rule
   archive rule_response.md "${1}_close"
   grep -q '^## Unresolved review points' "$P/L3_rule.md" || die "the closing step did not list the open points in $P/L3_rule.md." \
     "Review the rule yourself and run ./audit.sh $ID --approve rule"
-  printf '\nClosed after %s review rounds with blocking points open. Each was set to the conservative default (see\n"Unresolved review points" in L3_rule.md). This closed version was not reviewed again.\nClosed rule sha256: %s\n' \
+  printf '\nClosed after %s rounds with blocking points unsettled. Each was set to the conservative default (see\n"Unresolved review points" in L3_rule.md). This closed version was not reviewed again.\nClosed rule sha256: %s\n' \
     "$2" "$(sha "$P/L3_rule.md")" >> "$P/rule_review.md"
-  echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) [script] rule review $1 closed after $2 rounds" >> "$P/status.md"
+  note "rule review $1 closed after $2 rounds"
   ROUND=""; REVIEW_INPUT=""
 }
 
-progressing() {  # $1 stage, $2 round: did this review leave fewer blocking findings open than the one before?
-  local prev=$P/logs/rule_review_${1}_r$(( $2 - 1 )).md cur pr
-  [[ -s $prev ]] || return 1
-  cur=$(blocking_count "$P/rule_review.md"); pr=$(blocking_count "$prev")
-  echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) [script] rule review $1 round $2: $cur blocking open (round $(( $2 - 1 )): $pr)" >> "$P/status.md"
-  (( cur < pr ))
+judge() { case $1 in draft) review_rule draft "$2" ;; data) data_run "$2" ;; esac; }
+judge_file() { case $1 in draft) echo "$P/rule_review.md" ;; data) echo "$P/data_check.md" ;; esac; }
+settled() { case $1 in draft) [[ $(review_state) == accept || $(review_state) == closed ]] ;; data) [[ $(data_check_state) == ok ]] ;; esac; }
+unsettled_lines() { points "$P/points.md" | grep -E '\] (open|insist|ruling):' | head -6 | cut -c1-160 || true; }
+neg_cap() {
+  waiting "the agents used the run's negotiation allowance ($1 since a person last approved the rule)." \
+    "Unsettled points ($P/points.md):" "$(unsettled_lines)" \
+    "Edit $P/L3_rule.md as needed, then: ./audit.sh $ID --approve rule, and rerun (your approval renews the allowance)."
+}
+neg_fallback() {  # $1 stage, $2 round, $3 why
+  note "negotiation $1 ended without agreement after round $2: $3"
+  if [[ $1 == draft ]]; then close_rule draft "$2"; return 0; fi
+  waiting "the data negotiation ended without agreement ($3); a person needs to look." \
+    "Unsettled points ($P/points.md):" "$(unsettled_lines)" \
+    "Edit $P/L3_rule.md (dated amendments), then: ./audit.sh $ID --approve rule, and rerun."
 }
 
-converge() {  # $1 stage (draft | data), $2 optional findings file that starts the loop. Ends with accept or closed
-  local stage=$1 r st
-  r=0; [[ $(review_stage) == "$stage" ]] && r=$(review_round); r=${r:-0}   # continue a loop an earlier run started
-  if [[ -n ${2:-} ]]; then revise_rule "$stage" "$r" "$2"; r=$((r + 1)); review_rule "$stage" "$r"; fi
+negotiate() {  # $1 stage (draft | data), $2 the findings that open it (the data check). Ends settled or closed, or waits
+  local stage=$1 r=0 ruling=0 confirm=0 prog s n
+  if [[ -s $P/points.md && $(ledger_stage) == "$stage" ]]; then r=$(ledger_round); r=${r:-0}   # continue it
+  else
+    [[ -s $P/points.md ]] && mv "$P/points.md" "$P/logs/points_$(ledger_stage)_final.md"
+    read -r s n < <(since_reset)
+    (( s >= RUN_NEGOTIATIONS )) && neg_cap "$s negotiations"
+    if [[ $stage == data ]] && ls "$P"/logs/*_data_r* >/dev/null 2>&1; then   # files of an earlier data negotiation
+      mkdir -p "$P/logs/earlier_data_$STAMP"; mv "$P"/logs/*_data_r* "$P/logs/earlier_data_$STAMP/"
+    fi
+    neg_log "start $stage"; note "negotiation $stage started"
+    if [[ -n ${2:-} ]]; then
+      ledger_seed "$2"; ledger_stamp "$stage" 0; cp "$P/L3_rule.md" "$P/logs/L3_rule_${stage}_r0.md"
+    elif [[ $stage == draft && $(review_stage) == draft && $(review_state) != none ]]; then   # a review from before the ledger
+      r=$(review_round); r=${r:-1}; ledger_seed "$P/rule_review.md"; ledger_stamp draft "$r"
+    fi
+  fi
+  if [[ $stage == draft && $(review_state) == none ]]; then r=$((r + 1)); review_rule draft "$r"; fi
   while :; do
-    st=$(review_state)
-    case $st in
-      accept|closed) return 0 ;;
-      none) r=$((r + 1)); review_rule "$stage" "$r" ;;
-      changes)
-        # past MAX_ROUNDS, go on only while each round leaves fewer blocking findings open; never past HARD_ROUNDS
-        if (( r >= HARD_ROUNDS )) || { (( r >= MAX_ROUNDS )) && ! progressing "$stage" "$r"; }; then
-          close_rule "$stage" "$r"; return 0
-        fi
-        revise_rule "$stage" "$r" "$P/rule_review.md"; r=$((r + 1)); review_rule "$stage" "$r" ;;
-    esac
-    [[ $(review_state) == none ]] && die "the review in $P/rule_review.md does not end with 'Verdict: ACCEPT' or 'Verdict: CHANGES NEEDED'." \
-      "Rerun to review again, or review the rule yourself and run ./audit.sh $ID --approve rule"
+    settled "$stage" && return 0
+    (( r >= HARD_ROUNDS )) && { neg_fallback "$stage" "$r" "the cap of $HARD_ROUNDS rounds"; return 0; }
+    read -r s n < <(since_reset)
+    (( n >= RUN_ROUNDS )) && neg_cap "$n rounds"
+    revise_rule "$stage" "$r" "$(judge_file "$stage")"
+    r=$((r + 1)); RULING=$(( ruling ? 1 : 0 )); judge "$stage" "$r"; RULING=0
+    settled "$stage" && return 0
+    if (( ruling )); then   # a rulings round: every blocking point must now be closed or carry a ruling
+      ruling=0; confirm=1
+      [[ -z $(point_ids "$P/points.md" '(open|insist)' blocking) ]] || { neg_fallback "$stage" "$r" "the rulings round left points without a ruling"; return 0; }
+    elif (( confirm )); then
+      neg_fallback "$stage" "$r" "the rulings were not all applied"; return 0
+    else
+      prog=$(ledger_progress "$stage" "$r")
+      if [[ $prog != progress ]]; then ruling=1; note "negotiation $stage round $r: $prog; the next round rules on every open point"; fi
+    fi
   done
 }
 
-accept_rule() {  # --accept-rule: settle the rule with the loop, then approve it (outside the container only)
-  converge "$@"
+accept_rule() {  # --accept-rule: settle the rule by negotiation, then approve it (outside the container only)
+  negotiate "$@"
   if in_container; then
-    waiting "the review loop settled $P/L3_rule.md ($(review_state)); docker-audit.sh approves it (--accept-rule) and starts again."
+    waiting "the negotiation settled $P/L3_rule.md; docker-audit.sh approves it (--accept-rule) and starts again."
   fi
-  if [[ $(review_state) == closed ]]; then record_approval rule auto-closed
-    echo "[approved] $P/L3_rule.md (--accept-rule: review rounds used up; open points set to the conservative default)"
+  if [[ $1 == draft && $(review_state) == closed ]]; then record_approval rule auto-closed
+    echo "[approved] $P/L3_rule.md (--accept-rule: no agreement; unsettled points set to the conservative default)"
   else record_approval rule auto-reviewed
-    echo "[approved] $P/L3_rule.md (--accept-rule: accepted by a separate reviewing agent, not by a person)"; fi
+    echo "[approved] $P/L3_rule.md (--accept-rule: settled with the agent that raised the points, not by a person)"; fi
 }
 
 rule_gate() {  # an approved rule before L2 runs (or before L3 if L2 is done already), or stop here
-  local st; st=$(approval_state rule)
+  local st stage; st=$(approval_state rule)
   if [[ $st == missing ]]; then
     unattended_run L3a_rule "$(prompt L3a_rule)" L3_rule.md
     st=draft
@@ -570,9 +716,9 @@ rule_gate() {  # an approved rule before L2 runs (or before L3 if L2 is done alr
              waiting "the test rule in $P/L3_rule.md waits for you. No test has run." "$(advice_summary)" \
              "Check that each rule judges only what its quoted claim says; edit as needed (each rerun gets a new advisory review of the edit)." \
              "Then: ./audit.sh $ID --approve rule, and rerun the same command." \
-             "Or let the agents settle it in a bounded loop and approve the result: add --accept-rule."; fi ;;
+             "Or let the agents negotiate it and approve the result: add --accept-rule."; fi ;;
     changed) if (( ACCEPT_RULE )) && [[ $(approved_how rule) == auto-* ]]; then
-               local stage; stage=$(review_stage); accept_rule "${stage:-data}"   # edited after approval: the data stage
+               stage=$(ledger_stage); accept_rule "${stage:-draft}"   # edited after an agent approval: finish that negotiation
              else advise_rule
                waiting "$P/L3_rule.md changed after it was approved." "$(advice_summary)" \
                  "Check the change, then: ./audit.sh $ID --approve rule"; fi ;;
@@ -596,37 +742,18 @@ advice_summary() {  # one paragraph for the waiting message
 }
 
 data_gate() {  # after L2: can the approved rule be applied to the data L2 produced? Shapes and counts only, no outcomes
-  local n
-  case $(data_check_state) in ok) return 0 ;; esac
-  n=$(sed -n 's/^Data check round: //p' "$P/data_check.md" 2>/dev/null | tail -1 || true); n=$(( ${n:-0} + 1 ))
-  if (( n > MAX_DATA_CHECKS )) && [[ $(approved_how rule) == auto-* ]]; then   # a person's new approval resets this
-    waiting "the rule failed $MAX_DATA_CHECKS data checks ($P/data_check.md); a person needs to look." \
-      "$(grep -E '^- \*\*D[0-9]+\*\*' "$P/data_check.md" | head -6)" \
-      "Edit $P/L3_rule.md (dated amendments), then: ./audit.sh $ID --approve rule, and rerun."
+  [[ $(data_check_state) == ok ]] && return 0
+  [[ $(data_check_state) == none ]] && data_run ""
+  [[ $(data_check_state) == ok ]] && return 0
+  [[ $(data_check_state) == problems ]] || die "$P/data_check.md does not end with 'Data check: OK' or 'Data check: PROBLEMS'." "Rerun to check again."
+  if (( ACCEPT_RULE )) && [[ $(approved_how rule) == auto-* ]]; then
+    accept_rule data "$P/data_check.md"   # the data checker and the author negotiate amendments; the checker judges
+  else
+    waiting "the data check found that $P/L3_rule.md cannot be applied as written to the L2 data:" \
+      "$(grep -E '^- \*\*D[0-9.]+\*\*' "$P/data_check.md" | head -6 | cut -c1-200)" \
+      "Amend the rule (dated amendments at its end), then: ./audit.sh $ID --approve rule, and rerun." \
+      "Or add --accept-rule to let the agents negotiate the amendments (not if a person approved the rule)."
   fi
-  archive data_check.md "r$((n - 1))"
-  rm -f "$P/data_check.md"
-  ROUND=$n; unattended_run data_check "$(prompt data_check)" data_check.md; ROUND=""
-  printf '\nData check round: %s\nChecked rule sha256: %s\n' "$n" "$(sha "$P/L3_rule.md")" >> "$P/data_check.md"
-  case $(data_check_state) in
-    ok) return 0 ;;
-    problems)
-      if (( n >= MAX_DATA_CHECKS )) && [[ $(approved_how rule) == auto-* ]]; then
-        waiting "the rule failed $n data checks ($P/data_check.md); a person needs to look." \
-          "$(grep -E '^- \*\*D[0-9]+\*\*' "$P/data_check.md" | head -6)" \
-          "Edit $P/L3_rule.md (dated amendments), then: ./audit.sh $ID --approve rule, and rerun."
-      elif (( ACCEPT_RULE )) && [[ $(approved_how rule) == auto-* ]]; then
-        rm -f "$P/rule_review.md"   # a new stage: the data check's findings start a fresh, bounded loop
-        accept_rule data "$P/data_check.md"
-        data_gate   # check the amended rule against the data again (bounded by MAX_DATA_CHECKS)
-      else
-        waiting "the data check found that $P/L3_rule.md cannot be applied as written to the L2 data:" \
-          "$(grep -E '^- \*\*D[0-9]+\*\*' "$P/data_check.md" | head -6)" \
-          "Amend the rule (dated amendments at its end), then: ./audit.sh $ID --approve rule, and rerun." \
-          "Or add --accept-rule to let the agents amend it (not if a person approved the rule)."
-      fi ;;
-    *) die "$P/data_check.md does not end with 'Data check: OK' or 'Data check: PROBLEMS'." "Rerun to check again." ;;
-  esac
 }
 
 if (( ! REPORT_ONLY )); then

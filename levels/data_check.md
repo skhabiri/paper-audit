@@ -4,7 +4,15 @@ as written** to that data, and that L2's statements about the code are right. Yo
 
 Read `{{P}}/L3_rule.md`, `{{P}}/L2_reproduce.md`, `{{P}}/brief.md`, and look at `{{P}}/results/`, `{{P}}/work/`
 and `{{P}}/code/`. You may run short read-only scripts (`uv run` in `{{P}}/work/`) that load results files.
-Write only `{{P}}/data_check.md` (and scratch scripts under `{{P}}/work/data_check/`).
+Write only `{{P}}/data_check.md` (and scratch scripts under `{{P}}/work/data_check/`), plus `{{P}}/points.md` when a
+negotiation section follows.
+
+**If a negotiation section follows**, you raised the open points in an earlier round and now judge the author's
+answers (stage `data`; earlier rounds: {{REVIEW_HISTORY}}). Read your earlier checks, the author's answers
+(`rule_response_data_*`), the previous ledger (`points_data_*`) and the diff of the rule. Check every amendment
+against the data and the code as carefully as the first time: run a short scratch check where an amendment states
+how the code or a library behaves. Apply the checks below to the changed text; earlier text was checked already.
+Write the whole ledger to `{{P}}/points.md`, and any rulings under "## Rulings" in `data_check.md`.
 
 **Blind to outcomes.** Read field names, shapes, counts of units, budgets, seeds and settings. Do **not** compute
 or look at the statistics the rule judges (who wins, error ratios, p-values, verdict quantities), and do not open
@@ -34,12 +42,13 @@ Write `{{P}}/data_check.md`:
 ## L2 statements checked
 - "<statement>" (L2 note <k>): correct / wrong: <what the code does, file:line>
 ## Findings
-- **D1** <claim>: <what cannot be applied as written, and the smallest change to the rule that fixes it>
+- **D{{ROUND}}.1** [blocking] <claim>: <what cannot be applied as written, and the smallest change to the rule that fixes it>
+- **D{{ROUND}}.2** [advisory] <claim>: <a wrong figure or wording that changes no verdict>
   (or "- None.")
 
 Data check: OK
 ```
 
-The last line is `Data check: OK` if no finding makes a rule impossible or wrong to apply as written; otherwise
-`Data check: PROBLEMS`. A wrong L2 statement that does not affect any rule is listed but is not a problem. End your
-turn when the file is written.
+A finding is **blocking** if it makes a rule impossible or wrong to apply as written; otherwise it is advisory. The
+last line is `Data check: OK` if no blocking point is open; otherwise `Data check: PROBLEMS`. A wrong L2 statement
+that does not affect any rule is listed (advisory) but is not a problem. End your turn when the files are written.

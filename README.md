@@ -403,7 +403,7 @@ step says what to choose and links to the details.
 | `--unattended` | run L2 and L3 without a session, inside an approved brief and rule. See [Run L2 and L3 unattended](#run-l2-and-l3-unattended) | off (interactive) |
 | `--no-container` | allow `--unattended` outside Docker | off |
 | `--accept-defaults` | with `--unattended`: take the brief as the agent drafted it, unread (marked as such in the report) | off |
-| `--accept-rule` | with `--unattended`: a separate agent reviews the L3 rule and the drafting agent answers, for 3 rounds or more while each round leaves fewer blocking points open (at most 6); the settled rule is approved and the test runs (marked as such in the report). See [Run L2 and L3 unattended](#run-l2-and-l3-unattended) | off |
+| `--accept-rule` | with `--unattended`: the L3 rule is settled by negotiation between its author and the agent that raised each point (a separate reviewer before L2, the data checker after), which has the final say; the settled rule is approved and the test runs (marked as such in the report). See [Run L2 and L3 unattended](#run-l2-and-l3-unattended) | off |
 | `--no-review` | with `--unattended` and without `--accept-rule`: skip the advisory review of the rule that you approve yourself | off (advisory review on) |
 | `--review-model` | the model for that review, for example a different one from the drafting agent's | as `--model` |
 | `--approve brief` / `--approve rule` | approve `papers/<id>/brief.md` or `papers/<id>/L3_rule.md` as they are now | none |
@@ -546,7 +546,7 @@ so. After L2, a **data check** (`levels/data_check.md`) confirms the rule can be
 every quantity it names exists, every gate can be met with the number of units there are, and L2's statements
 about the code are right. It reads field names, shapes and counts, never the outcomes the rule judges. It ends
 `Data check: OK` or `Data check: PROBLEMS`; problems are fixed by dated amendments to the rule, which need a new
-approval (at most two data checks before a person is asked).
+approval. With `--accept-rule` the data checker and the rule's author negotiate the amendments (below).
 
 **Defaults and the best match.** Each default is the safe, free choice. Where it differs from the paper's own
 setup (its GPU, full scale, seeds), the brief adds a `# best match:` comment with the setting closest to the paper,
@@ -581,24 +581,38 @@ that any reference is itself checked, that units sharing a source are not counte
 comparison is fair. It writes `papers/<id>/rule_review.md` with numbered findings, each **blocking** or
 **advisory**, ending `Verdict: ACCEPT` (no blocking finding open) or `Verdict: CHANGES NEEDED`.
 
-The two agents then converge in a **bounded loop**, run by the script:
+The two agents then **negotiate**, run by the script (`levels/negotiation.md`). The author does not simply
+apply every request, and the agent that raised a point has the final say:
 
-1. On CHANGES NEEDED, the drafting agent answers every finding (`levels/rule_revise.md`): it accepts it and
-   changes the rule, or rejects it with a reason the reviewer can check, in `rule_response.md`.
-2. A fresh review follows. The reviewer gets the earlier reviews, the answers and the diff of the rule. It may
-   keep an earlier finding only by saying why the answer fails, and may raise new blocking findings **only on
-   text that changed**: round 1 must cover everything.
-3. Three review rounds (`PAPER_AUDIT_REVIEW_ROUNDS`), and more only while each round leaves fewer blocking findings
-   open than the one before, up to 6 (`PAPER_AUDIT_REVIEW_HARD_ROUNDS`): a loop that is converging is not cut off,
-   one that is stuck is. If blocking findings are still open when it stops, the drafting agent sets each to the **most conservative default** (`levels/rule_close.md`): the change the
-   reviewer asked for when it only makes the rule stricter, otherwise the part becomes inconclusive or reported
-   only. The points are listed under "Unresolved review points" in the rule, and the report shows them next to
-   the verdicts they affect.
+1. **The author answers each point** (`levels/rule_revise.md`, in `rule_response.md`): `accept` (and change the
+   rule), `counter` (a different change, with its pros and cons), or `dispute` (change nothing, with evidence the
+   reviewer can check: a quote, a `file:line`, a count, a short check).
+2. **The raiser judges each answer** in the next round: `resolved`, `conceded` (the author is right), `insist` (one
+   sentence why, with evidence; once per point), or `ruling`: after a second disagreement it writes the exact text
+   the rule must contain, and the author applies it (`ruled`). New blocking points are allowed only on text that
+   changed; round 1 must cover everything.
+3. **A ledger, `papers/<id>/points.md`,** holds every point and its status. Only the raiser writes it; the script
+   reads it, undoes any edit by the author, and overrides a verdict that says "settled" while the ledger still has
+   blocking points open.
+4. **Progress** is measured from the ledger: a round makes progress if it closes at least one blocking point and
+   reopens or drops none. A round without progress is followed by a **rulings round**: the raiser must concede or
+   rule on every open point, and the author applies the rulings. If that does not settle it, or after 6 rounds
+   (`PAPER_AUDIT_REVIEW_HARD_ROUNDS`), the draft is closed with the **most conservative default** for each
+   unsettled point (`levels/rule_close.md`: the change the reviewer asked for when it only makes the rule stricter,
+   otherwise the part becomes inconclusive or reported only, listed under "Unresolved review points"); after L2,
+   a person is asked instead.
+5. **The same negotiation runs after L2.** If the data check finds problems, the **data checker** (which can run
+   short checks on the code and the data, never on the outcomes) judges the author's amendments, so a wrong
+   amendment is caught in the same negotiation.
+6. **Limits.** Each negotiation (each approval starts a new one) has its own 6 rounds. The whole run has at most 4
+   negotiations and 24 rounds (`PAPER_AUDIT_NEGOTIATIONS`, `PAPER_AUDIT_NEGOTIATION_ROUNDS`); then it stops for
+   you, and only your approval of the rule renews them.
 
-Every round's review, answer and rule diff is kept in `logs/`. The settled rule is approved as `auto-reviewed`
-(accepted) or `auto-closed` (rounds ran out); no person read it, so the report puts "rule reviewed by an agent, not
-a person: check the rule before citing" next to every **does not hold** verdict. If the data check after L2 finds
-problems, the same loop amends the rule, and the amended rule is checked against the data again.
+Every round's judgement, answers, ledger and rule diff are kept in `logs/`. The settled rule is approved as
+`auto-reviewed` (settled) or `auto-closed` (no agreement); no person read it, so the report puts "rule reviewed by
+an agent, not a person: check the rule before citing" next to every **does not hold** verdict, and names every
+point the raiser **ruled over the author's objection**, with the objection, so you can see where the agents
+disagreed and who decided.
 
 - `--review-model opus` (for example) runs the review on a different model from the drafting agent, so the two
   are less likely to share a blind spot. In Docker, a settled rule is approved by `docker-audit.sh` on your
@@ -796,7 +810,8 @@ run, including failures; report the settings where the claim holds too; every nu
 | `--unattended runs L2/L3 commands nobody approves` | `--unattended` outside Docker | use `./docker-audit.sh`, or add `--no-container` knowing what it exposes |
 | `... was changed during the run` | the brief or the rule changed while the agent ran | check the change; approve again if you made it; rerun (the invalid level file is in `logs/`) |
 | `[waiting] the data check found that ... cannot be applied` | the approved rule names a quantity L2 did not produce, or a gate no unit can meet | amend the rule (dated amendments), approve it again, rerun; or add `--accept-rule` if the rule was approved by the agents |
-| `[waiting] the rule failed 2 data checks` | the agents' amendments did not fix the rule | read `data_check.md`, amend the rule yourself, `--approve rule`, rerun |
+| `[waiting] the data negotiation ended without agreement` | a rulings round did not settle the amendments after L2 | read `points.md` and `data_check.md`, amend the rule yourself, `--approve rule`, rerun |
+| `[waiting] the agents used the run's negotiation allowance` | 4 negotiations or 24 rounds since a person last approved the rule | read `points.md`, edit the rule as needed, `--approve rule`, rerun (that renews the allowance) |
 | `report.md: out of date` (in `--status`) | a level finished after the report was written | `./audit.sh <paper> --report-only` |
 | `unknown --compute target` | a target with no runbook in `compute/` | use one of the listed targets, `ssh` with `--host`, or add a runbook |
 | `--compute ssh needs --host` | no machine named | add it to `~/.ssh/config` and pass `--host <name>` |
