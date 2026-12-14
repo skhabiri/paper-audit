@@ -1,0 +1,224 @@
+# Design note: running L2 and L3 without a human in the session
+
+Status: proposal, 2026-12-14. Nothing here is built. Tool versions checked: Claude Code 2.1.346 (`claude -p` has
+`--max-budget-usd`, `--permission-mode`, `--allowedTools`; no `--max-turns` is listed), macOS has no `timeout`.
+
+## 1. Goal
+
+Today L0 and L1 run unattended, but L2 and L3 are interactive sessions: someone has to sit with them, answer
+questions as they come and type `/exit`. The goal is to make L2 and L3 run unattended too, **for any ML paper**,
+while keeping what makes a verdict credible.
+
+The aims, in order:
+
+1. **Decisions before the run, not during it.** Every decision the human makes today goes into a file that is
+   reviewed and approved once, before the agent starts.
+2. **The test rule stays pre-registered and human-approved.** The agent can draft it; only the human can approve
+   it, and the script, not the agent, checks that the rule run is the rule approved.
+3. **Limits are enforced by the script.** Money, wall-clock time and machine lifetime are capped by `audit.sh` and
+   the compute provider, not by the agent's good behaviour.
+4. **Start and walk away.** The human is notified when the audit needs them or is finished.
+
+Non-goals: removing the human approvals of the budget and the rule; supporting targets that need a browser
+(Colab stays interactive); changing the level files, the report template or the folder layout.
+
+## 2. Where the human is needed today
+
+From the Hawkes 2604.01342 L2 and L3 runs (2026-12-13), about eight interactions in two sessions:
+
+| Kind | Examples | Can it move before the run? |
+|---|---|---|
+| Scope and plan | which claims, which settings, seeds, scale-downs to fit the hardware | yes: the brief (3.1) |
+| Money and hardware | which GPU, whether a paid machine starts | yes: a budget in the brief, enforced by the script (3.4) |
+| Approving the test rule | including sending it back with fixes | yes: approved as a file, outside the session (3.3) |
+| Steps only the human can do | running a Colab notebook in a browser, signing in | no: such targets stay interactive (3.5) |
+| Closing the session | `/exit`, background jobs blocking it | yes: unattended runs end by themselves |
+
+Two of those interactions fixed real problems: a plan that assumed hardware the account did not have, and a draft
+rule that judged a quantity the claim never bounded. The design keeps both catches: the first by reviewing the
+brief before L2, the second by reviewing the rule before L3 and by an automatic review pass (3.6).
+
+## 3. Components
+
+### 3.1 The brief: `papers/<id>/brief.md`
+
+L1 already lists the needs for L2 (GPU memory, framework, data, run time). L1 also writes a **proposed brief** in
+a fixed format:
+
+```
+# Brief: <paper title> (<id>)
+## Claims to reproduce (L2)
+- C1: <quote, page/table> | setting: ... | scale: full / reduced (how) | seeds: n
+## Claims to test (L3)
+- C3: <quote> | why it may not hold: ... | test idea: ...
+## Compute
+- target: local | ssh <host> | runpod | lor | aws | azure | gcp
+- GPU: <model and count, or none>
+- money cap (compute): $<n>     agent cap (tokens): $<n>     wall clock: <h> h
+## Known blockers
+- <gated dataset needing a token, missing code, GPU memory, licence>
+## Allowed without asking
+- <for example: reduce seeds from 5 to 3 if quick shows a run takes over 1 h>
+```
+
+The human edits it, then approves it with `./audit.sh <id> --approve brief`. The last section matters: it is
+where expected adjustments are allowed in advance, so the agent does not have to stop for them.
+
+### 3.2 Unattended L2
+
+With an approved brief, `./audit.sh <id> --level L2 --unattended` runs L2 as `claude -p`, like L0 and L1, with:
+
+- the level prompt plus the brief, and the instruction: **stay inside the brief**. If something needs a decision
+  outside it (more money, a different claim, a dataset that needs credentials), write `papers/<id>/BLOCKED.md`
+  with the question and the options, stop every background job and end.
+- `--max-budget-usd` from the brief's agent cap (it applies to API billing; with a subscription the wall-clock
+  cap below is the real limit).
+- a **wall-clock watchdog** in `audit.sh` (a background `sleep` plus `kill`, since macOS has no `timeout`).
+- tool permissions wide enough to build environments and run code (section 4 says where that is safe).
+
+After a block, the human answers by editing the brief, approves it again and reruns; the agent continues from the
+files already in `work/`, `results/` and `logs/`.
+
+### 3.3 L3 in two steps: draft the rule, approve it, run it
+
+- **L3a, unattended:** the agent writes the rule section of `L3_test.md` (hypothesis, test, settings, seeds,
+  "does not hold if ..."), plus the plan for `work/run.sh`, and stops. No experiment runs.
+- **Approval:** the human reads it, edits it if needed, and runs `./audit.sh <id> --approve rule`. The script
+  records the **sha256 of the rule section** and the UTC time in `papers/<id>/approvals.txt`.
+- **L3b, unattended:** the script checks the hash first and refuses to run if the rule section changed since the
+  approval. The agent builds the test, runs `quick` then `full` and applies the rule exactly as written.
+  A change is possible only as a dated amendment, which needs a new `--approve rule` before the run it affects.
+
+This keeps the pre-registration property ("rule before run", CLAUDE.md rule 4) and makes it checkable by a
+script, which is stronger than today, where the approval exists only in the session transcript.
+
+### 3.4 Limits enforced outside the agent
+
+| Limit | Where it is enforced |
+|---|---|
+| Agent spend | `claude -p --max-budget-usd` (API billing) |
+| Wall clock per level | watchdog in `audit.sh`; on expiry the agent is killed, background jobs are killed by process group, and a note goes to `BLOCKED.md` |
+| Compute money | the brief's cap; for paid targets the agent may only start machines through a small helper that checks the cap and sets a **lifetime (TTL)** on the machine |
+| Machine lifetime | the provider's own auto-stop or termination time where it exists; otherwise a remote `shutdown` scheduled at start, so the machine dies even if the agent and the laptop do not come back |
+
+The rule in `compute/common.md` ("nothing paid starts without my OK") becomes: nothing paid starts outside the
+approved brief.
+
+### 3.5 Which compute targets can run unattended
+
+| Target | Unattended? | Why |
+|---|---|---|
+| `local` | yes | no money; wall clock only |
+| `ssh` (a machine the human started) | yes | no money spent by the agent |
+| `runpod`, `lor`, `aws`, `azure`, `gcp` | yes, with a cap and a TTL | they have command line tools and APIs; this is Docker phase 3 |
+| `colab` | no | needs the human's browser and Google sign-in |
+
+L1 says in the brief which targets fit the paper; `audit.sh` refuses `--unattended` with `colab`.
+
+### 3.6 Automatic review before results count
+
+After L2 and after L3b, a fresh agent with **read-only tools** checks the level file against a checklist and
+writes `papers/<id>/review_<level>.md`:
+
+- Does each rule test what the quoted claim says, and only that?
+- Does every number name a results or log file, and does that file contain it?
+- Is the reference used for correctness itself checked (for example against a float64 or brute-force version)?
+- Do the files contain personal paths, tokens or hostnames?
+- Were all runs reported, including failed ones and those where the claim holds?
+
+A finding marked "blocking" sends the level back once, with the review as input; if it is still blocking, the
+audit stops with `BLOCKED.md`. The report includes the review's findings. This is a cheap second look, not a
+replacement for the human approving the rule.
+
+### 3.7 A fixed run contract
+
+Every L2 and L3 provides `work/run.sh quick|full`, writing `results/<UTC time>_<mode>/` with `result.json` (a
+fixed schema: claim, setting, metric, value, seeds, source log) and, for L3, `VERDICT.txt`. The script always
+runs `quick` first and starts `full` only if `quick` succeeded and its time and memory, scaled up, fit the brief's
+caps. All three papers already tested followed this pattern by hand.
+
+### 3.8 Notifications
+
+When an audit ends, blocks or needs an approval, `audit.sh` runs the command in `PAPER_AUDIT_NOTIFY` (if set)
+with a one-line message, for example a desktop notification or an `ntfy` push. Nothing is sent by default; the
+message names the paper ID and the state, never results or paths.
+
+### 3.9 Later: batch triage
+
+`./audit.sh --batch papers.txt` runs L0 and L1 on a list and writes a table ranking the claims by how testable
+they are within a given budget. The human picks from it, and the picks become each paper's brief.
+
+## 4. Safety: unattended means commands nobody approves
+
+In an interactive session the human approves each command. Unattended L2/L3 removes that, while running the
+authors' downloaded code. So:
+
+- **Docker by default.** `--unattended` for L2/L3 runs only through `docker-audit.sh`, where the container sees
+  only `papers/<id>/` (Docker design note, section 6). Inside the container, wide tool permissions are acceptable.
+- **The plain route needs an explicit opt-in** (`--unattended --no-container`), with a warning that the agent and
+  the authors' code then have the user's home directory, SSH keys and credentials within reach.
+- **The credential in the container** is exposed to the authors' code either way. Recommend an API key with a
+  spending limit for unattended runs, as the Docker note does.
+- **Network stays open** (packages and datasets must download). Restricting it is an open question (section 9).
+
+## 5. What stays human
+
+1. Approving the brief: claims, scale, money and time caps.
+2. Approving the L3 rule, and every amendment.
+3. Anything that needs the human's accounts or browser.
+4. Reading the report before citing any verdict.
+
+These are sign-offs at fixed points, not interruptions during a run.
+
+## 6. Command line changes
+
+| Option | Meaning |
+|---|---|
+| `--unattended` | run L2 / L3a / L3b with `claude -p` instead of an interactive session |
+| `--approve brief` / `--approve rule` | record the sha256 and time of the brief or rule section in `approvals.txt` |
+| `--status` | print the state: which levels are done, what waits for approval, the contents of `BLOCKED.md` |
+| `--no-container` | allow `--unattended` outside Docker, with a warning |
+
+Without `--unattended`, everything works as today; the interactive route stays the default until the unattended
+one has been tested on several papers.
+
+## 7. Files to change
+
+| File | Change |
+|---|---|
+| `audit.sh` | `--unattended`, `--approve`, `--status`; hash check before L2 and L3b; watchdog; review step; `PAPER_AUDIT_NOTIFY` |
+| `levels/L1_code.md` | write `brief.md` in the format of 3.1 |
+| `levels/L2_reproduce.md` | an unattended variant: stay inside the brief, `BLOCKED.md`, quick before full |
+| `levels/L3_test.md` | split into L3a (rule only) and L3b (run against the approved rule) |
+| `levels/review.md` | new: the checklist of 3.6 |
+| `compute/common.md` | "inside the approved brief" instead of asking; TTL required for paid targets |
+| `docker-audit.sh` | pass `--unattended` through; the container is the default place for it |
+| `README.md` | a section on unattended runs, the approvals and their limits |
+
+## 8. Phases
+
+1. **A: brief, approvals, limits, on `local`.** Sections 3.1–3.4 and 3.7, unattended only for `local` and `ssh`
+   and only in Docker. No paid compute.
+2. **B: review pass and notifications** (3.6, 3.8).
+3. **C: paid cloud targets** with cap and TTL (3.4, 3.5). This is the same work as Docker phase 3.
+4. **D: batch triage** (3.9).
+
+**Test for phase A:** rerun a paper already audited by hand (DC 2604.17560 C4 or Hawkes C3, both CPU-feasible)
+from a fresh folder with `--unattended`, and compare: the same verdict, the number of human touches (target: two
+approvals), the time, and anything the review pass caught or missed compared with the interactive run.
+
+## 9. Risks and open questions
+
+1. **Fewer mid-course catches.** A human who sees a bad plan or a misread claim mid-run stops it at once; an
+   unattended agent may spend its whole budget first. The brief review, the quick-before-full gate and the review
+   pass reduce this; how much is what the phase A test measures.
+2. **Subscription usage limits.** With a Claude plan token, a long run can stop at the usage limit. `audit.sh`
+   should detect this, write `BLOCKED.md` and allow a resume, not lose the work.
+3. **`--max-budget-usd` covers API billing only.** With a subscription, the wall clock is the only spend limit on
+   the agent's side.
+4. **Is a hash of the rule enough?** It proves the rule file did not change after approval. It does not prove the
+   code implements the rule; that is the review pass's job, and a human reading `work/` remains the strongest check.
+5. **Network restriction.** An allowlist of package and dataset hosts would make the container safer, but each
+   paper needs different hosts. Open.
+6. **Review agent quality.** The same model reviewing its own kind of work may share its blind spots. A different
+   model for the review is worth testing.
