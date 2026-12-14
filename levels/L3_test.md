@@ -29,3 +29,6 @@ Goal: a fair test of each chosen claim, with the pass/fail rule fixed before any
 - **Where the claim holds:** ...
 - **Rerun:** `bash {{P}}/work/run.sh quick`
 ```
+6. When the file is written, stop every background job you started (runs, watchers, `sleep` loops) and say so,
+   so that `/exit` closes the session and the report can be rebuilt. A session with a background job still running
+   does not close on `/exit`.

@@ -34,8 +34,8 @@ you stay in control:
 - Whether it then asks before each command depends on Claude Code's permission mode, which you can switch with
   Shift+Tab in the session. In the default mode you approve each command. In auto mode it runs them without asking,
   but the rules in `compute/common.md` still require your OK before anything that costs money.
-- Long runs go to the background with their logs. Keep the session open until it says the level file is written,
-  then type `/exit`; the script then rebuilds the report.
+- Long runs go to the background with their logs. Keep the session open until it says the level file is written
+  and its background jobs are stopped, then type `/exit`; the script then rebuilds the report.
 
 At the end, **`report.md`** gives, for each claim: a verdict (**holds**, **does not hold**, **inconclusive** or
 **not tested**), the concerns found, the evidence (paper vs measured, with source files), where the claim does
@@ -301,7 +301,9 @@ step says what to choose and links to the details.
      [`compute/`](compute/) says what to paste (for example [`compute/runpod.md`](compute/runpod.md)); for Colab,
      follow [Running on Colab](#running-on-colab).
    - When the agent says `L2_reproduce.md` is written, type `/exit`. The script then rebuilds `report.md`
-     (one more short agent run). If you close the session another way (for example Ctrl-C twice), there is no
+     (one more short agent run). `/exit` does not close a session while a background job is still running (the
+     footer shows "1 shell" or similar, and you land on a screen saying "session still running"): ask the agent to
+     stop its background jobs and type `/exit` again, or press Ctrl-X on that screen to stop the session. If you close the session another way (for example Ctrl-C twice), there is no
      rebuild; run `./audit.sh <id> --report-only` later.
 5. **Test (L3).** `./audit.sh <id> --level L3` (the target from L2 is reused, from `compute.txt`; add `--compute`
    to change it).
@@ -330,6 +332,10 @@ step says what to choose and links to the details.
      `did not write ...`: continue the same session with the `claude --resume <id>` line Claude Code printed when it
      closed, then run `./audit.sh <id> --report-only` when the level file is written. Or rerun the level command,
      which starts that level again from the beginning.
+   - **The session will not close** (`/exit` leaves you on a "session still running" screen, or nothing happens):
+     a background job is still running. Ask the agent to stop it and type `/exit` again, or press Ctrl-X on that
+     screen. If it is still stuck, stop Claude Code (Ctrl-C twice) and run `./audit.sh <id> --report-only`; the
+     level file is already written, so nothing is lost.
    - **Redoing a level:** delete its file (for example `L2_reproduce.md`) and rerun. L3 opens a new session every
      time you run it, so say in your first message whether to continue the existing `L3_test.md` or add a new test.
    - **A paid machine after any failure:** check in the provider's console that it is stopped or removed. A machine

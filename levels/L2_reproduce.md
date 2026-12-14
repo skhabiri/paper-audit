@@ -26,3 +26,6 @@ Goal: run the authors' code on the setting behind each headline number and see w
 ## Notes
 <deviations from the authors' setup and why; anything that failed, with its log>
 ```
+6. When the file is written, stop every background job you started (runs, watchers, `sleep` loops) and say so,
+   so that `/exit` closes the session and the report can be rebuilt. A session with a background job still running
+   does not close on `/exit`.

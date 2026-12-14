@@ -164,7 +164,7 @@ unattended() {  # L0, L1 and the report: limited tools, no approvals needed
 
 interactive() {  # L2 and L3: you approve every command and the test rule
   local name=$1 out=$2
-  echo "[run] $name (interactive: approve commands as they come; type /exit when $out is written)"
+  echo "[run] $name (interactive: approve commands as they come; when $out is written and no background job is left, type /exit)"
   claude "$(prompt "$name")" "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" || warn "the $name session ended with an error."
   check_written "$name" "$out"
 }
