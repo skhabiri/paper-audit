@@ -85,7 +85,7 @@ fi
 TTY=(); [[ -t 0 && -t 1 ]] && TTY=(-it)
 USR=(); [[ $(uname -s) == Linux ]] && USR=(--user "$(id -u):$(id -g)")  # Docker Desktop maps file owners itself
 
-exec docker run --rm --init "${TTY[@]+"${TTY[@]}"}" "${USR[@]+"${USR[@]}"}" \
+exec docker run --rm --init --shm-size=2g "${TTY[@]+"${TTY[@]}"}" "${USR[@]+"${USR[@]}"}" \
   --hostname paper-audit \
   "${MOUNTS[@]}" \
   -v paper-audit-claude:/home/auditor/.claude \

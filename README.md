@@ -223,8 +223,11 @@ export ANTHROPIC_API_KEY=...                   # an API key; the image has no cr
   the container (`uv sync --frozen`) without touching the Mac's `.venv`; an L0 run and report from a local PDF,
   signed in with a Claude subscription token, with no home-folder paths in the files or logs it wrote. On an NVIDIA
   GPU (RunPod pod started from the published `v0.2` image, RTX A4000, driver 595): `gpu-check` found the GPU and
-  PyTorch 2.7.1 (CUDA 12.6) ran on it. Not yet tested in Docker: L1, the interactive L2/L3 sessions, and an audit
-  run on a GPU.
+  PyTorch 2.7.1 (CUDA 12.6) ran on it. An interactive L2 session on CPU (a scratch copy of 2604.17560: environment
+  sync, the agent's runs, `L2_reproduce.md`, then the report rebuild on `/exit`), whose synthetic-SDL seed 0 matched
+  the earlier run on the Mac (ℓ1 error 0.0862 vs 0.0856, overlapping bands). That run found Docker's 64 MB
+  `/dev/shm` too small for PyTorch data loaders; `docker-audit.sh` now passes `--shm-size=2g`. Not yet tested in
+  Docker: L1, L3, and an audit run on a GPU.
 - **Check a GPU.** `gpu-check` in the image prints the GPU and whether PyTorch can use it, e.g.
   `docker run --rm --gpus all ghcr.io/skhabiri/paper-audit:v0.2 gpu-check` on a Linux machine with an NVIDIA GPU,
   or `gpu-check --wait` as a cloud pod's start command (it then stays up so you can read the logs; remove the pod
