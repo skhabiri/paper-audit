@@ -18,6 +18,11 @@ labels.
   work; `compute/lor-guard.sh` calls the real `lor`. Commands that name the real binary are denied with
   `--disallowedTools`. Needed because Lor shows no approval card for runs from your own sign-in. Tested with an
   agent: the wrapper and the deny rules both refused; not proof against an agent determined to get around them.
+- **Batches of papers** (`batch.sh`, phase D of the design note). Runs `audit.sh` on a list, one call per paper and
+  `--jobs` at a time; per-paper options on each line, including its own `--level`; `--docker` runs each paper in the
+  container (unattended L2/L3 in a batch needs it or `--no-container`); skips papers already done at that level; writes
+  `batches/<name>/summary.md` and, after a triage (L0/L1) batch, `ranking.md`, where one agent ranks every claim by
+  testability, value and cost (`levels/batch_rank.md`).
 - **README: a blind rule needs `--level L3` from the start.** Running L2 and L3 as separate commands writes the rule
   after L2's results exist (the LLQR report says so).
 

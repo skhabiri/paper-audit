@@ -9,7 +9,7 @@ v0.6 and v0.7 images on 2604.17560 (2026-12-15: rule settled by agents, a Docker
 L3, a wall-clock stop continued with `--reuse`). Phase A comparison with an interactive audit done on 2026-12-15
 (Hawkes, same scale, CPU; result in section 8); at a paper's full scale on GPUs once: LLQR 2605.04230 on Lor, 2026-12-15 (L2 and L3, 0 human touches after the brief edits).
 Phase B: the review pass (3.6) is built, as the negotiation described below; notifications (3.8) are not.
-Phase C: started with `lor` (2026-12-15, the LLQR audit at full scale on GPUs); other paid targets not started. Phase D not started. Versions: `CHANGELOG.md`. Tool versions checked: Claude Code 2.1.346 (`claude -p` has `--max-budget-usd`,
+Phase C: started with `lor` (2026-12-15, the LLQR audit at full scale on GPUs); other paid targets not started. Phase D: batch triage built (`batch.sh`, 2026-12-15). Versions: `CHANGELOG.md`. Tool versions checked: Claude Code 2.1.346 (`claude -p` has `--max-budget-usd`,
 `--permission-mode`, `--allowedTools`; no `--max-turns` is listed), macOS has no `timeout`.
 
 How phase A differs from the proposal below, decided while building it:
@@ -242,8 +242,10 @@ message names the paper ID and the state, never results or paths.
 
 ### 3.9 Later: batch triage
 
-`./audit.sh --batch papers.txt` runs L0 and L1 on a list and writes a table ranking the claims by how testable
-they are within a given budget. The human picks from it, and the picks become each paper's brief.
+Built 2026-12-15 as `batch.sh` (a separate script, so each paper runs in its own `audit.sh` call):
+`./batch.sh papers.txt` runs L0 and L1 on a list and writes `batches/<name>/summary.md` and `ranking.md`, an
+agent's table ranking every claim by testability, value and cost. The human picks from it, and the picks become
+each paper's brief. The same script runs a list to L2/L3 with `--unattended` (each brief still approved per paper).
 
 ## 4. Safety: unattended means commands nobody approves
 

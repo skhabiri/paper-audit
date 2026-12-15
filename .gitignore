@@ -19,3 +19,4 @@ papers/*/work/mac_check_out/
 papers/*/results/**/*.tgz
 papers/*/results/**/hashes_train45k.csv
 papers/*/work/code_*/
+batches/*/logs/

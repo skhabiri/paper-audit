@@ -1164,6 +1164,37 @@ each report states its scale.
 ./docker-audit.sh 2610.37906 --model sonnet            # a cheaper model
 ```
 
+### A batch of papers
+
+```bash
+./batch.sh papers.txt --jobs 2                         # triage: L0 and L1 for every paper, then a ranking of the claims
+./batch.sh papers.txt --unattended --docker --jobs 2   # papers whose line asks for L2/L3 run them in the container
+./batch.sh papers.txt --status                         # the summary table again, from what is on disk
+```
+
+`papers.txt` lists one paper per line, with that paper's own options (`#` starts a comment). A `--level` on a line
+is that paper's level; the other papers use the batch's `--level` (default L1):
+
+```text
+2605.04230 --level L3 --code https://github.com/SimonDufLab/LLQR --claim "Table 1: ResNet-18 on CIFAR-100"
+https://arxiv.org/abs/2110.01950
+papers/pdfs/some-paper.pdf
+```
+
+A paper at L2 or L3 runs unattended, so the batch then needs `--unattended`, and where to run it: `--docker` runs
+each paper through `docker-audit.sh`, in the container (recommended: see [Docker or not](#docker-or-not)), and
+`--no-container` runs it on your machine. Each one still needs its brief approved: the first run drafts it and stops
+for you (the summary says so), unless `--accept-defaults`.
+
+[`batch.sh`](batch.sh) runs `audit.sh` once per paper, `--jobs` at a time, so a paper that fails or stops for you
+does not stop the others. A paper whose level is already done is skipped (`--redo` runs it again). It writes
+`batches/<name>/summary.md` (per paper: title, level reached, what to do next, the verdicts, the agent's cost) and, for
+an L0/L1 batch, `ranking.md`: one agent reads every L0 and L1 and ranks all the claims by whether they can be
+tested, the value of testing them, and the cost (holding up counts as much as failing); it covers the papers run
+to L0/L1. Pick from it, then put `--level L3` on those papers' lines and run the list again: the papers already
+triaged are skipped. Options after the list file apply to every paper: `--level` (the default), `--docker`,
+`--model`, `--compute`, `--gpu`, `--unattended`, `--no-container`, `--accept-defaults`, `--reuse`.
+
 ### Hands-off: from the paper to a tested report
 
 ```bash
@@ -1351,6 +1382,7 @@ To see what the agent did in any level, open its log in `papers/<id>/logs/`. Eac
 |---|---|
 | 📘 [`README.md`](README.md) · [`CHANGELOG.md`](CHANGELOG.md) | this guide · what each version changed |
 | ⚙️ [`audit.sh`](audit.sh) | the run command |
+| 📚 [`batch.sh`](batch.sh) | runs `audit.sh` on a list of papers; writes `batches/<name>/summary.md` and a ranking of the claims |
 | 📜 [`CLAUDE.md`](CLAUDE.md) | the rules the agent follows in every level |
 | 📝 [`levels/`](levels/) | instructions for each level: [`L0_read.md`](levels/L0_read.md), [`L1_code.md`](levels/L1_code.md), [`L2_reproduce.md`](levels/L2_reproduce.md), [`L3_test.md`](levels/L3_test.md), [`report.md`](levels/report.md); the warning signs, [`checklist.md`](levels/checklist.md) |
 | 🤖 [`levels/`](levels/) (unattended) | [`brief.md`](levels/brief.md), [`unattended.md`](levels/unattended.md), [`L3a_rule.md`](levels/L3a_rule.md), [`L3b_run.md`](levels/L3b_run.md), [`rule_review.md`](levels/rule_review.md), [`rule_revise.md`](levels/rule_revise.md), [`rule_close.md`](levels/rule_close.md), [`data_check.md`](levels/data_check.md), [`negotiation.md`](levels/negotiation.md) (see [Run L2 and L3 unattended](#run-l2-and-l3-unattended)); [`reuse.md`](levels/reuse.md), what a run may use from earlier runs (see [Resume or start clean](#resume-with---reuse-or-start-from-a-clean-slate)) |
