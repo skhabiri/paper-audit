@@ -499,6 +499,8 @@ What the script enforces, not the agent:
 | Agent spend | `agent cap (tokens)` in the brief. `$0` (the default) = free: Claude plan only, refused on an API key; the plan's own usage limits and the wall clock bound it. Above `$0`, passed to `claude -p --max-budget-usd` |
 | Wall clock | `wall clock` in the brief, per level run. At the cap the script stops the agent and every job it started, and writes `BLOCKED.md` |
 | Paid compute | only on Lor: machines start through `compute/lor-guard.sh`, which checks the brief's money cap and sets each machine's expiry; `audit.sh` stops any left running when a level ends. Lor shows no approval card for these machines, so the cap and expiry are the limits; the agent's `lor` is a wrapper that refuses to start, extend or approve paid work, and commands naming the real `lor` are denied. Used for the [LLQR](papers/2605.04230/report.md) audit. Other paid targets: not allowed (money cap `$0`, `--compute local` or `ssh`) |
+| Batch spend on Lor | `batch.sh --money-cap <usd>`, required when an L2/L3 paper of a batch may use Lor: the guard checks every new machine against the batch's total as well as the paper's brief, under a lock, and the batch starts no further Lor paper once it is used up. See [A batch of papers](#a-batch-of-papers) |
+| Claude usage limit | when the plan's usage limit (or credits) runs out, the script stops the run cleanly: `BLOCKED.md` with the agent's message (when it resets), exit code 3, and the command to continue; the rerun needs no approval. A batch starts no further papers. See [When a run stops](#when-a-run-stops) |
 | Where it runs | in Docker by default; the approvals file is mounted read-only, so nothing in the container can approve itself |
 
 **More time for a run in progress.** If a level run looks likely to hit its wall clock, give it more from another
@@ -1479,7 +1481,8 @@ To see what the agent did in any level, open its log in `papers/<id>/logs/`. Eac
 - Audits that reach L2 or L3 commit results files, so a push can be several MB. If `git push` fails over HTTPS with
   `HTTP 400` / `RPC failed`, raise git's upload buffer for this repository and push again:
   `git config http.postBuffer 157286400`.
-- Each level uses your Claude Code account and its usage limits. On the test papers one L0+L1 audit with its report
+- Each level uses your Claude Code account and its usage limits. A run that reaches the limit stops and continues
+  when you rerun after it resets ([When a run stops](#when-a-run-stops)); it does not wait by itself. On the test papers one L0+L1 audit with its report
   cost about $4-9 in API terms (L0 ~$1-2, L1 ~$2-6, report <$1; more for large repositories). The cost of each level
   is printed when it ends.
 
