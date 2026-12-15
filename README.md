@@ -130,12 +130,12 @@ satellite networks, reservoir computing and data valuation, all with computation
 
 The audit goes as deep as you ask, one level at a time:
 
-| Level | What happens | Cost | Your part |
-|---|---|---|---|
-| **L0 Read** | Finds the paper's main claims, what each is compared against, and the warning signs in the text | minutes, no compute | none |
-| **L1 Code audit** | Finds the authors' code and checks whether it does what the paper says | under an hour, no GPU | none |
-| **L2 Reproduce** | Runs the authors' code and checks whether it gives the authors' numbers | hours, maybe a GPU | approve the plan and the commands |
-| **L3 Test** | Writes a pass/fail rule for each claim, then runs a fair test of it | hours to days | approve the rule before it runs (unattended: agents settle it) |
+| Level | What happens | Cost | Your part: interactive | Your part: unattended |
+|---|---|---|---|---|
+| **L0 Read** | Finds the paper's main claims, what each is compared against, and the warning signs in the text | minutes, no compute | none | none |
+| **L1 Code audit** | Finds the authors' code and checks whether it does what the paper says | under an hour, no GPU | none | none |
+| **L2 Reproduce** | Runs the authors' code and checks whether it gives the authors' numbers | hours, maybe a GPU | approve the plan (hardware, time, cost) and the commands, in the session | approve the brief once, before L2; it covers L2 and L3 (or nothing, with `--accept-defaults`) |
+| **L3 Test** | Writes a pass/fail rule for each claim, then runs a fair test of it | hours to days | approve the rule before it runs, in the session | none: the agents settle the rule; you answer only if a run stops with a question |
 
 L0 and L1 run on their own. By default L2 and L3 open an interactive session, because they spend compute and run
 code, so you stay in control (to run them without a session, see [Run L2 and L3 unattended](#run-l2-and-l3-unattended)):
