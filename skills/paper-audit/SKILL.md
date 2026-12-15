@@ -38,9 +38,14 @@ Say so before setting anything up if the paper is not a fit.
    - `claude` (Claude Code), installed and signed in: `claude --version` (the user signs in by running `claude`
      once);
    - for L2/L3 on this machine: `uv`;
-   - for unattended runs: Docker running (`docker info`) and the image (`docker image inspect paper-audit`).
-     If the image is missing, offer to build it, which takes several minutes: `docker build -t paper-audit
-     <folder>`. A published image may predate the newest options. The README's "Run in Docker" section says which.
+   - for unattended runs: Docker running (`docker info`) and an image. Offer the published one first:
+     `docker pull ghcr.io/skhabiri/paper-audit:v0.6`, then `export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.6`
+     in the terminal where the user runs `docker-audit.sh`. If the clone is newer than that tag (the README's "Run
+     in Docker" section lists what each tag has), offer to build it instead, which takes several minutes:
+     `docker build -t paper-audit <folder>` (then no `PAPER_AUDIT_IMAGE` is needed).
+     If the clone is older than the image (its README names an older tag, or `audit.sh --help` lacks an option the
+     image has), the two would disagree: `--approve` and `--status` run the clone's script, the run the image's.
+     Offer `git -C <folder> pull --ff-only` first, or the tag the clone's README names.
 3. **The credential, for Docker runs only. Never ask for it, read it, print it or pass it on.**
    - The user makes it in their own terminal with `claude setup-token`, and saves it to
      `~/.config/paper-audit/token` with `chmod 600`. The README's "Run in Docker" section has the exact steps.

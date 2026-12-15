@@ -271,8 +271,8 @@ paper-audit/
 
 - clones this repository (or updates your clone without touching your audits);
 - checks Claude Code, Docker, the image and the credential file, without ever reading the credential;
-- asks which paper, how deep, interactive or unattended, whether you review the brief and the rule yourself,
-  and which compute;
+- asks which paper, how deep, interactive or unattended (and then whether you review the brief yourself), fresh
+  or `--reuse` for a paper already audited, and which compute;
 - shows the exact commands and runs the ones you say go for.
 
 It starts no level on its own and never approves for you. Interactive and unattended L2/L3 runs are commands it
