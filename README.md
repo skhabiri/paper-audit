@@ -686,10 +686,24 @@ export CLAUDE_CODE_OAUTH_TOKEN=$(pbpaste | tr -d '[:space:]') && pbcopy </dev/nu
 ./docker-audit.sh 2604.01342 --level L2        # L2/L3: the container sees only papers/2604.01342/
 ```
 
+**What the image holds.** The image is the audit's engine: the script, the rules and the level instructions, with
+pinned tools. Everything about a paper stays outside it.
+
+| | What | Where it comes from |
+|---|---|---|
+| **In the image:** the engine | [`audit.sh`](audit.sh), [`CLAUDE.md`](CLAUDE.md) (the rules), [`levels/`](levels/) (the level instructions), [`template/`](template/), [`compute/`](compute/) (the runbooks), the entry script, `gpu-check` | copied at build time, fixed for each version |
+| **In the image:** the tools, pinned | Node 22 base, Claude Code 2.1.346, uv 0.13.10, git, poppler (to read PDFs), rsync, an SSH client, `time`; a non-root user | the [`Dockerfile`](Dockerfile) |
+| **Not in the image** | `papers/`, `docs/`, `approvals/`, `skills/`, [`docker-audit.sh`](docker-audit.sh), the git history, any credential; no Python and no CUDA toolkit | left out by `.dockerignore`, or never copied |
+| **Passed in at run time** | mounted: `papers/`, or only the paper's own folder for L2/L3, plus a local PDF or `--code` folder, read-only; your credential, as an environment variable | [`docker-audit.sh`](docker-audit.sh) |
+| **Fetched at run time, kept in volumes** | each paper's Python and packages (PyTorch brings its own CUDA runtime); Claude Code's settings and history | uv and Claude Code, in the `paper-audit-*` volumes |
+
+So one image version always runs the same instructions with the same tools: a change to the instructions reaches
+Docker users only in a new version (the [changelog](CHANGELOG.md) says what each one adds). And the image holds no
+paper, result or credential, so publishing it shares none of yours.
+
 - **The image.** Build it yourself from this folder, or pull the published one,
   [`ghcr.io/skhabiri/paper-audit`](https://github.com/users/skhabiri/packages/container/package/paper-audit)
-  (tag `v0.8`, for linux/amd64 and linux/arm64). It holds this repository's public files and pinned tools
-  (Claude Code 2.1.346, uv 0.13.10), and no credentials. [`docker-audit.sh`](docker-audit.sh) uses `paper-audit` unless
+  (tag `v0.8`, for linux/amd64 and linux/arm64). [`docker-audit.sh`](docker-audit.sh) uses `paper-audit` unless
   `PAPER_AUDIT_IMAGE` names another image.
 - **What it isolates.** The container sees only `papers/` (L0, L1, `--report-only`) or only the paper's own folder
   (L2, L3, where the authors' code runs), plus a local PDF or `--code` folder you pass, read-only. It cannot see
