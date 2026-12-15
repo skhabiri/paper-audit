@@ -305,6 +305,7 @@ approve (`--approve brief`). Each line is a working default, so you change only 
 | Claims to reproduce | `## Claims to reproduce (L2)`, `[x]` or `[ ]` per claim | the claims that fit the machine | which of the authors' results L2 reruns |
 | Claims to test | `## Claims to test (L3)`, `[x]` or `[ ]` | as above | which claims get an L3 test, and the test idea |
 | Setting, scale, seeds | on each claim's line | reduced to fit, with what that scale **can and cannot show** | how close to the paper each run is |
+| Code version | `## Code`, and `code:` on each claim's line | `both` (the paper-era commit and the current one) for a claim a later commit changed; otherwise `pinned` | which version of the authors' code each claim runs on; the paper-era code decides a verdict about the paper's numbers |
 | Best match | a `# best match:` comment under a line | never selected | the paper's own setting, its time and cost, and how to choose it |
 | Target and GPU | `## Compute`: `target`, `GPU` | `local`, the detected machine | where it runs (`local` or `ssh <host>`) |
 | Money cap (compute) | `money cap (compute)` | `$0` | must stay `$0`: unattended runs start no paid machines |
@@ -1002,6 +1003,7 @@ The warning signs are in [`levels/checklist.md`](levels/checklist.md). Examples 
 | unstated cost | DC: each method update takes 50-150 inner gradient steps, compared per epoch against one SGD step |
 | weak statistics | bilevel: single seeds, and margins inside the confidence intervals |
 | code elsewhere | DC: no link in the paper; the code is only in the OpenReview supplementary |
+| code version | Hawkes: the current code has a later "gamma grad fix", so testing it alone misses the flaw behind the paper's numbers |
 
 ## The rules the agent follows
 

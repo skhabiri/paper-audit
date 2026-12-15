@@ -314,9 +314,12 @@ side-by-side table: [docs/examples/unattended-hawkes-2604.01342/](examples/unatt
 | Caught or missed | Caught: the weak baseline (a compiled loop is 6–7× faster than the scan on CPU), the paper's error thresholds not reproduced at L2, and every CPU-only limit stated. Missed: L1 flagged that the pinned commit may postdate the paper's runs ("gamma grad fix" near the head) and left it open; neither the brief nor the review acted on it. A person reading L1 would have asked for the older commit. |
 
 This is risk 1 below (fewer mid-course catches) in a concrete form: an open question in L1 does not reach the brief.
-Proposed fix, not built: when L1 leaves a code-version question open (the pinned commit may postdate the paper), the
-brief drafts a second option that tests the commit nearest the paper's date, and the rule review checks that the
-tested code is the code the claim is about. Scope of the test: one paper, one run, at the interactive audit's scale,
+Fix, added after this test (in the level instructions; not yet run on a paper): L1 dates the code against the paper
+and names the paper-era commit, instead of leaving the question open (flag `code_version`); the brief gets a
+`## Code` section and a `code: pinned / paper-era / both` setting per claim, `both` by default for a claim a later
+commit changed; L2 reproduces with the paper-era code; the rule names the code it tests and lets the paper-era code
+decide a verdict about the paper's numbers; the rule review has a "Code tested" check, blocking when the test runs
+other code without saying so. Scope of the test: one paper, one run, at the interactive audit's scale,
 not the paper's (A100).
 
 ## 9. Risks and open questions

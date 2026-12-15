@@ -20,6 +20,7 @@ Drafted before L2        <- exactly this line if L2_reproduce.md does not exist;
 - **What the claim bounds:** <the quantity and the threshold the words commit to; nothing they do not>
 - **Hypothesis:** <which flag may break it, and why>
 - **Test:** <what is run, against which reference; how the reference itself is checked>
+- **Code:** <the commit(s) tested, as the brief's `code:` says; which one decides the verdict, and how the other is reported>
 - **Settings:** <sizes, seeds, hardware, as in the brief>
 - **Rule:** <conditions, checked in the order written; the first that applies decides>
 - **Reported but not judged:** <quantities shown for context only>
@@ -50,6 +51,10 @@ Before you finish, check every rule against this list. Each item is a problem re
 8. **Budgets.** "Matched budget" says which budget: allotted, or actually spent. If a method can stop early, the
    two differ; judge one and report the other, and call the part inconclusive if they point in different directions.
 9. **Strict readings.** Where a share or threshold is stricter than the claim's words ("most", "could"), say so.
+10. **The code tested.** Test the code the claim is about. If L1 or the brief names a paper-era commit for this
+   claim, the paper-era code decides the verdict on the paper's numbers, and the verdict says so ("does not hold
+   (paper-era code)"); the pinned commit's result is reported beside it. Never let a later fix decide a verdict
+   about the paper's own numbers without saying so.
 
 Every condition must be computable from files the test will write. If a claim cannot be tested within the brief,
 say so under its heading instead of writing a rule. Do not create `L3_test.md` or any run script yet.

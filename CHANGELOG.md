@@ -11,6 +11,15 @@ The history was rewritten on 2026-12-15 to remove co-author lines from commit me
 files did not; the IDs below are the new ones. Images built before that date name the old commit in their build
 labels.
 
+## Unreleased
+
+- **Code version** (from the phase A comparison, `docs/autonomy-design.md` section 8). L1 dates the authors' code
+  against the paper and names the paper-era commit when a later commit changed code a claim depends on (new flag
+  `code_version`). The brief gets a `## Code` section and a `code: pinned / paper-era / both` setting per claim;
+  L2 reproduces with the paper-era code (extracted to `work/code_<sha>/`, never checked out in `code/`); the L3
+  rule names the code it tests; the rule review has a "Code tested" check. In the repository's `levels/` now; the
+  Docker image gets it with the next version.
+
 ## v0.7 (2026-12-15, commit adf0bfa)
 
 - A wall-clock `BLOCKED.md` says to rerun with `--reuse` to continue (without it, the level starts fresh). In

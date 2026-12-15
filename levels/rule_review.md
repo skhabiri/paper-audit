@@ -36,6 +36,10 @@ For each claim in `L3_rule.md`, check:
    respect the brief's "cannot show" line?
 6. **Fairness.** Are the methods compared under the same accounting (budget allotted vs spent, shared work such as
    burn-in charged alike, tuning, hardware), as the claim's own setting requires?
+7. **The code tested.** Does the rule run the code the claim is about? Read L1's "Code version" and the brief's
+   `code:` line. If a commit after the paper's date changed code this claim depends on, the rule must test the
+   paper-era commit (or say why it cannot), and say which version decides the verdict. If L1 left the code
+   version open, check `git log` in `{{P}}/code/` yourself.
 
 Write `{{P}}/rule_review.md` in exactly this shape:
 
@@ -61,6 +65,7 @@ Reviewed <UTC date> by a separate agent, round {{ROUND}} ({{STAGE}}). Rule file 
 | Reference | yes / no / n.a. | ... |
 | Scale and noise | yes / no | ... |
 | Fairness | yes / no / n.a. | ... |
+| Code tested | yes / no / n.a. | ... |
 - **R{{ROUND}}.<m>** [blocking] <claim> <check>: <the problem>. Change: <the smallest change that fixes it>
 - **R{{ROUND}}.<m>** [advisory] <claim> <check>: <a suggestion; never blocks>
   (or "- No findings." if there are none)
@@ -71,7 +76,7 @@ Verdict: ACCEPT
 
 A finding is **blocking** only if, left as is, the rule could give a wrong or meaningless verdict: a condition
 that cannot be computed or reached, a verdict on something the claim did not say, an unchecked reference, an
-unfair comparison. Wording, clarity and extra reporting are **advisory**. Number new findings R{{ROUND}}.1,
+unfair comparison, a test of code other than the code behind the claim's numbers without saying so. Wording, clarity and extra reporting are **advisory**. Number new findings R{{ROUND}}.1,
 R{{ROUND}}.2, ...; earlier points keep their numbers.
 
 At stage `draft`, also write `{{P}}/points.md`: the whole ledger (every point raised so far in this negotiation,

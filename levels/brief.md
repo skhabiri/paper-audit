@@ -38,7 +38,15 @@ Compute target `{{COMPUTE}}`, GPU requested: `{{GPU}}`.
    selected by default: the human chooses it by editing the line and approving the brief. If it needs a
    paid or browser target (runpod, lor, aws, azure, gcp, colab), say that unattended runs allow only local and
    ssh, so it needs the interactive route or a machine the human starts and reaches by ssh.
-7. Write `{{P}}/brief.md` in exactly this shape. Keep the three cap lines in this exact form, one per line, the
+7. **Test the code the claim is about.** If L1's "Code version" names a paper-era commit different from the
+   pinned one, the paper's numbers came from the paper-era code, and a later commit changed code a claim depends
+   on. For each selected claim it affects, set `code: both` by default: run the paper-era commit (the code behind
+   the paper's numbers) and the pinned commit (whether the later change matters). If only one fits the caps, run
+   the paper-era commit and say what is lost. Claims no later commit touches use `code: pinned`. The agent puts
+   the paper-era code in `{{P}}/work/code_<short sha>/` (`git -C {{P}}/code archive <sha> | tar -x -C ...`),
+   never by checking it out in `{{P}}/code/`. If L1 left the question open, settle it here from `git log` in
+   `{{P}}/code/`.
+8. Write `{{P}}/brief.md` in exactly this shape. Keep the three cap lines in this exact form, one per line, the
    number right after `$` or before `h`: the script reads them. The `#` comments list the alternatives.
 
 ```
@@ -47,16 +55,20 @@ Status: draft by the agent, <UTC date>. Every value below is a default that runs
 Approve: ./audit.sh {{ID}} --approve brief   (or run with --accept-defaults to take it unread)
 
 ## Claims to reproduce (L2)
-- [x] C<n>: "<quote>" (<page/table/figure>) | setting: ... | scale: full / reduced (<what>) | seeds: <n> | est. time: ...
+- [x] C<n>: "<quote>" (<page/table/figure>) | setting: ... | scale: full / reduced (<what>) | seeds: <n> | code: pinned / paper-era / both | est. time: ...
       can show: ... | cannot show: ...
       # best match: <the paper's setting, e.g. full scale, 5 seeds, A100 80GB>, <time, cost>, <how: --compute runpod --gpu "A100 80GB">
 - [ ] C<n>: "<quote>" | left out: <reason>
       # best match: <what would let it run, its cost, and how to choose it>
 
 ## Claims to test (L3)
-- [x] C<n>: "<quote>" | why it may not hold: <flag> ... | test idea: ... | scale: ... | est. time: ...
+- [x] C<n>: "<quote>" | why it may not hold: <flag> ... | test idea: ... | scale: ... | code: pinned / paper-era / both | est. time: ...
       can show: ... | cannot show: ...
 - [ ] C<n>: ... | left out: <reason>
+
+## Code
+- pinned: <sha> (<date>)   paper-era: <sha> (<date>) or "same as pinned"   paper date: <date>
+- later commits that change a selected claim's code: <sha subject (C<n>)>, or "none"
 
 ## Compute
 - target: {{COMPUTE}}          # unattended options: local | ssh <host> (colab, runpod, lor, aws, azure, gcp: interactive only)

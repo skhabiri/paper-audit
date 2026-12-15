@@ -7,7 +7,9 @@ Goal: run the authors' code on the setting behind each headline number and see w
 1. Tell me which claims you will reproduce, whether the chosen compute fits them, and the expected time and cost.
    Wait for my OK.
 2. Set up a uv project in `{{P}}/work/` with the versions from L1. Do not edit `{{P}}/code/`; put wrappers in
-   `{{P}}/work/`.
+   `{{P}}/work/`. If the brief (or L1's "Code version") names a paper-era commit for a claim, put that code in
+   `{{P}}/work/code_<short sha>/` (`git -C {{P}}/code archive <sha> | tar -x -C {{P}}/work/code_<short sha>`) and
+   reproduce the paper's numbers with it; say which commit produced each number.
 3. Run each anchor with full logs: `... 2>&1 | tee {{P}}/logs/<name>_<UTC time>.log`. Save numbers to
    `{{P}}/results/`.
 4. If a number does not match, record the gap and the likely cause. Do not tune until it matches.
