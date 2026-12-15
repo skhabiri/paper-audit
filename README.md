@@ -93,8 +93,8 @@ Audit a paper:
 ./docker-audit.sh 2604.01342 --level L3 --unattended --accept-defaults   # on to tested claims
 ```
 
-The report is in `papers/2604.01342/report.md`. More in [Examples](#examples). Linux, an API key and other ways to
-load the credential: [Run in Docker](#run-in-docker).
+The report is in `papers/2604.01342/report.md`. For more commands, see [Examples](#examples). To run on Linux, use
+an API key or load the credential another way, see [Run in Docker](#run-in-docker).
 
 ---
 
@@ -103,14 +103,13 @@ load the credential: [Run in Docker](#run-in-docker).
 The sections below explain each feature in detail, for when you want to know exactly what happens. Commands are
 written with `./audit.sh`; `./docker-audit.sh` takes the same arguments.
 
-[Which papers](#which-papers-it-is-for) · [the levels](#what-you-get) ·
-[interactive or unattended](#interactive-or-unattended-what-applies-in-each) ·
-[unattended runs](#run-l2-and-l3-unattended) (the brief, the rule's negotiation, caps and `--extend`) ·
-[`--reuse` or a clean slate](#running-a-level-again-and---reuse) · [compute](#compute-for-l2-and-l3) ·
-[Docker](#run-in-docker) · [`audit.sh` directly](#run-auditsh-directly) · [AI assistant](#start-from-an-ai-assistant) ·
-[step by step](#audit-a-new-paper-step-by-step) · [how it works](#how-it-works-orchestration-script-agents-instructions) ·
-[results](#where-the-results-go) · [the report](#the-report) · [design reasons](#why-it-is-built-this-way) ·
-[what has been tested](#what-has-been-tested)
+- **What it does:** [Which papers it is for](#which-papers-it-is-for) · [The four audit levels](#the-four-audit-levels)
+- **Modes and controls:** [Interactive or unattended mode](#interactive-or-unattended-mode) · [Run L2 and L3 unattended](#run-l2-and-l3-unattended) (the brief, the
+  rule's negotiation, caps and `--extend`) · [Resume with --reuse, or start from a clean slate](#resume-with---reuse-or-start-from-a-clean-slate) · [Compute for L2 and L3](#compute-for-l2-and-l3)
+- **Setup:** [Run in Docker](#run-in-docker) (recommended) · [Run audit.sh directly, without Docker](#run-auditsh-directly-without-docker) · [Set up with an AI assistant](#set-up-with-an-ai-assistant) ·
+  [Audit a new paper, step by step](#audit-a-new-paper-step-by-step)
+- **Internals:** [How it works: orchestration script, agents, instructions](#how-it-works-orchestration-script-agents-instructions) · [Where the results go](#where-the-results-go) · [The report](#the-report) ·
+  [What the agent looks for](#what-the-agent-looks-for) · [The rules the agent follows](#the-rules-the-agent-follows) · [Design decisions](#design-decisions) · [What has been tested](#what-has-been-tested)
 
 ## Which papers it is for
 
@@ -127,7 +126,7 @@ code. The agent reads any paper, but it can only test what it can run.
 The examples in [papers/](papers/README.md) show the range: point processes, optimization, bilevel learning,
 satellite networks, reservoir computing and data valuation, all with computational claims.
 
-## What you get
+## The four audit levels
 
 The audit goes as deep as you ask, one level at a time:
 
@@ -154,7 +153,7 @@ At the end, **`report.md`** gives, for each claim: a verdict (🟢 **holds**, �
 ⚪ **not tested**), the concerns found, the evidence (paper vs measured, with source files), where the claim does
 hold, and how to rerun everything.
 
-## Interactive or unattended: what applies in each
+## Interactive or unattended mode
 
 L0, L1 and the report always run on their own. L2 and L3 spend compute and run the authors' code, so they run in
 one of two modes, and the difference is **when you decide, and who checks the agent**:
@@ -304,7 +303,7 @@ container and approved by [`docker-audit.sh`](docker-audit.sh) on your machine, 
 
 **The rule is written before L2**, so it is fixed before any result is seen (a preregistration): the report says
 so. A fresh L3 writes a new rule; a run with `--reuse` keeps the existing one, whichever mode wrote it (see
-[Running a level again](#running-a-level-again-and---reuse)).
+[Resume or start clean](#resume-with---reuse-or-start-from-a-clean-slate)).
 
 **An independent review.** A fresh agent that sees the paper and the rule, but not the drafting agent's log,
 reviews it ([`levels/rule_review.md`](levels/rule_review.md)): the exact quote, that the rule judges only what the quote commits to (size
@@ -420,7 +419,7 @@ can drift.
 
 A run stops (exit code 3, `[waiting]`) when it needs you, and with an error when something failed. Every stop after
 a level has started prints the command that continues it, which is the same command with `--reuse`; without
-`--reuse`, the level would start fresh (see [Running a level again](#running-a-level-again-and---reuse)).
+`--reuse`, the level would start fresh (see [Resume or start clean](#resume-with---reuse-or-start-from-a-clean-slate)).
 
 - **A question.** The agent writes `papers/<id>/BLOCKED.md` (what it was doing, the question, the options) and
   stops; `--status` shows it. Answer in `brief.md` (or `L3_rule.md`), approve again and rerun with `--reuse`: the
@@ -448,7 +447,7 @@ what each version changed). Older tags predate parts of this:
 negotiation of the rule and no `--extend` (with it, `--extend` is recorded but not applied, because the script
 inside the image enforces the cap).
 
-## Running a level again, and --reuse
+## Resume with --reuse, or start from a clean slate
 
 A level that runs starts in one of two ways. Both modes use the same two:
 
@@ -655,7 +654,7 @@ export CLAUDE_CODE_OAUTH_TOKEN=$(pbpaste | tr -d '[:space:]') && pbcopy </dev/nu
   `docker run --rm -it paper-audit bash` opens a shell in the image (no folders mounted), and
   `docker run --rm paper-audit gpu-check` runs the GPU check.
 - **Limits of this first version:**
-  - CPU only. On a Mac, Docker cannot use the Apple GPU, so for MPS [run `./audit.sh` directly](#run-auditsh-directly).
+  - CPU only. On a Mac, Docker cannot use the Apple GPU, so for MPS [run `./audit.sh` directly](#run-auditsh-directly-without-docker).
     NVIDIA GPU support is the next step.
   - `--compute local` and `colab` only. For `ssh`, `runpod` and the other cloud targets, run `./audit.sh` directly.
   - The first interactive session may ask once whether to use the credential and whether to trust the folder;
@@ -668,7 +667,7 @@ export CLAUDE_CODE_OAUTH_TOKEN=$(pbpaste | tr -d '[:space:]') && pbcopy </dev/nu
   or `gpu-check --wait` as a cloud pod's start command (it then stays up so you can read the logs; remove the pod
   after). [`docker-audit.sh`](docker-audit.sh) does not pass `--gpus` yet.
 
-## Run audit.sh directly
+## Run audit.sh directly, without Docker
 
 The lower-level route: the same audit without a container, with [`./audit.sh`](audit.sh) in place of
 `./docker-audit.sh` (same arguments). Use it for what Docker does not do yet: an Apple GPU, cloud GPU targets
@@ -698,7 +697,7 @@ L2/L3 on a cloud machine. System
 parts (GPU driver, CUDA, compilers for C++/CUDA extensions) and non-pip tools (conda-only packages, R, Julia) are not
 managed by uv: the agent records them, and proposes another setup in its plan if the paper needs one.
 
-## Start from an AI assistant
+## Set up with an AI assistant
 
 `skills/paper-audit/SKILL.md` is a skill for an AI assistant. It does the setup for you and then asks what you want:
 
@@ -732,7 +731,7 @@ step says what to choose and links to the details.
      [Run in Docker](#run-in-docker) (pull the image, load your credential). Use `./docker-audit.sh` in place of
      `./audit.sh` in every command below.
    - **Or without Docker,** for an Apple GPU, cloud GPUs or `ssh` servers: install the tools in
-     [Run audit.sh directly](#run-auditsh-directly) and use `./audit.sh` as written.
+     [Run audit.sh directly](#run-auditsh-directly-without-docker) and use `./audit.sh` as written.
    - **The agent.** [`audit.sh`](audit.sh) calls Claude Code (`claude`), the supported agent. Run `claude`
      once to sign in. Any model it offers works: add `--model <name>` to every command below (for example
      `--model sonnet` for a cheaper L0/L1 pass); without it, your Claude Code default is used.
@@ -936,7 +935,7 @@ From [`CLAUDE.md`](CLAUDE.md), in short: quote the paper and cite the code by `f
 number before testing anything; write the pass/fail rule before running; never edit the authors' code; log every
 run, including failures; report the settings where the claim holds too; every number comes from a file.
 
-## Why it is built this way
+## Design decisions
 
 The goal is an audit you can trust as far as it goes, and whose limits are clear. Each design choice serves that:
 
@@ -1092,7 +1091,7 @@ The options, the error messages and what to do about them, the limits, and the f
 | `--accept-defaults` | with `--unattended`: take the brief as the agent drafted it, unread (marked as such in the report) | off |
 | `--review-model` | with `--unattended`: the model of the agent that reviews the L3 rule, for example a different one from the drafting agent's | as `--model` |
 | `--approve brief` / `--approve rule` | approve `papers/<id>/brief.md` or `papers/<id>/L3_rule.md` as they are now (the rule: to record your approval outside a session) | none |
-| `--reuse` | build on earlier work: the level continues from what it decided and computed (for L3, its rule), reusing results whose environment and settings match, instead of starting over, in either mode. See [Running a level again](#running-a-level-again-and---reuse) | off: the level runs from its start |
+| `--reuse` | build on earlier work: the level continues from what it decided and computed (for L3, its rule), reusing results whose environment and settings match, instead of starting over, in either mode. See [Resume or start clean](#resume-with---reuse-or-start-from-a-clean-slate) | off: the level runs from its start |
 | `--extend <hours>` | give an unattended run in progress more wall clock (at most 24 h each time). Run it on your own machine, in another terminal, while the run goes; recorded in the approvals file and the report. The brief is not changed | none |
 | `--status` | show what is done, what waits for your approval, and any question from a stopped run | none |
 
@@ -1171,7 +1170,7 @@ To see what the agent did in any level, open its log in `papers/<id>/logs/`. Eac
 - **Running a level again:** ask for it again (`--level L2`); it starts from the beginning, and its file and the
   later ones go to `logs/`. To build on what it did instead (for example after a session that stopped halfway),
   add `--reuse`. See
-  [Running a level again](#running-a-level-again-and---reuse).
+  [Resume or start clean](#resume-with---reuse-or-start-from-a-clean-slate).
 - **A paid machine after any failure:** check in the provider's console that it is stopped or removed. A machine
   keeps billing after the session that started it has ended.
 
@@ -1201,11 +1200,11 @@ To see what the agent did in any level, open its log in `papers/<id>/logs/`. Eac
 | ⚙️ [`audit.sh`](audit.sh) | the run command |
 | 📜 [`CLAUDE.md`](CLAUDE.md) | the rules the agent follows in every level |
 | 📝 [`levels/`](levels/) | instructions for each level: [`L0_read.md`](levels/L0_read.md), [`L1_code.md`](levels/L1_code.md), [`L2_reproduce.md`](levels/L2_reproduce.md), [`L3_test.md`](levels/L3_test.md), [`report.md`](levels/report.md); the warning signs, [`checklist.md`](levels/checklist.md) |
-| 🤖 [`levels/`](levels/) (unattended) | [`brief.md`](levels/brief.md), [`unattended.md`](levels/unattended.md), [`L3a_rule.md`](levels/L3a_rule.md), [`L3b_run.md`](levels/L3b_run.md), [`rule_review.md`](levels/rule_review.md), [`rule_revise.md`](levels/rule_revise.md), [`rule_close.md`](levels/rule_close.md), [`data_check.md`](levels/data_check.md), [`negotiation.md`](levels/negotiation.md) (see [Run L2 and L3 unattended](#run-l2-and-l3-unattended)); [`reuse.md`](levels/reuse.md), what a run may use from earlier runs (see [Running a level again](#running-a-level-again-and---reuse)) |
+| 🤖 [`levels/`](levels/) (unattended) | [`brief.md`](levels/brief.md), [`unattended.md`](levels/unattended.md), [`L3a_rule.md`](levels/L3a_rule.md), [`L3b_run.md`](levels/L3b_run.md), [`rule_review.md`](levels/rule_review.md), [`rule_revise.md`](levels/rule_revise.md), [`rule_close.md`](levels/rule_close.md), [`data_check.md`](levels/data_check.md), [`negotiation.md`](levels/negotiation.md) (see [Run L2 and L3 unattended](#run-l2-and-l3-unattended)); [`reuse.md`](levels/reuse.md), what a run may use from earlier runs (see [Resume or start clean](#resume-with---reuse-or-start-from-a-clean-slate)) |
 | 📋 [`template/report.md`](template/report.md) | the fixed layout every report follows |
 | 🖥 [`compute/`](compute/) | [`common.md`](compute/common.md), rules for any machine (cost approval, logs, stopping machines); one runbook per target: [`local`](compute/local.md), [`ssh`](compute/ssh.md), [`colab`](compute/colab.md), [`runpod`](compute/runpod.md), [`lor`](compute/lor.md), [`aws`](compute/aws.md), [`azure`](compute/azure.md), [`gcp`](compute/gcp.md) |
 | 📁 [`papers/`](papers/README.md) | one folder per audited paper; six example audits |
-| 🧭 [`skills/paper-audit/`](skills/paper-audit/SKILL.md) | an assistant skill that sets up this workspace and helps choose a run (see [Start from an AI assistant](#start-from-an-ai-assistant)) |
+| 🧭 [`skills/paper-audit/`](skills/paper-audit/SKILL.md) | an assistant skill that sets up this workspace and helps choose a run (see [Set up with an AI assistant](#set-up-with-an-ai-assistant)) |
 | 🐳 [`Dockerfile`](Dockerfile) · [`docker-audit.sh`](docker-audit.sh) · [`docker-entrypoint.sh`](docker-entrypoint.sh) · [`gpu-check.sh`](gpu-check.sh) | the optional Docker image, the script that runs [`audit.sh`](audit.sh) in it, its entry point, and `gpu-check` (is there a GPU, and can PyTorch use it) |
 | ✅ [`approvals/`](approvals/) | your approvals of briefs and L3 rules, one file per paper (written by `--approve`) |
 | 📐 [`docs/`](docs/) | design notes: [`autonomy-design.md`](docs/autonomy-design.md), [`docker-design.md`](docs/docker-design.md) |
