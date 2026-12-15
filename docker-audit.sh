@@ -11,8 +11,8 @@
 # or --code folder you pass, read-only. A new paper asked for at L2/L3 runs L0/L1 first (all of papers/ mounted), then
 # continues with only papers/<id>/. Phase 1 (docs/docker-design.md): --compute local or colab only, CPU only.
 # Set PAPER_AUDIT_IMAGE to use another image tag. With --unattended --accept-defaults, a brief the agent drafts is
-# approved here as drafted (marked "not reviewed") and the run starts again. With --accept-rule, an L3 rule that a
-# separate reviewing agent accepted is approved here too (marked as such); one it rejects waits for you.
+# approved here as drafted (marked "not reviewed") and the run starts again. With --unattended, an L3 rule the agents
+# settled by negotiation is recorded here too (marked as such), and the run starts again.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")" && pwd)
 IMAGE=${PAPER_AUDIT_IMAGE:-paper-audit}
@@ -27,18 +27,17 @@ command -v docker >/dev/null || die "the docker command was not found." "Install
 docker info >/dev/null 2>&1 || die "Docker is not running." "Start Docker Desktop (or the Docker service) and rerun."
 docker image inspect "$IMAGE" >/dev/null 2>&1 || die "the image '$IMAGE' was not found." \
   "Build it: docker build -t paper-audit $REPO" \
-  "or pull the published one: docker pull ghcr.io/skhabiri/paper-audit:v0.4 && export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.4"
+  "or pull the published one: docker pull ghcr.io/skhabiri/paper-audit:v0.5 && export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.5"
 SRC=$1; shift
-ARGS=(); MOUNTS=(); ENVS=(); LEVEL=L1; REPORT_ONLY=0; COMPUTE=""; ACCEPT=0; ACCEPT_RULE=0; REDO=0
+ARGS=(); MOUNTS=(); ENVS=(); LEVEL=L1; REPORT_ONLY=0; COMPUTE=""; ACCEPT=0; UNATTENDED=0
 TOKEN_FILE=${PAPER_AUDIT_TOKEN_FILE:-$HOME/.config/paper-audit/token}
 while [[ $# -gt 0 ]]; do
   case $1 in
     --token-file) [[ -n ${2:-} ]] || die "--token-file needs a path"; TOKEN_FILE=$2; shift 2 ;;
     --level) LEVEL=${2:-}; ARGS+=("$1" "${2:-}"); shift 2 ;;
     --report-only) REPORT_ONLY=1; ARGS+=("$1"); shift ;;
-    --redo) REDO=1; shift ;;   # added to the first container run only (below)
     --accept-defaults) ACCEPT=1; ARGS+=("$1"); shift ;;
-    --accept-rule) ACCEPT_RULE=1; ARGS+=("$1"); shift ;;
+    --unattended) UNATTENDED=1; ARGS+=("$1"); shift ;;
     --compute) COMPUTE=${2:-}; ARGS+=("$1" "${2:-}"); shift 2 ;;
     --code)
       code=${2:-}
@@ -150,24 +149,24 @@ if [[ $LEVEL == L2 || $LEVEL == L3 ]] && (( ! REPORT_ONLY )) && [[ ! -s $REPO/pa
   [[ -s $REPO/papers/$ID/L1_code.md ]] || die "L1 did not finish for $ID; see the messages above."
 fi
 
-# --accept-defaults / --accept-rule: the container stops (exit 3) when the brief is drafted or the review loop has
-# settled the rule, since nothing inside it may approve. Approve here, on your machine, and start again. audit.sh
-# decides whether the approval is allowed (a brief only once; a rule only as the loop settled it, and never over a
-# person's approval); anything else that stops the run (a question in BLOCKED.md, a failed data check) is left to you.
-# At most: brief, rule before L2, and two amended rules after data checks.
+# --accept-defaults / --unattended: the container stops (exit 3) when the brief is drafted or the agents have settled
+# the rule, since nothing inside it may approve. Record it here, on your machine, and start again. audit.sh decides
+# whether that is allowed (a brief only once; a rule only as the negotiation settled it); anything else that stops
+# the run (a question in BLOCKED.md) is left to you.
+# At most: brief, rule before L2, and two amended rules after data checks. The run started again this way resumes
+# (--resumed); a command a person types follows its own flag (without --reuse a level starts fresh).
 APPROVALS=$REPO/approvals/$ID.txt
-FIRST=(${ARGS[@]+"${ARGS[@]}"}); (( REDO )) && FIRST+=(--redo)   # the reruns after an approval must not set aside again
-rc=0; run_container ${FIRST[@]+"${FIRST[@]}"} || rc=$?
+rc=0; run_container "${ARGS[@]+"${ARGS[@]}"}" || rc=$?
 for _ in 1 2 3 4; do
   (( rc == 3 )) || break
   if (( ACCEPT )) && [[ -s $REPO/papers/$ID/brief.md ]] && ! grep -q '^brief ' "$APPROVALS" 2>/dev/null; then
     "$REPO/audit.sh" "$ID" --approve brief --accept-defaults || break
-  elif (( ACCEPT_RULE )) && [[ -s $REPO/papers/$ID/L3_rule.md ]] \
-       && "$REPO/audit.sh" "$ID" --approve rule --accept-rule; then
+  elif (( UNATTENDED )) && [[ -s $REPO/papers/$ID/L3_rule.md ]] \
+       && "$REPO/audit.sh" "$ID" --approve rule --negotiated; then
     :
   else
     break
   fi
-  rc=0; run_container "${ARGS[@]+"${ARGS[@]}"}" || rc=$?
+  rc=0; run_container "${ARGS[@]+"${ARGS[@]}"}" --resumed || rc=$?
 done
 exit $rc

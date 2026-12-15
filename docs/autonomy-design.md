@@ -18,7 +18,8 @@ How phase A differs from the proposal below, decided while building it:
   a container). On the plain route with `--no-container` this protection does not exist; the warning says so.
 - **Caps apply per level run** (L2, the rule draft and the test each get the brief's caps).
 - **A run whose brief or rule changed** has its level file moved to `logs/<level>_INVALID_<time>.md`.
-- **Unattended L3 runs once:** an existing `L3_test.md` is kept; delete it to run the test again.
+- **Unattended L3 runs once:** an existing `L3_test.md` is kept; delete it to run the test again. (Replaced on
+  2026-12-14: see "Extending a run, and running a level again" below.)
 - `--compute ssh` is accepted with `--no-container` only, since the Docker route does not support `ssh` yet.
 - **Defaults and `--accept-defaults`** (added 2026-12-14, after phase A). The script detects the machine and the
   agent drafts a brief whose every line runs as written: claims marked `[x]`/`[ ]`, a reduced scale with "can
@@ -73,13 +74,22 @@ How phase A differs from the proposal below, decided while building it:
   and a ledger (`points.md`) tracks each point. Progress means a round closes a blocking point and reopens none;
   a round without it is followed by a rulings round. Each negotiation has 6 rounds; the run has 4 negotiations
   and 24 rounds, renewed only by a person's approval.
-- *Extending a run, and redoing a level (2026-12-14):* the second DC rerun came close to its 4 h cap, and the
+- *Extending a run, and running a level again (2026-12-14):* the second DC rerun came close to its 4 h cap, and the
   only way to give it more time was to change the brief, which invalidates the run. `--extend <hours>` now adds
   time to the run in progress through the approvals file, which the container sees read-only, so the agent cannot
   extend itself; the report records it. The brief stays the only place the cap is set, and only unattended runs
-  have one. `--redo` restarts a level in either mode. Each L2/L3 run records its environment and each result
-  folder gets a `meta.json`, so a later run reuses results only where the image, code, compute and settings
-  match (`levels/reuse.md`). A level restarts rather than resumes, so each mode keeps its own controls.
+  have one. A level that runs starts in one of two ways, in both modes: fresh (from its beginning; its earlier
+  file and the later levels are set aside, and for L3 the rule is written again) or with `--reuse` (building on
+  the earlier work, the L3 rule included). The person chooses with the command, in either mode, and a fresh start
+  with earlier work says that `--reuse` exists. A command a person types always follows its flag; an unattended run that stops prints
+  the `--reuse` command that continues it, and only the restarts `docker-audit.sh` makes itself (after recording a
+  brief or a settled rule) resume without one (`--resumed`, `logs/decision_<level>.txt`). (A first version had a `--redo` switch, a second continued any stopped
+  level automatically, a third let an agent choose fresh or reuse in unattended runs; the same choice by the
+  person in both modes is clearer.) Each L2/L3 run records its environment
+  and each result folder gets a `meta.json`, so results are reused only where the image, code, compute and
+  settings match (`levels/reuse.md`). `--accept-rule` and `--no-review` were removed: unattended runs always
+  settle the rule by negotiation, also over a person's earlier approval (the report says so); a person who wants
+  to decide the rule runs L3 interactively, and the approval made there is recorded when the session ends.
 
 ## 1. Goal
 

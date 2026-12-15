@@ -4,18 +4,22 @@
 #   ./audit.sh <arXiv ID | arXiv URL | paper.pdf> [--level L0|L1|L2|L3] [--code <git URL | folder>]
 #              [--claim "<claim text or table/figure reference>"]... [--model <name>] [--report-only]
 #              [--compute local|ssh|colab|runpod|lor|aws|azure|gcp] [--gpu <model>] [--host <ssh host>]
-#              [--unattended [--no-container] [--accept-defaults] [--accept-rule] [--review-model <name>] [--no-review]]
-#              [--redo] [--approve brief|rule] [--extend <hours>] [--status]
+#              [--unattended [--no-container] [--accept-defaults] [--review-model <name>]]
+#              [--reuse] [--approve brief|rule] [--extend <hours>] [--status]
 #
-# Levels run in order up to the one asked for (default L1); finished levels are skipped. --redo runs the level asked
-# for again from its start (the earlier files go to logs/; earlier results stay and may be reused). L0 and L1 run
-# unattended; L2 and L3 open an interactive Claude Code session so you approve commands and the test rule.
-# With --unattended, L2 and L3 run without a session, inside an approved brief and an approved L3 rule
+# Levels run in order up to the one asked for (default L1). Earlier levels that are done are kept as its inputs. The
+# level asked for runs from its start (its earlier file, and the later levels built on it, go to logs/); with --reuse
+# it builds on the earlier work instead. With --unattended, an agent makes that choice. L0 and L1 run unattended;
+# L2 and L3 open an interactive Claude Code session so you approve commands and the test rule. With --unattended,
+# L2 and L3 run without a session, inside an approved brief and an L3 rule the agents settle
 # (docs/autonomy-design.md). The report is rewritten at the end of every call. Output: papers/<id>/.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-die()  { echo "[error] $1" >&2; shift; for line in "$@"; do echo "        $line" >&2; done; exit 1; }
+die()  {  # an unattended run that stopped after a level started also prints the --reuse command (reuse_hint)
+  echo "[error] $1" >&2; shift; for line in "$@"; do echo "        $line" >&2; done
+  if [[ -n ${STARTED_HINT:-} ]]; then reuse_hint | sed 's/^/        /' >&2; fi; exit 1
+}
 warn() { echo "[warn] $*" >&2; }
 usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' >&2; [[ -n ${1:-} ]] && echo >&2 && die "$1"; exit 2; }
 
@@ -23,7 +27,7 @@ usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' >&2; [[ -n ${1:-} ]] && ech
 [[ $# -ge 1 ]] || usage "no paper given. Example: ./audit.sh 2604.01342"
 SRC=$1; shift
 [[ $SRC == -* ]] && usage "the first argument must be the paper, got the option '$SRC'"
-LEVEL=L1; CODE=""; REPORT_ONLY=0; UNATTENDED=0; NO_CONTAINER=0; ACCEPT=0; ACCEPT_RULE=0; NO_REVIEW=0; REVIEW_MODEL=(); APPROVE=""; STATUS=0; REDO=0; EXTEND=""; CLAIMS=(); MODEL_ARGS=(); COMPUTE=""; GPU=""; HOST=""
+LEVEL=L1; CODE=""; REPORT_ONLY=0; UNATTENDED=0; NO_CONTAINER=0; ACCEPT=0; NEGOTIATED=0; REVIEW_MODEL=(); APPROVE=""; STATUS=0; REUSE=0; RESUMED=0; EXTEND=""; CLAIMS=(); MODEL_ARGS=(); COMPUTE=""; GPU=""; HOST=""
 need_value() { [[ -n ${2:-} && ${2:-} != --* ]] || usage "$1 needs a value"; }
 while [[ $# -gt 0 ]]; do
   case $1 in
@@ -38,12 +42,13 @@ while [[ $# -gt 0 ]]; do
     --unattended) UNATTENDED=1; shift ;;
     --no-container) NO_CONTAINER=1; shift ;;
     --accept-defaults) ACCEPT=1; shift ;;
-    --accept-rule) ACCEPT_RULE=1; shift ;;
-    --no-review) NO_REVIEW=1; shift ;;
+    --negotiated) NEGOTIATED=1; shift ;;   # internal: docker-audit.sh records a rule the agents settled
+    --accept-rule|--no-review) warn "$1 is no longer needed: unattended runs settle the L3 rule by agent negotiation. Ignored."; shift ;;
     --review-model) need_value "$1" "${2:-}"; REVIEW_MODEL=(--model "$2"); shift 2 ;;
     --approve) need_value "$1" "${2:-}"; APPROVE=$2; shift 2 ;;
     --status) STATUS=1; shift ;;
-    --redo) REDO=1; shift ;;
+    --reuse) REUSE=1; shift ;;
+    --resumed) RESUMED=1; shift ;;   # internal: docker-audit.sh starting the container again after an approval it made
     --extend) need_value "$1" "${2:-}"; EXTEND=$2; shift 2 ;;
     *) usage "unknown option '$1'" ;;
   esac
@@ -51,7 +56,7 @@ done
 [[ $LEVEL =~ ^L[0-3]$ ]] || usage "--level must be L0, L1, L2 or L3, got '$LEVEL'"
 [[ -z $APPROVE || $APPROVE == brief || $APPROVE == rule ]] || usage "--approve takes 'brief' or 'rule', got '$APPROVE'"
 (( ! ACCEPT || UNATTENDED || ${#APPROVE} )) || usage "--accept-defaults goes with --unattended"
-(( ! ACCEPT_RULE || UNATTENDED || ${#APPROVE} )) || usage "--accept-rule goes with --unattended"
+(( ! NEGOTIATED || ${#APPROVE} )) || usage "--negotiated goes with --approve rule"
 
 # --- 2. Identify the paper and fetch it -----------------------------------------------------------------
 if [[ -f $SRC ]]; then
@@ -69,8 +74,12 @@ APPROVALS=approvals/$ID.txt   # outside papers/<id>/: the container running L2/L
 
 # --- Approvals and status: plain bash, no agent; run them on the host ----------------------------------------
 sha() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
-approved_hash() { grep "^$1 " "$APPROVALS" 2>/dev/null | tail -1 | cut -d' ' -f2 || true; }
-approved_at() { grep "^$1 " "$APPROVALS" 2>/dev/null | tail -1 | cut -d' ' -f3 || true; }
+approval_lines() {  # $1 brief|rule: its approval lines; for the rule, only those since L3 last started fresh
+  local since=""; [[ $1 == rule && -s $P/logs/rule_reset.txt ]] && since=$(cat "$P/logs/rule_reset.txt")
+  awk -v k="$1" -v s="$since" '$1 == k && $3 >= s' "$APPROVALS" 2>/dev/null || true
+}
+approved_hash() { approval_lines "$1" | tail -1 | cut -d' ' -f2; }
+approved_at() { approval_lines "$1" | tail -1 | cut -d' ' -f3; }
 approval_file() { case $1 in brief) echo "$P/brief.md" ;; rule) echo "$P/L3_rule.md" ;; esac; }
 approval_state() {  # missing | draft | approved | changed
   local f; f=$(approval_file "$1")
@@ -80,7 +89,7 @@ approval_state() {  # missing | draft | approved | changed
   else echo changed; fi
 }
 in_container() { [[ -f /.dockerenv || -n ${PAPER_AUDIT_CONTAINER:-} ]]; }
-approved_how() { grep "^$1 " "$APPROVALS" 2>/dev/null | tail -1 | cut -d' ' -f4 || true; }   # empty = by the user; auto, auto-reviewed, auto-closed
+approved_how() { approval_lines "$1" | tail -1 | cut -d' ' -f4; }   # empty = by the user; auto, auto-reviewed, auto-closed
 review_state() {  # the separate agent's review of L3_rule.md as it is now: accept | closed | changes | none
   local f=$P/rule_review.md h
   [[ -s $f && -s $P/L3_rule.md ]] || { echo none; return; }
@@ -150,31 +159,29 @@ if [[ -n $APPROVE ]]; then
   f=$(approval_file "$APPROVE")
   [[ -s $f ]] || die "$f does not exist yet." "Run ./audit.sh $ID --level L$([[ $APPROVE == brief ]] && echo 2 || echo 3) --unattended to draft it."
   if (( ACCEPT )); then  # used by docker-audit.sh --accept-defaults: approve an unreviewed draft, marked as such
-    [[ $APPROVE == brief ]] || die "--accept-defaults never approves the L3 rule; review it and run --approve rule."
+    [[ $APPROVE == brief ]] || die "--accept-defaults approves only the brief."
     [[ $(approval_state brief) == draft ]] || die "--accept-defaults approves only a brief never approved before." \
       "This one was approved and then edited: review the change and run ./audit.sh $ID --approve brief"
     record_approval brief auto
     echo "[approved] $f as drafted (--accept-defaults: not reviewed by a person)"; exit 0
   fi
-  if (( ACCEPT_RULE )); then  # used by docker-audit.sh --accept-rule: approve a rule the review loop settled
-    [[ $APPROVE == rule ]] || die "--accept-rule approves only the L3 rule."
+  if (( NEGOTIATED )); then  # used by docker-audit.sh after an unattended run: record a rule the agents settled
+    [[ $APPROVE == rule ]] || die "--negotiated records only the L3 rule."
     case $(approval_state rule) in
-      draft) ;;
-      changed) [[ $(approved_how rule) == auto-* ]] || die "a person approved an earlier version of $f; --accept-rule does not override that." \
-                 "Review the change and run ./audit.sh $ID --approve rule" ;;
+      draft|changed) ;;   # unattended runs settle the rule by negotiation, whoever approved an earlier version
       *) die "$f is already approved as it is." ;;
     esac
     if [[ $(approval_state rule) == changed && $(data_check_state) == ok ]]; then   # amended after L2, settled with the data checker
       record_approval rule auto-reviewed
-      echo "[approved] $f (--accept-rule: amendments settled with the data checker, not by a person)"; exit 0
+      echo "[approved] $f (amendments settled with the data checker, not by a person)"; exit 0
     fi
     case $(review_state) in
       accept) record_approval rule auto-reviewed
-              echo "[approved] $f (--accept-rule: accepted by a separate reviewing agent, not by a person)" ;;
+              echo "[approved] $f (accepted by a separate reviewing agent, not by a person)" ;;
       closed) record_approval rule auto-closed
-              echo "[approved] $f (--accept-rule: review rounds used up; open points set to the conservative default, see the rule)" ;;
-      *) die "the review loop has not settled $f as it is now (see $P/rule_review.md)." \
-           "Review the rule yourself and run ./audit.sh $ID --approve rule, or rerun with --accept-rule." ;;
+              echo "[approved] $f (review rounds used up; open points set to the conservative default, see the rule)" ;;
+      *) die "the negotiation has not settled $f as it is now (see $P/rule_review.md)." \
+           "Review the rule yourself and run ./audit.sh $ID --approve rule, or rerun the unattended command." ;;
     esac
     exit 0
   fi
@@ -243,6 +250,9 @@ if (( STATUS )); then
          "($r_hours h from the brief + $(extend_hours "$r_n0") h by --extend). If no container is running, it was interrupted."
   fi
   if [[ -s $P/logs/levels.log ]]; then echo "  level runs (newest last):"; tail -4 "$P/logs/levels.log" | sed 's/^/    /'; fi
+  for f in "$P"/logs/decision_*.txt; do   # a level that started and has not finished
+    if [[ -s $f ]]; then echo "  started, not finished: $(basename "$f" .txt | sed 's/^decision_//') ($(cat "$f"))"; fi
+  done
   last=$(ls -td "$P"/results/*/ 2>/dev/null | head -1 || true); [[ -n $last ]] && echo "  newest results: $last"
   if [[ -s $P/status.md ]]; then echo "  agent progress ($P/status.md, last lines):"; tail -5 "$P/status.md" | sed 's/^/    /'; fi
   if [[ -s $P/BLOCKED.md ]]; then echo "  BLOCKED ($P/BLOCKED.md):"; sed 's/^/    /' "$P/BLOCKED.md"; fi
@@ -385,7 +395,7 @@ approval_note() {  # how L2/L3 were approved, for the report
   esac
   case $(approval_state rule) in
     approved) case $(approved_how rule) in
-                auto-reviewed) r="the L3 rule was approved automatically on $(approved_at rule) after the author settled it with the agents that raised points on it (--accept-rule: the reviewer for the draft, $(review_label); the data checker for amendments after L2), not by a person" ;;
+                auto-reviewed) r="the L3 rule was approved automatically on $(approved_at rule) after the author settled it with the agents that raised points on it (the reviewer for the draft, $(review_label); the data checker for amendments after L2), not by a person" ;;
                 auto-closed) r="the L3 rule was approved automatically on $(approved_at rule) after the negotiation with the reviewer ended without agreement ($(review_label)); each open point was set to the conservative default and is listed under 'Unresolved review points' in L3_rule.md; that closed version was not reviewed again and no person read it" ;;
                 *) r="the L3 rule was approved by the user on $(approved_at rule)"
                    if [[ $(review_state) == changes ]]; then
@@ -395,6 +405,10 @@ approval_note() {  # how L2/L3 were approved, for the report
     missing) r="there is no L3 rule file" ;;
     *) r="the L3 rule is not approved in its current form" ;;
   esac
+  local pa; pa=$(approval_lines rule | awk 'NF == 3 {d = $3} END {print d}')   # a person's approval of an earlier version
+  if [[ $(approval_state rule) == approved && $(approved_how rule) == auto-* && -n $pa ]]; then
+    r="$r; an earlier version of the rule was approved by a person on $pa, and it was changed after that and settled by the agents in an unattended run, without a person"
+  fi
   local l="" ids f   # what the negotiations settled: points the raiser conceded, and points it ruled over the author
   for f in "$P"/logs/points_*_final.md "$P/points.md"; do
     [[ -s $f ]] || continue
@@ -410,10 +424,36 @@ approval_note() {  # how L2/L3 were approved, for the report
   echo "L2/L3 ran unattended: $b; $r.$t"
 }
 
+LEVEL_NAMES=(L0_read L1_code L2_reproduce L3_test)
+ASKED=${LEVEL_NAMES[${LEVEL#L}]}
+# How an L2/L3 run starts: logs/decision_<level>.txt holds "<fresh|reuse> <time> <who> <why>" until the level
+# finishes. fresh: from its start, with only the earlier levels as inputs. reuse: build on earlier work (--reuse).
+# You choose with the command; with --unattended an agent chooses. A run that stopped and is started again by the
+# same unattended command keeps its decision, so it continues.
+decision_file() { echo "$P/logs/decision_$1.txt"; }
+run_policy() { local f; f=$(decision_file "$1"); if [[ -s $f ]]; then cut -d' ' -f1 "$f"; else echo fresh; fi; }
+decision_line() { local f; f=$(decision_file "$1"); [[ -s $f ]] && cut -d' ' -f2- "$f" || true; }
+prev_name() {  # $1 file name without .md: where it is set aside (unique, even for two runs in the same second)
+  local n=$P/logs/$1_prev_$STAMP.md i=2
+  while [[ -e $n ]]; do n=$P/logs/$1_prev_${STAMP}_$i.md; i=$((i + 1)); done; echo "$n"
+}
+has_earlier() {  # $1 level name: is there earlier work of it (its file, a run that stopped, a set-aside file)?
+  [[ -s $P/$1.md ]] && return 0
+  [[ $1 == L3_test && -s $P/L3_rule.md ]] && return 0
+  compgen -G "$P/logs/env_*_$1.txt" > /dev/null || compgen -G "$P/logs/$1_prev_*.md" > /dev/null
+}
+policy_text() {  # $1 level name: one paragraph for levels/reuse.md (no '#' or '&': it goes through sed)
+  local d; d=$(decision_line "$1")
+  case $(run_policy "$1") in
+    reuse) echo "**This run builds on earlier work (reuse; decided: ${d:-by --reuse}).** First read the newest earlier file of this level in logs/ (${1}_prev_*.md), if there is one, and begin your level file with a section 'Continued from earlier work': what was decided (the rule, verdicts, open questions) and which results you reuse. Then continue the level: reuse every earlier result that matches (below) and compute only what is missing or does not match. Earlier verdicts are leads: apply the rule to the numbers yourself." ;;
+    *) echo "**This is a fresh run of this level (decided: ${d:-first run}).** Use the earlier levels' files, and the results they cite, as inputs. Do not use any result of an earlier run of this level: the result folders that previous_work.md marks as made before this fresh start (unless an earlier level cites them), the level files set aside in logs/, and earlier verdicts. If this run stopped and was started again, continue from what it made after its start.$([[ " ${HINT_LEVELS:-} " == *" $1 "* ]] && echo " Earlier work of this level exists (see previous_work.md): in your first message, tell the person that this run starts the level over, and that to build on the earlier work instead they can type /exit and run the same command with --reuse.")" ;;
+  esac
+}
+
 prompt() {  # the level's instructions, with the paper folder filled in
-  sed "s#{{P}}#$P#g; s#{{ID}}#$ID#g; s#{{RULE_APPROVED}}#${RULE_APPROVED:-}#g; s#{{ROUND}}#${ROUND:-}#g; s#{{NROUND}}#${NROUND:-}#g; s#{{RULING}}#$( (( ${RULING:-0} )) && echo yes || echo no)#g; s#{{HARD_ROUNDS}}#$HARD_ROUNDS#g; s#{{STAGE}}#${STAGE:-}#g; s#{{REVIEW_INPUT}}#${REVIEW_INPUT:-}#g; s#{{REVIEW_HISTORY}}#${REVIEW_HISTORY:-none: this is the first round}#g; s#{{HARDWARE}}#${HARDWARE:-}#g; s#{{APPROVAL_NOTE}}#${APPROVAL_NOTE:-}#g; s#{{COMPUTE}}#$COMPUTE#g; s#{{GPU}}#${GPU:-not set, choose from the L1 needs}#g; s#{{HOST}}#${HOST:-none}#g; s#{{ENV_FILE}}#$P/logs/env_${STAMP}_${ENV_LEVEL:-}.txt#g" "levels/$1.md"
+  sed "s#{{P}}#$P#g; s#{{ID}}#$ID#g; s#{{RULE_APPROVED}}#${RULE_APPROVED:-}#g; s#{{ROUND}}#${ROUND:-}#g; s#{{NROUND}}#${NROUND:-}#g; s#{{RULING}}#$( (( ${RULING:-0} )) && echo yes || echo no)#g; s#{{HARD_ROUNDS}}#$HARD_ROUNDS#g; s#{{STAGE}}#${STAGE:-}#g; s#{{REVIEW_INPUT}}#${REVIEW_INPUT:-}#g; s#{{REVIEW_HISTORY}}#${REVIEW_HISTORY:-none: this is the first round}#g; s#{{HARDWARE}}#${HARDWARE:-}#g; s#{{APPROVAL_NOTE}}#${APPROVAL_NOTE:-}#g; s#{{COMPUTE}}#$COMPUTE#g; s#{{GPU}}#${GPU:-not set, choose from the L1 needs}#g; s#{{HOST}}#${HOST:-none}#g; s#{{ENV_FILE}}#$P/logs/env_${STAMP}_${ENV_LEVEL:-}.txt#g; s#{{RUN_POLICY}}#${RUN_POLICY:-}#g" "levels/$1.md"
   if [[ -n ${NEGOTIATE:-} ]]; then NEGOTIATE=""; prompt negotiation; NEGOTIATE=1; fi
-  if [[ $1 == L2_reproduce || $1 == L3_test ]]; then ENV_LEVEL=$1; prompt reuse; fi
+  if [[ $1 == L2_reproduce || $1 == L3_test ]]; then ENV_LEVEL=$1; RUN_POLICY=$(policy_text "$1"); prompt reuse; fi
 }
 
 agent_outcome() {  # the agent's last message and cost, from its stream-json log
@@ -449,6 +489,15 @@ interactive() {  # L2 and L3: you approve every command and the test rule
   claude "$(prompt "$name")" "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" || warn "the $name session ended with an error."
   check_written "$name" "$out"
   level_done "$name" interactive
+  if [[ $name == L3_test && -s $P/L3_rule.md && $(approval_state rule) != approved ]]; then
+    # the rule was written or changed in the session, where you approved it: record that, so later runs use it
+    local ans=""
+    if [[ -t 0 ]]; then
+      read -r -p "[rule] $P/L3_rule.md is new or changed in this session. Record your approval of it as it is now? [y/N] " ans || ans=""
+    fi
+    if [[ $ans == [yY]* ]]; then record_approval rule ""; echo "[approved] $P/L3_rule.md (by you, in the session)"
+    else echo "[rule] $P/L3_rule.md is not recorded as approved. To record it: ./audit.sh $ID --approve rule"; fi
+  fi
 }
 
 # --- Earlier work: what a level run may reuse. Each L2/L3 run records the environment it ran in; results are
@@ -468,30 +517,35 @@ env_fingerprint() {  # the things that change computed numbers, one per line
 }
 run_context() {  # $1 level name, $2 mode: record this run's environment; list earlier work for the agent
   ENV_FILE="$P/logs/env_${STAMP}_$1.txt"
-  { echo "run: $1, $2, $(date -u +%Y-%m-%dT%H:%M:%SZ)"; env_fingerprint; } > "$ENV_FILE"
-  local pw=$P/previous_work.md f d
+  local pol=${3:-$(run_policy "$1")}
+  { echo "run: $1, $2, $pol, $(date -u +%Y-%m-%dT%H:%M:%SZ)"; env_fingerprint; } > "$ENV_FILE"
+  local pw=$P/previous_work.md f d fresh=""
+  [[ $pol == fresh ]] && fresh=$(decision_file "$1")
   {
-    echo "# Earlier work in $P (listed by the script at $(date -u +%Y-%m-%dT%H:%M:%SZ), for the $1 run, $2)"
+    echo "# Earlier work in $P (listed by the script at $(date -u +%Y-%m-%dT%H:%M:%SZ), for the $1 run, $2, $pol)"
     echo; echo "This run's environment ($ENV_FILE):"; sed 's/^/    /' "$ENV_FILE"
     echo; echo "## Earlier level runs (logs/levels.log)"
     if [[ -s $P/logs/levels.log ]]; then sed 's/^/- /' "$P/logs/levels.log"; else echo "none recorded"; fi
     echo; echo "## Earlier environments (logs/env_*.txt)"
     for f in "$P"/logs/env_*.txt; do if [[ -f $f && $f != "$ENV_FILE" ]]; then echo "- $(basename "$f"):"; sed "s/^/    /" "$f"; fi; done
-    echo; echo "## Earlier level files set aside (--redo, or invalid)"
+    echo; echo "## Earlier level files set aside (rerun, or invalid)"
     ls "$P"/logs/*_prev_*.md "$P"/logs/*_INVALID_*.md 2>/dev/null | sed 's/^/- /' || true
     echo; echo "## Result folders"
     for d in "$P"/results/*/; do
       [[ -d $d ]] || continue
-      if [[ -f $d/meta.json ]]; then echo "- $d (meta.json)"; else echo "- $d (no meta.json: environment unknown)"; fi
+      local tag; if [[ -f $d/meta.json ]]; then tag="meta.json"; else tag="no meta.json: environment unknown"; fi
+      if [[ -n $fresh && -f $fresh && ! $d -nt $fresh ]]; then tag="$tag; made before this fresh start of $1, so not usable for $1 unless an earlier level made it"; fi
+      echo "- $d ($tag)"
     done
     if [[ -s $P/L3_rule.md ]]; then
       echo; echo "## L3 rule"
-      echo "- $P/L3_rule.md: $(approval_state rule)$([[ -n $(approved_how rule) ]] && echo " ($(approved_how rule))") for unattended runs"
+      echo "- $P/L3_rule.md: $(approval_state rule)$([[ -n $(approved_how rule) ]] && echo " ($(approved_how rule))")"
     fi
   } > "$pw"
 }
 level_done() {  # $1 level name, $2 mode: one line per finished L2/L3 run
-  echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $1 $2 env_${STAMP}_$1.txt" >> "$P/logs/levels.log"
+  echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $1 $2 $(run_policy "$1") env_${STAMP}_$1.txt" >> "$P/logs/levels.log"
+  rm -f "$(decision_file "$1")"
 }
 mode_of() { awk -v l="$1" '$2 == l {m = $3} END {print m}' "$P/logs/levels.log" 2>/dev/null || true; }
 
@@ -503,7 +557,8 @@ RUN_NEGOTIATIONS=${PAPER_AUDIT_NEGOTIATIONS:-4}      # negotiations per run, ren
 RUN_ROUNDS=${PAPER_AUDIT_NEGOTIATION_ROUNDS:-24}     # rounds per run, renewed only by a person's approval
 
 waiting() {  # stop until the human acts; no report rebuild. Exit 3 = waiting for you
-  echo; echo "[waiting] $1"; shift; for line in "$@"; do echo "          $line"; done; exit 3
+  echo; echo "[waiting] $1"; shift; for line in "$@"; do echo "          $line"; done
+  if [[ -n ${STARTED_HINT:-} ]]; then reuse_hint | sed 's/^/          /'; fi; exit 3
 }
 
 brief_caps() {  # read the caps of the approved brief
@@ -542,7 +597,7 @@ brief_gate() {  # an approved brief, or stop here
     changed) waiting "$P/brief.md changed after it was approved." "Check the change, then: ./audit.sh $ID --approve brief" ;;
   esac
   if [[ -s $P/BLOCKED.md && ! $P/BLOCKED.md -ot $APPROVALS ]]; then
-    waiting "an earlier unattended run stopped with a question ($P/BLOCKED.md):" "$(sed -n '1,15p' "$P/BLOCKED.md")" \
+    STARTED_HINT=1; waiting "an earlier unattended run stopped with a question ($P/BLOCKED.md):" "$(sed -n '1,15p' "$P/BLOCKED.md")" \
       "Answer it in brief.md (or L3_rule.md) and approve again; or delete BLOCKED.md to retry unchanged."
   fi
   brief_caps
@@ -560,7 +615,8 @@ unattended_run() {  # $1 level name, $2 prompt text, $3 file it must write, $4 "
     text="$text
 
 An earlier unattended run stopped with the question in $P/logs/BLOCKED_${STAMP}.md. The human's answer is in the
-approved brief (and rule). Read both, then continue from the files already in work/, results/ and logs/."
+approved brief (and rule). Read both. Use the files already in work/, results/ and logs/ as this run's
+instructions on earlier work allow (fresh or reuse)."
   fi
   local budget=(--max-budget-usd "$AGENT_USD") spend="\$$AGENT_USD agent spend"
   awk -v a="$AGENT_USD" 'BEGIN{exit !(a == 0)}' && { budget=(); spend="free: Claude plan only"; }
@@ -605,10 +661,10 @@ approved brief (and rule). Read both, then continue from the files already in wo
   fi
   if [[ -s $P/BLOCKED.md ]]; then
     waiting "$name stopped and needs you ($P/BLOCKED.md):" "$(sed -n '1,15p' "$P/BLOCKED.md")" \
-      "Answer it in brief.md (or L3_rule.md), approve again, and rerun."
+      "Answer it in brief.md (or L3_rule.md) and approve again."
   fi
   (( rc == 0 )) || die "$name failed (exit $rc)." "Log: $log" \
-    "Common causes: agent spend cap reached, usage limit reached, not signed in. Finished files are kept; rerun to continue."
+    "Common causes: agent spend cap reached, usage limit reached, not signed in. Finished files are kept."
   check_written "$name" "$out" "$log"
   echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) [script] $name${ROUND:+ round $ROUND} finished: $out written" >> "$P/status.md"
   if [[ $name == L2_reproduce || $name == L3_test ]]; then level_done "$name" unattended; fi
@@ -744,14 +800,14 @@ unsettled_lines() { points "$P/points.md" | grep -E '\] (open|insist|ruling):' |
 neg_cap() {
   waiting "the agents used the run's negotiation allowance ($1 since a person last approved the rule)." \
     "Unsettled points ($P/points.md):" "$(unsettled_lines)" \
-    "Edit $P/L3_rule.md as needed, then: ./audit.sh $ID --approve rule, and rerun (your approval renews the allowance)."
+    "Edit $P/L3_rule.md as needed, then: ./audit.sh $ID --approve rule (your approval renews the allowance)."
 }
 neg_fallback() {  # $1 stage, $2 round, $3 why
   note "negotiation $1 ended without agreement after round $2: $3"
   if [[ $1 == draft ]]; then close_rule draft "$2"; return 0; fi
   waiting "the data negotiation ended without agreement ($3); a person needs to look." \
     "Unsettled points ($P/points.md):" "$(unsettled_lines)" \
-    "Edit $P/L3_rule.md (dated amendments), then: ./audit.sh $ID --approve rule, and rerun."
+    "Edit $P/L3_rule.md (dated amendments), then: ./audit.sh $ID --approve rule."
 }
 
 negotiate() {  # $1 stage (draft | data), $2 the findings that open it (the data check). Ends settled or closed, or waits
@@ -792,18 +848,18 @@ negotiate() {  # $1 stage (draft | data), $2 the findings that open it (the data
   done
 }
 
-accept_rule() {  # --accept-rule: settle the rule by negotiation, then approve it (outside the container only)
+accept_rule() {  # unattended: settle the rule by negotiation, then approve it (outside the container only)
   negotiate "$@"
   if in_container; then
-    waiting "the negotiation settled $P/L3_rule.md; docker-audit.sh approves it (--accept-rule) and starts again."
+    STARTED_HINT=""; waiting "the negotiation settled $P/L3_rule.md; docker-audit.sh records it and starts again."
   fi
   if [[ $1 == draft && $(review_state) == closed ]]; then record_approval rule auto-closed
-    echo "[approved] $P/L3_rule.md (--accept-rule: no agreement; unsettled points set to the conservative default)"
+    echo "[approved] $P/L3_rule.md (no agreement; unsettled points set to the conservative default)"
   else record_approval rule auto-reviewed
-    echo "[approved] $P/L3_rule.md (--accept-rule: settled with the agent that raised the points, not by a person)"; fi
+    echo "[approved] $P/L3_rule.md (settled with the agent that raised the points, not by a person)"; fi
 }
 
-rule_gate() {  # an approved rule before L2 runs (or before L3 if L2 is done already), or stop here
+rule_gate() {  # unattended: a settled rule before L2 runs (or before L3 if L2 is done already)
   local st stage; st=$(approval_state rule)
   if [[ $st == missing ]]; then
     unattended_run L3a_rule "$(prompt L3a_rule)" L3_rule.md
@@ -811,94 +867,114 @@ rule_gate() {  # an approved rule before L2 runs (or before L3 if L2 is done alr
   fi
   case $st in
     approved) return 0 ;;
-    draft) if (( ACCEPT_RULE )); then accept_rule draft
-           else advise_rule
-             waiting "the test rule in $P/L3_rule.md waits for you. No test has run." "$(advice_summary)" \
-             "Check that each rule judges only what its quoted claim says; edit as needed (each rerun gets a new advisory review of the edit)." \
-             "Then: ./audit.sh $ID --approve rule, and rerun the same command." \
-             "Or let the agents negotiate it and approve the result: add --accept-rule."; fi ;;
-    changed) if (( ACCEPT_RULE )) && [[ $(approved_how rule) == auto-* ]]; then
-               stage=$(ledger_stage); accept_rule "${stage:-draft}"   # edited after an agent approval: finish that negotiation
-             else advise_rule
-               waiting "$P/L3_rule.md changed after it was approved." "$(advice_summary)" \
-                 "Check the change, then: ./audit.sh $ID --approve rule"; fi ;;
+    draft) accept_rule draft ;;
+    changed) stage=$(ledger_stage); accept_rule "${stage:-draft}" ;;   # edited after an approval, by agents or a person
   esac
 }
 
-advise_rule() {  # a person decides: the separate reviewer still reads the rule, as an advisor (--no-review skips it)
-  (( NO_REVIEW )) && return 0
-  [[ $(review_state) == none ]] || return 0   # this version of the rule was reviewed already
-  local r; r=0; [[ $(review_stage) == advice ]] && r=$(review_round); r=${r:-0}
-  review_rule advice $(( r + 1 ))
-}
-
-advice_summary() {  # one paragraph for the waiting message
-  case $(review_state) in
-    accept)  echo "Advisory review ($P/rule_review.md): no blocking findings. You decide." ;;
-    changes) echo "Advisory review ($P/rule_review.md): $(open_points | wc -l | tr -d ' ') blocking finding(s); you decide whether to act on them:"
-             open_points | head -8 | sed "s/^/          /" ;;
-    *)       echo "No advisory review (--no-review)." ;;
-  esac
-}
-
-data_gate() {  # after L2: can the approved rule be applied to the data L2 produced? Shapes and counts only, no outcomes
+data_gate() {  # after L2: can the rule be applied to the data L2 produced? Shapes and counts only, no outcomes
   [[ $(data_check_state) == ok ]] && return 0
   [[ $(data_check_state) == none ]] && data_run ""
   [[ $(data_check_state) == ok ]] && return 0
   [[ $(data_check_state) == problems ]] || die "$P/data_check.md does not end with 'Data check: OK' or 'Data check: PROBLEMS'." "Rerun to check again."
-  if (( ACCEPT_RULE )) && [[ $(approved_how rule) == auto-* ]]; then
-    accept_rule data "$P/data_check.md"   # the data checker and the author negotiate amendments; the checker judges
-  else
-    waiting "the data check found that $P/L3_rule.md cannot be applied as written to the L2 data:" \
-      "$(grep -E '^- \*\*D[0-9.]+\*\*' "$P/data_check.md" | head -6 | cut -c1-200)" \
-      "Amend the rule (dated amendments at its end), then: ./audit.sh $ID --approve rule, and rerun." \
-      "Or add --accept-rule to let the agents negotiate the amendments (not if a person approved the rule)."
-  fi
+  accept_rule data "$P/data_check.md"   # the data checker and the author negotiate amendments; the checker judges
 }
 
-# --redo: run the level asked for again from its start. Its file and every later level file (they depend on it) go to
-# logs/ with a _prev_ suffix; results/, work/ and the L3 rule stay, so the new run can reuse earlier computation
-if (( REDO )) && (( ! REPORT_ONLY )); then
-  levels=(L0_read L1_code L2_reproduce L3_test); first=${LEVEL#L}; moved=""
-  for i in 0 1 2 3; do
-    (( i >= first )) || continue
-    f=${levels[$i]}.md
-    if [[ -s $P/$f ]]; then mv "$P/$f" "$P/logs/${f%.md}_prev_${STAMP}.md"; moved="$moved $f"; fi
+# --- How each L2/L3 level of this call starts: fresh, or building on earlier work -------------------------------
+decided_so_far() {
+  echo "[reuse] decided so far:"
+  if [[ -s $P/report.md ]]; then sed -n '/^## 1\. Summary/,/^## 2\./p' "$P/report.md" | sed '$d' | sed 's/^/        /'; fi
+  [[ -s $P/L3_rule.md ]] && echo "        L3 rule: $(approval_state rule)$([[ -n $(approved_how rule) ]] && echo " ($(approved_how rule))")"
+  echo "        result folders: $(ls -d "$P"/results/*/ 2>/dev/null | wc -l | tr -d ' ') in $P/results/"
+}
+
+start_level() {  # $1 level name, $2 fresh|reuse, $3 the run's mode (interactive | unattended | script), $4 why: set earlier work aside, record the decision
+  local i j f g had moved="" earlier=0 t; t=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  for i in 0 1 2 3; do [[ ${LEVEL_NAMES[$i]} == "$1" ]] && break; done
+  has_earlier "$1" && earlier=1
+  mkdir -p "$P/logs"
+  for (( j = i; j <= 3; j++ )); do   # this level's file, and the later levels built on it
+    f=${LEVEL_NAMES[$j]}; had=0
+    if [[ -s $P/$f.md ]]; then had=1; mv "$P/$f.md" "$(prev_name "$f")"; moved="$moved $f.md"; fi
+    if (( j == 3 )) && { { (( j == i )) && [[ $2 == fresh ]]; } || (( j > i && had )); }; then
+      for g in L3_rule rule_review points data_check; do   # L3 starts over: its rule is written again
+        if [[ -s $P/$g.md ]]; then mv "$P/$g.md" "$(prev_name "$g")"; moved="$moved $g.md"; fi
+      done
+      echo "$t" > "$P/logs/rule_reset.txt"; echo "$t reset" >> "$P/logs/negotiation.log"
+    fi
+    if (( j > i && had && j >= 2 )); then echo "fresh $t script ${1} ran again" > "$(decision_file "$f")"; fi
   done
-  if (( first <= 2 )) && [[ -s $P/data_check.md ]]; then   # new L2 data: the rule must be checked against it again
-    mv "$P/data_check.md" "$P/logs/data_check_prev_${STAMP}.md"; moved="$moved data_check.md"
+  if (( i <= 2 )) && [[ -s $P/data_check.md ]]; then   # new L2 data: the rule is checked against it again
+    mv "$P/data_check.md" "$(prev_name data_check)"; moved="$moved data_check.md"
   fi
-  if [[ -n $moved ]]; then
-    echo "[redo] set aside in $P/logs/ (suffix _prev_$STAMP):$moved"
-    note "--redo $LEVEL: set aside$moved"
-  else
-    echo "[redo] nothing to set aside: $LEVEL has not run yet."
+  (( i >= 2 )) && echo "$2 $t $3 $4" > "$(decision_file "$1")"
+  (( earlier || ${#moved} )) || [[ $2 == reuse ]] || return 0   # a first run: nothing to say
+  local L=L$i
+  if [[ $2 == reuse ]]; then echo "[reuse] $L builds on earlier work ($3: $4).${moved:+ Set aside in $P/logs/ (suffix _prev_$STAMP):$moved}"
+    decided_so_far
+  else echo "[fresh] $L runs from its start ($3: $4).${moved:+ Set aside in $P/logs/ (suffix _prev_$STAMP):$moved}"
+    if [[ $3 != script ]] && (( i >= 2 )); then echo "        To build on the earlier work of $L instead, stop now (Ctrl-C) and add --reuse."; fi
   fi
-fi
+  note "$L starts $2 ($3: $4)${moved:+; set aside$moved}"
+}
+
+reuse_hint() {  # the command that continues a stopped unattended run, for its stop message
+  local c=./audit.sh a=(--level "$LEVEL" --unattended)
+  if in_container; then c=./docker-audit.sh; else a+=(--no-container); fi
+  (( ACCEPT )) && a+=(--accept-defaults)
+  (( ${#MODEL_ARGS[@]} )) && a+=("${MODEL_ARGS[@]}")
+  (( ${#REVIEW_MODEL[@]} )) && a+=(--review-model "${REVIEW_MODEL[1]}")
+  echo "To continue this run, building on what it made: $c $ID ${a[*]} --reuse"
+  echo "Without --reuse, the level starts fresh: what this run made moves to logs/ and is not used."
+}
+
+plan_level() {  # $1 L2/L3 level name that runs in this call: fresh, reuse, or (unattended) resume
+  local f; f=$(decision_file "$1")
+  # docker-audit.sh starting the container again after an approval it made itself (--resumed): the run resumes.
+  # Any command a person types follows its flag: without --reuse the level starts fresh, with it it builds on
+  # earlier work. So every stop of an unattended run prints the --reuse command (reuse_hint)
+  (( UNATTENDED )) && STARTED_HINT=1
+  if (( UNATTENDED && RESUMED )) && [[ -s $f && ! -s $P/$1.md && $(cut -d' ' -f3 "$f") != interactive ]]; then
+    echo "[resume] $1: the unattended run that started $(cut -d' ' -f2 "$f") ($(cut -d' ' -f1 "$f"), $(cut -d' ' -f4- "$f")) resumes from what it made."
+    return 0
+  fi
+  if has_earlier "$1"; then (( UNATTENDED )) || HINT_LEVELS="${HINT_LEVELS:-} $1"; fi
+  local mode=interactive; (( UNATTENDED )) && mode=unattended
+  if (( REUSE )); then start_level "$1" reuse "$mode" "--reuse"
+  else start_level "$1" fresh "$mode" "the command has no --reuse"; fi
+}
 
 if (( ! REPORT_ONLY )); then
+  first=${LEVEL#L}; RUN_LIST=()   # the levels that run in this call: the one asked for, and earlier ones not done
+  for (( i = 0; i <= first; i++ )); do
+    f=${LEVEL_NAMES[$i]}
+    if (( i == first )) || [[ ! -s $P/$f.md ]]; then RUN_LIST+=("$f"); fi
+  done
+  for f in "${RUN_LIST[@]}"; do
+    case $f in
+      L0_read|L1_code) if [[ -s $P/$f.md ]]; then
+                         (( REUSE )) && warn "--reuse applies to L2 and L3; $f runs from its start."
+                         start_level "$f" fresh script "asked again"; fi ;;
+      *) (( UNATTENDED )) || plan_level "$f" ;;   # unattended: after the brief is approved
+    esac
+  done
+
   [[ -s $P/L0_read.md ]] || unattended L0_read L0_read.md "$READ_TOOLS"
   if [[ $LEVEL != L0 ]]; then [[ -s $P/L1_code.md ]] || unattended L1_code L1_code.md "$CODE_TOOLS"; fi
   if (( UNATTENDED )) && [[ $LEVEL == L2 || $LEVEL == L3 ]]; then
     brief_gate
-    if [[ $LEVEL == L3 && -s $P/L3_test.md ]]; then
-      echo "[skip] $P/L3_test.md exists; add --redo to run the test again."
-    else
-      # L3: the rule is written and settled before L2 runs, so it is fixed before any result is seen
-      [[ $LEVEL == L3 ]] && rule_gate
-      [[ -s $P/L2_reproduce.md ]] || unattended_run L2_reproduce "$(prompt L2_reproduce; prompt unattended)" L2_reproduce.md
-      if [[ $LEVEL == L3 ]]; then
-        data_gate
-        RULE_APPROVED="$(approved_at rule), sha256 $(approved_hash rule)"
-        unattended_run L3_test "$(prompt L3_test; prompt L3b_run; prompt unattended)" L3_test.md
-      fi
+    for f in "${RUN_LIST[@]}"; do if [[ $f == L2_reproduce || $f == L3_test ]]; then plan_level "$f"; fi; done
+    # L3: the rule is written and settled before L2 runs, so it is fixed before any result is seen
+    if [[ $LEVEL == L3 ]]; then rule_gate; fi
+    [[ -s $P/L2_reproduce.md ]] || unattended_run L2_reproduce "$(prompt L2_reproduce; prompt unattended)" L2_reproduce.md
+    if [[ $LEVEL == L3 ]]; then
+      data_gate
+      RULE_APPROVED="$(approved_at rule), sha256 $(approved_hash rule)"
+      unattended_run L3_test "$(prompt L3_test; prompt L3b_run; prompt unattended)" L3_test.md
     fi
   else
     if [[ $LEVEL == L2 || $LEVEL == L3 ]]; then [[ -s $P/L2_reproduce.md ]] || interactive L2_reproduce L2_reproduce.md; fi
-    if [[ $LEVEL == L3 ]]; then
-      if [[ -s $P/L3_test.md ]]; then echo "[skip] $P/L3_test.md exists; add --redo to run the test again."
-      else interactive L3_test L3_test.md; fi
-    fi
+    if [[ $LEVEL == L3 ]]; then [[ -s $P/L3_test.md ]] || interactive L3_test L3_test.md; fi
   fi
 fi
 # keep the previous report until the new one is written; put it back if this step fails or is interrupted

@@ -59,17 +59,22 @@ Ask in one message. Offer the defaults, and show the README's tables when they h
 3. **For L2/L3, the mode** (the README's "Interactive or unattended" table):
    - **Interactive** (the default). The user approves commands and the test rule in a Claude Code session. No
      brief and no wall-clock cap. Paid compute is allowed, with the user's OK.
-   - **Unattended** (`--unattended`, in Docker). Decisions are made before the run, in files the user approves.
+   - **Unattended** (`--unattended`, in Docker). Decisions are made before the run, in a brief the user approves.
      - **The brief** (`brief.md`: claims, scale, seeds, caps; default 4 h of wall clock per level run). Will they
        review and edit it, or take it as drafted (`--accept-defaults`)?
-     - **The L3 rule** (`L3_rule.md`). Will they approve it themselves, or let the agents settle it
-       (`--accept-rule`)?
+     - **The L3 rule** (`L3_rule.md`) is written (or, with `--reuse`, kept) and settled by agents (an author and a
+       reviewer), with no person. A user who wants to decide the rule runs L3 interactively instead.
      - Only `--compute local` or `ssh`.
 4. **Compute:** `--compute local|ssh|colab|runpod|lor|aws|azure|gcp`, plus `--gpu` and `--host` where needed.
 5. **Model**, if they want one other than their default: `--model`.
 6. **For a paper already audited:**
    - `--status` shows where it stands.
-   - `--redo` runs a level again from its start. Earlier results are reused where the environment matches.
+   - A level runs from its start (its earlier file and the later levels go to `logs/`); earlier levels are kept
+     as inputs. For L3 that includes writing the rule again.
+   - `--reuse` builds on the earlier work instead (for example after a run that stopped halfway), reusing results
+     whose environment and settings match; for L3 it keeps the rule. Suggest it when the level has earlier work.
+   - The same in both modes. When an unattended run stops (`BLOCKED.md`, the wall clock, a failure), its message
+     prints the command with `--reuse` that continues it; without `--reuse` the level would start fresh.
 
 Then show the exact command or commands, what each does, how long it takes and what it may cost (from the README).
 Wait for the user to say go.
@@ -86,7 +91,8 @@ Run every command from the repository folder.
   terminal, where their credential is. Follow progress with `--status`. Never read a terminal that may show the
   token.
 - **Approvals are the user's.**
-  - When a run stops for an approval, show the file (`brief.md` or `L3_rule.md`) and explain what it decides.
+  - When a run stops for an approval, show the file (`brief.md`, or `L3_rule.md` after a failed negotiation) and
+    explain what it decides.
   - Run `./audit.sh <paper> --approve brief|rule` only after the user says to approve. Never on your own.
 - **`--extend <hours>`** gives an unattended run in progress more wall clock. Run it only when the user asks.
 - **When a run stops with `[waiting]`, `[error]` or `BLOCKED.md`,** relay the message and the fix the script
@@ -97,7 +103,8 @@ Run every command from the repository folder.
 - Show section 1 (the summary table) of `papers/<id>/report.md`.
 - Remind the user that reports are leads, not verdicts: until a claim has an L3 test, its concerns are warning
   signs to check.
-- Offer the next step: a deeper level, `--redo` in the other mode, or `--claim` for a claim that was missed.
+- Offer the next step: a deeper level, the same level again in the other mode (fresh, or with `--reuse`), or
+  `--claim` for a claim that was missed.
 
 ## Rules
 
