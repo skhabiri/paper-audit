@@ -314,13 +314,29 @@ side-by-side table: [docs/examples/unattended-hawkes-2604.01342/](examples/unatt
 | Caught or missed | Caught: the weak baseline (a compiled loop is 6–7× faster than the scan on CPU), the paper's error thresholds not reproduced at L2, and every CPU-only limit stated. Missed: L1 flagged that the pinned commit may postdate the paper's runs ("gamma grad fix" near the head) and left it open; neither the brief nor the review acted on it. A person reading L1 would have asked for the older commit. |
 
 This is risk 1 below (fewer mid-course catches) in a concrete form: an open question in L1 does not reach the brief.
-Fix, added after this test (in the level instructions; not yet run on a paper): L1 dates the code against the paper
+Fix, added after this test (in the level instructions, commit `f14033e`): L1 dates the code against the paper
 and names the paper-era commit, instead of leaving the question open (flag `code_version`); the brief gets a
 `## Code` section and a `code: pinned / paper-era / both` setting per claim, `both` by default for a claim a later
 commit changed; L2 reproduces with the paper-era code; the rule names the code it tests and lets the paper-era code
 decide a verdict about the paper's numbers; the rule review has a "Code tested" check, blocking when the test runs
 other code without saying so. Scope of the test: one paper, one run, at the interactive audit's scale,
 not the paper's (A100).
+
+**Rerun with the fix (2026-12-15, same paper, a locally built image from `f14033e`, 8-core CPU, brief approved
+unedited).** Files: [docs/examples/unattended-hawkes-codever-2604.01342/](examples/unattended-hawkes-codever-2604.01342/).
+The fix worked as written, and the run surfaced new caveats:
+
+| Criterion | Result |
+|---|---|
+| Code version settled in L1 | **Yes.** L1 dated the paper (v1 2026-04-01, v3 2026-11-07) against the pinned commit (2026-11-26), found `858dc43` ("gamma grad fix", 2026-11-02) and named the paper-era commit `8b34e6a` (2026-03-17). |
+| Brief and rule | The brief ran exactness on the paper-era and current code. The rule, settled by the agents in 2 rounds (3 blocking points resolved), made `8b34e6a` decide the verdict. The agent found `858dc43` has the same tree as the pinned commit and ran two versions, not three. |
+| Same verdict as the interactive audit | **Yes, in name:** exactness "does not hold (paper-era 8b34e6a)", against "does not hold (paper-era code)". The γ-gradient error reached 1.35 at N=10⁶ on `8b34e6a` (limit 1e-4; interactive: up to 8.1e-2). |
+| Human touches | **1** (the brief). |
+| Time | About 1.5 h from the approval to the report (L2 47 min, L3 34 min). |
+| New caveats | (1) The current code also fails here (26 of 76 gradient checks), where phase A found it holds: the data, the epoch-10 fitted parameters and larger N matter, not only the code version, and many large errors sit on small gradient entries. (2) The α gradient also fails (up to 1.2); the interactive audit flagged only γ, so part of this verdict rests on a finding it did not make. The weakest violations are 1.0–1.1× the limit at N=100. (3) The report's summary table leaves "(paper-era 8b34e6a)" off the verdict; `L3_test.md` has it. |
+
+Speed changed from inconclusive to "does not hold on CPU against a compiled loop (current code)": the agent's own
+numba loop was 3–5.5× faster than the scan. This says nothing about the paper's A100 timing.
 
 ## 9. Risks and open questions
 

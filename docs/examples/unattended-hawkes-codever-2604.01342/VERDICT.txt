@@ -1,0 +1,98 @@
+VERDICT: L3 test, FULL  results folder /audit/papers/2604.01342/work/../results/20261215T102927Z_full
+====================================================================================================
+C1: exactness of the scan against the sequential recurrence (rule in L3_rule.md C1 and Amendments 3-5)
+Data: agent's hub-and-spoke generator (work/hk.py), M=10, K=3, gamma=(0.5,1.5,4.5), mu=0.1, hub alpha 0.1: *inferred*, not from the authors. Epoch-10 parameters only (subset of the paper's max over epochs 1-10) for N<=1e4; true parameters N>=1e5. Per-event seq intensity comes from work/hk.py:int_seq (authors' code returns only the sum).
+C1 VERDICT (paper-era 8b34e6a): does not hold   [P (52b7bbf = 858dc43) gives the same verdict]
+-- commit 52b7bbf: cells run per N {100: 5, 1000: 5, 10000: 5, 100000: 3, 1000000: 1}; seq64 cells {100: 5, 1000: 5, 3000: 3, 10000: 5, 100000: 3, 1000000: 1}; verdict by rule does not hold
+   largest R1 (scan32 vs seq32) per quantity: intensity 2.67e-07 (0.0267x), mu 3.3e-05 (0.33x), alpha 1.2 (1.2e+04x), gamma 15.1 (1.51e+05x)
+   largest R2 (scan32 vs seq64) per quantity: intensity 0.197 (1.97e+04x), mu 0.651 (6.51e+03x), alpha 7.18 (7.18e+04x), gamma 1.96 (1.96e+04x)
+   R1 threshold violations: 26 (first 6: [(100, 0, 'alpha', 0.00010121902349274507), (100, 1, 'gamma', 0.00011878796011373004), (100, 2, 'alpha', 0.0006534005855739975), (1000, 0, 'gamma', 0.0001849068127852915), (1000, 1, 'gamma', 0.0007150402156392976), (1000, 2, 'alpha', 0.0002586792851366544)]); R2 violations: 61
+   reference check failures: 0 []; dtype failures/missing: []
+   strength: largest violation (1000, 4, 'gamma', 15.075172506445359); smallest violating error is 1.01x its threshold -> WEAK (a violation within 2x exists, but others are larger)
+   largest violation is 1.51e+05x its threshold
+   Table: max over seeds of R1 / R2 (paper's formula, no exclusion), by N
+   N      ncell | R1 int      R1 mu       R1 alpha    R1 gamma    | R2 int      R2 mu       R2 alpha    R2 gamma    | R1 loglik   | wall s (max)
+   100    5     | 1.69e-07    3.76e-06    0.000653    0.000119   | 1.41e-05    2.22e-05    0.00262     6.22e-05   | 0.0375      | 2
+   1000   5     | 2.36e-07    1.08e-06    0.000259    15.1       | 0.000163    1.8e-05     0.0206      0.378      | 0.0013      | 2
+   3000   3     | 2.36e-07    4.34e-07    0.00027     0.00124    | 0.000496    2.09e-05    0.0433      0.000673   | 0.000677    | 4
+   10000  5     | 2.38e-07    5.06e-07    7.54e-05    0.0565     | 0.00169     5.03e-05    0.00123     0.0206     | 0.000673    | 6
+   100000 3     | 2.67e-07    3.3e-05     1.2         1.21       | 0.0221      0.246       1.07        0.0842     | 0.00185     | 41
+   10000001     | 2.67e-07    0           0.552       3.75       | 0.197       0.651       7.18        1.96       | 0.00173     | 389
+   Filtered (entries |b| < 1e-6 max|b| excluded; reported, not judged): max over cells of R1 filt / excluded count
+     mu: filt max 3.3e-05, excluded entries total 0
+     alpha: filt max 1.2, excluded entries total 0
+     gamma: filt max 15.1, excluded entries total 0
+   Naive comparisons (reported, not judged), N<=3e3: scan32-vs-naive32 / seq64-vs-naive64 intensity, per cell
+     N=100 s=0: scan32~naive32 int 1.72e-07 alpha 8.72e-05 gamma 5.48e-06; seq64~naive64 int 3.03e-16 grads(scaled) 1.66e-14
+     N=100 s=1: scan32~naive32 int 1.57e-07 alpha 2.7e-05 gamma 1.53e-06; seq64~naive64 int 2.5e-16 grads(scaled) 1.59e-14
+     N=100 s=2: scan32~naive32 int 2.11e-07 alpha 3.37e-05 gamma 1.13e-06; seq64~naive64 int 2.62e-16 grads(scaled) 5.24e-15
+     N=100 s=3: scan32~naive32 int 1.74e-07 alpha 1.8e-05 gamma 1.35e-05; seq64~naive64 int 3.3e-16 grads(scaled) 1.46e-14
+     N=100 s=4: scan32~naive32 int 1.72e-07 alpha 3.02e-05 gamma 2.55e-06; seq64~naive64 int 3.73e-16 grads(scaled) 1.18e-14
+     N=1000 s=0: scan32~naive32 int 1.9e-07 alpha 3.52e-05 gamma 2.86e-06; seq64~naive64 int 4.16e-16 grads(scaled) 1.07e-13
+     N=1000 s=1: scan32~naive32 int 2.13e-07 alpha 4.06e-05 gamma 0.000161; seq64~naive64 int 3.97e-16 grads(scaled) 1.24e-13
+     N=1000 s=2: scan32~naive32 int 1.91e-07 alpha 0.000192 gamma 4.71e-05; seq64~naive64 int 4.41e-16 grads(scaled) 1.38e-13
+     N=1000 s=3: scan32~naive32 int 2.36e-07 alpha 8.03e-05 gamma 0.000278; seq64~naive64 int 3.76e-16 grads(scaled) 9.26e-14
+     N=1000 s=4: scan32~naive32 int 1.93e-07 alpha 6.01e-05 gamma 0.00526; seq64~naive64 int 3.65e-16 grads(scaled) 3.4e-13
+     N=3000 s=0: scan32~naive32 int 2.23e-07 alpha 2.23e-05 gamma 2.07e-05; seq64~naive64 int 4.43e-16 grads(scaled) 3.64e-13
+     N=3000 s=1: scan32~naive32 int 0.172 alpha 0.0435 gamma 0.0186; seq64~naive64 int 3.82e-16 grads(scaled) 4.3e-14
+     N=3000 s=2: scan32~naive32 int 2.33e-07 alpha 5.44e-05 gamma 1.34e-05; seq64~naive64 int 4.12e-16 grads(scaled) 5.23e-13
+   Time-scaled x100 sequences (reported, not judged; true rescaled parameters, no fit): R1 / R2 max
+     N=100 s=0: R1 int 1.48e-07 mu 0 alpha 0.000142 gamma 8.45e-06 | R2 int 7.32e-06 mu 3.86e-06 alpha 0.000336 gamma 4.52e-06
+     N=1000 s=0: R1 int 1.8e-07 mu 2.53e-06 alpha 0.00015 gamma 0.00108 | R2 int 0.000208 mu 3.73e-05 alpha 0.0466 gamma 0.000177
+     N=10000 s=0: R1 int 2.18e-07 mu 0 alpha 0.00132 gamma 0.00311 | R2 int 0.00182 mu 0.00156 alpha 0.086 gamma 0.027
+   reference check worst (seq64 vs scan64): int 5.9e-16, scaled grads max 3.19e-11 (limit 1e-9)
+-- commit 8b34e6a: cells run per N {100: 5, 1000: 5, 10000: 5, 100000: 3, 1000000: 1}; seq64 cells {100: 5, 1000: 5, 3000: 3, 10000: 5, 100000: 3, 1000000: 1}; verdict by rule does not hold
+   largest R1 (scan32 vs seq32) per quantity: intensity 2.67e-07 (0.0267x), mu 0.000271 (2.71x), alpha 1.2 (1.2e+04x), gamma 1.35 (1.35e+04x)
+   largest R2 (scan32 vs seq64) per quantity: intensity 0.197 (1.97e+04x), mu 0.257 (2.57e+03x), alpha 7.18 (7.18e+04x), gamma 12.3 (1.23e+05x)
+   R1 threshold violations: 27 (first 6: [(100, 0, 'alpha', 0.00010821571918778434), (100, 2, 'alpha', 0.0012637782422534427), (1000, 0, 'gamma', 0.0006146881142168684), (1000, 1, 'gamma', 0.0008795605500432636), (1000, 2, 'alpha', 0.00018379351979923894), (1000, 2, 'gamma', 0.0005161353340173361)]); R2 violations: 62
+   reference check failures: 0 []; dtype failures/missing: []
+   strength: largest violation (1000000, 0, 'gamma', 1.3546080738933166); smallest violating error is 1.08x its threshold -> WEAK (a violation within 2x exists, but others are larger)
+   largest violation is 1.35e+04x its threshold
+   Table: max over seeds of R1 / R2 (paper's formula, no exclusion), by N
+   N      ncell | R1 int      R1 mu       R1 alpha    R1 gamma    | R2 int      R2 mu       R2 alpha    R2 gamma    | R1 loglik   | wall s (max)
+   100    5     | 2.22e-07    2.89e-06    0.00126     7.45e-05   | 1.41e-05    2.02e-05    0.00214     9.76e-05   | 0.0375      | 1
+   1000   5     | 2.31e-07    1.96e-06    0.000184    0.426      | 0.000163    2.15e-05    0.0205      0.362      | 0.0013      | 2
+   3000   3     | 2.38e-07    4.23e-07    0.000275    0.00127    | 0.000496    2.07e-05    0.0437      0.00144    | 0.000677    | 4
+   10000  5     | 2.41e-07    1.07e-06    6.02e-05    0.0585     | 0.00169     4.93e-05    0.00124     0.033      | 0.000673    | 6
+   100000 3     | 2.67e-07    0.000271    1.2         0.324      | 0.0221      0.257       1.07        0.693      | 0.00185     | 46
+   10000001     | 2.67e-07    0           0.552       1.35       | 0.197       0.0647      7.18        12.3       | 0.00173     | 426
+   Filtered (entries |b| < 1e-6 max|b| excluded; reported, not judged): max over cells of R1 filt / excluded count
+     mu: filt max 0.000271, excluded entries total 0
+     alpha: filt max 1.2, excluded entries total 0
+     gamma: filt max 1.35, excluded entries total 0
+   Naive comparisons (reported, not judged), N<=3e3: scan32-vs-naive32 / seq64-vs-naive64 intensity, per cell
+     N=100 s=0: scan32~naive32 int 1.97e-07 alpha 8.73e-05 gamma 1.97e-05; seq64~naive64 int 2.6e-16 grads(scaled) 4.62e-15
+     N=100 s=1: scan32~naive32 int 1.69e-07 alpha 1.18e-05 gamma 9.64e-06; seq64~naive64 int 4.15e-16 grads(scaled) 1.17e-14
+     N=100 s=2: scan32~naive32 int 1.16e-07 alpha 0.00122 gamma 0.000112; seq64~naive64 int 3.37e-16 grads(scaled) 9.54e-15
+     N=100 s=3: scan32~naive32 int 1.52e-07 alpha 1.87e-05 gamma 3.4e-05; seq64~naive64 int 2.27e-16 grads(scaled) 6.56e-14
+     N=100 s=4: scan32~naive32 int 2.13e-07 alpha 3.02e-05 gamma 5.42e-05; seq64~naive64 int 3.16e-16 grads(scaled) 1.47e-14
+     N=1000 s=0: scan32~naive32 int 2.36e-07 alpha 1.7e-05 gamma 0.000121; seq64~naive64 int 4.63e-16 grads(scaled) 8.68e-14
+     N=1000 s=1: scan32~naive32 int 2.05e-07 alpha 6.02e-05 gamma 0.00142; seq64~naive64 int 3.19e-16 grads(scaled) 2.77e-14
+     N=1000 s=2: scan32~naive32 int 2.38e-07 alpha 0.000191 gamma 0.000538; seq64~naive64 int 3.62e-16 grads(scaled) 1.33e-13
+     N=1000 s=3: scan32~naive32 int 2.31e-07 alpha 8.03e-05 gamma 0.00114; seq64~naive64 int 3.11e-16 grads(scaled) 5.29e-14
+     N=1000 s=4: scan32~naive32 int 2.36e-07 alpha 0.000123 gamma 0.0337; seq64~naive64 int 4.18e-16 grads(scaled) 5.63e-13
+     N=3000 s=0: scan32~naive32 int 2.35e-07 alpha 3.72e-05 gamma 0.00145; seq64~naive64 int 4.05e-16 grads(scaled) 4e-13
+     N=3000 s=1: scan32~naive32 int 0.172 alpha 0.0435 gamma 0.0192; seq64~naive64 int 4.23e-16 grads(scaled) 2.07e-13
+     N=3000 s=2: scan32~naive32 int 2.33e-07 alpha 1.51e-05 gamma 0.00109; seq64~naive64 int 3.87e-16 grads(scaled) 9.74e-14
+   Time-scaled x100 sequences (reported, not judged; true rescaled parameters, no fit): R1 / R2 max
+     N=100 s=0: R1 int 1.48e-07 mu 0 alpha 0.000142 gamma 2.24e-05 | R2 int 7.32e-06 mu 3.86e-06 alpha 0.000336 gamma 1.34e-05
+     N=1000 s=0: R1 int 1.8e-07 mu 6.91e-06 alpha 0.00015 gamma 0.00164 | R2 int 0.000208 mu 2.16e-05 alpha 0.0466 gamma 0.000496
+     N=10000 s=0: R1 int 2.18e-07 mu 0 alpha 0.00132 gamma 0.0105 | R2 int 0.00182 mu 0.0021 alpha 0.086 gamma 0.0344
+   reference check worst (seq64 vs scan64): int 5.9e-16, scaled grads max 2.11e-11 (limit 1e-9)
+   Per-commit difference: see the two blocks above (A vs P)
+   Note (Amendment 5): gamma disagreement is reported, not attributed to the scan or the sequential code (both use absolute times).
+
+====================================================================================================
+C2: 'orders of magnitude' is tested as r >= 100 on CPU only; the GPU claim is not tested.
+Table (median of 5 timed calls after 1 warm-up; seconds; nll + gradients mu, alpha, gamma; float32; M=125, K=3):
+  N       scan(manual,Blelloch)  numba S1(1 thr)  numba S8(8 thr)  r_S1=S1/scan  r_S8=S8/scan | scan Hillis-Steele  scan autograd  py-seq  naive | r_pyseq  | spread scan/S1/S8
+  4096    0.0381                 0.0069           0.0115           0.18          0.302        | 0.0448             0.1986         0.7813  0.4717| 20.5     | 0.44/0.01/0.26
+  8192    0.0554                 0.0136           0.0195           0.246         0.352        | 0.1349             0.3657         -       -     | nan      | 0.35/0.13/0.20
+  16384   0.1067                 0.0275           0.0387           0.258         0.363        | 0.2121             0.7749         2.8336  -     | 26.6     | 1.16/0.01/0.11
+  32768   0.2363                 0.0549           0.0783           0.232         0.331        | 0.4260             1.5524         -       -     | nan      | 0.19/0.08/0.12  (not judged)
+  65536   0.4863                 0.1104           0.1607           0.227         0.33         | 0.7635             3.4484         -       -     | nan      | 0.17/0.03/0.14
+  reference checks: {"a_N1024": {"naive_nll": 2.80263329, "scan_nll": 2.80263329, "numba_s1_nll": 2.80264544, "numba_s8_nll": 2.80263257, "scan_vs_naive": 0.0, "s1_vs_naive": 4.34e-06, "s8_vs_naive": 2.6e-07, "nll_dtype": "torch.float32"}, "b_N4096": {"scan_nll": 2.76882219, "pyseq_nll": 2.78420496, "s1_nll": 2.76881886, "s8_nll": 2.76882195, "s1_vs_scan_nll": 1.21e-06, "s8_vs_scan_nll": 9e-08, "pyseq_vs_scan_nll": 0.00555571, "s1_vs_pyseq_mu_scaled": 4.6e-07, "s1_vs_pyseq_mu_paper": 0.00058858, "s1_vs_pyseq_alpha_scaled": 1.4e-07, "s1_vs_pyseq_alpha_paper": 0.0111663, "s1_vs_pyseq_gamma_scaled": 0.00027432, "s1_vs_pyseq_gamma_paper": 0.00027432, "s8_vs_pyseq_mu_scaled": 4.6e-07, "s8_vs_pyseq_mu_paper": 0.00058858, "s8_vs_pyseq_alpha_scaled": 1.9e-07, "s8_vs_pyseq_alpha_paper": 0.00558315, "s8_vs_pyseq_gamma_scaled": 0.00028706, "s8_vs_pyseq_gamma_paper": 0.00028706, "scan_vs_pyseq_mu_scaled": 2.3e-07, "scan_vs_pyseq_mu_paper": 4.88e-06, "scan_vs_pyseq_alpha_scaled": 3.8e-07, "scan_vs_pyseq_alpha_paper": 0.0025374, "scan_vs_pyseq_gamma_scaled": 8.227e-05, "scan_vs_pyseq_gamma_paper": 8.227e-05}}
+  log-log slope of time vs N (4096..65536 incl. 32768): scan 0.94, S1 1.00, S8 0.96
+  accounting s1: r_N = 4096: 0.18 (baseline faster than scan? no: r<1 means baseline is FASTER), 8192: 0.246 (baseline faster than scan? no: r<1 means baseline is FASTER), 16384: 0.258 (baseline faster than scan? no: r<1 means baseline is FASTER), 65536: 0.227 (baseline faster than scan? no: r<1 means baseline is FASTER) -> does not hold
+  accounting s8: r_N = 4096: 0.302 (baseline faster than scan? no: r<1 means baseline is FASTER), 8192: 0.352 (baseline faster than scan? no: r<1 means baseline is FASTER), 16384: 0.363 (baseline faster than scan? no: r<1 means baseline is FASTER), 65536: 0.33 (baseline faster than scan? no: r<1 means baseline is FASTER) -> does not hold
+C2 VERDICT (pinned code, CPU only): does not hold on CPU against a compiled sequential loop (pinned code). Strength: not weak (no r within a factor 2 of 100). The compiled baseline is FASTER than the scan (r < 1) at: [('s1', 4096), ('s1', 8192), ('s1', 16384), ('s1', 65536), ('s8', 4096), ('s8', 8192), ('s8', 16384), ('s8', 65536)].

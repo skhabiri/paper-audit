@@ -18,7 +18,9 @@ labels.
   `code_version`). The brief gets a `## Code` section and a `code: pinned / paper-era / both` setting per claim;
   L2 reproduces with the paper-era code (extracted to `work/code_<sha>/`, never checked out in `code/`); the L3
   rule names the code it tests; the rule review has a "Code tested" check. In the repository's `levels/` now; the
-  Docker image gets it with the next version.
+  Docker image gets it with the next version. Tested once (Hawkes, CPU, a local image): L1 named the paper-era
+  commit and the exactness verdict was decided on it ("does not hold (paper-era 8b34e6a)"), matching the
+  interactive audit. Caveats in `docs/autonomy-design.md` section 8.
 
 ## v0.7 (2026-12-15, commit adf0bfa)
 

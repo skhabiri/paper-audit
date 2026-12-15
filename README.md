@@ -239,9 +239,11 @@ own controls; nothing from one is enforced in the other.
 > [!NOTE]
 > Newer than the interactive route: tested on real papers at reduced scale, not yet at a paper's full scale (see
 > [What has been tested](#what-has-been-tested); phase A of [docs/autonomy-design.md](docs/autonomy-design.md)).
-> Use it for a quick triage, and the interactive route when a verdict matters: in the one side-by-side test, the
-> unattended run found the same root cause but tested newer code and reached a different verdict
-> ([the comparison](docs/examples/unattended-hawkes-2604.01342/)).
+> In the one side-by-side test, the unattended run reached the same verdict as the interactive audit with one human
+> touch (on the paper the code-version step was made from). Part of its evidence differed, most likely because the
+> agent chose its own test data and sizes: the errors are relative, and many of the large ones fall on small
+> gradient entries ([the comparison](docs/examples/unattended-hawkes-codever-2604.01342/)).
+> Use it for a quick triage, and the interactive route when a verdict matters.
 
 ```mermaid
 flowchart TB
@@ -1050,7 +1052,7 @@ Everything below ran with real papers and a real agent (Claude Code), not only w
 |---|---|---|
 | **The agent: Claude Code, interactive L0–L3** | ✅ tested | five audits. Three reached L3 with experiments: [Hawkes](papers/2604.01342/report.md) (Colab T4 and CPU), [DC](papers/2604.17560/report.md) (CPU), [bilevel](papers/2605.09209/report.md) (RunPod H100); two stopped at L1 ([ASTRA](papers/2609.33993/report.md), [HRF-Res](papers/2610.37906/report.md)) |
 | **Unattended L2/L3** | ✅ tested at reduced scale | the [GPASV](papers/2605.15018/report.md) audit (L2–L3, in Docker); two DC reruns; end-to-end tests of the `v0.6` and `v0.7` images (the brief, the rule settled by agents, the Docker restart that resumes, a fresh start, a wall-clock stop continued with `--reuse`) |
-| **Unattended vs interactive, same paper and scale** | 🟡 tested once, verdict differed | [Hawkes](docs/examples/unattended-hawkes-2604.01342/) (CPU, `v0.7`): 1 human touch, about 1 h; the same root cause found; exactness **holds** on the current code where the interactive audit found **does not hold** on the paper-era code. The unattended run flagged the code version in L1 but did not test the older commit |
+| **Unattended vs interactive, same paper and scale** | 🟡 tested once, same verdict | [Hawkes](docs/examples/unattended-hawkes-codever-2604.01342/) (CPU, an image built from `f14033e`; `v0.7` does not have the code-version step): 1 human touch, about 1.5 h; exactness **does not hold** on the paper-era code (`8b34e6a`), as in the interactive audit, pointing to the same cause (absolute times in the γ gradient) without pinning it on one side. The fix was made from this paper, so this shows it works as written, not that it carries over to other papers. Part of the evidence differed: the α gradient also failed, and so did the current code. Most likely cause: the agent's own generated data, fitted parameters and larger N, with many large relative errors on small gradient entries (*inferred*, not tested) |
 | **Docker** (macOS, Apple Silicon) | ✅ tested | L0–L3 and the report in the container, interactive (L2) and unattended; `gpu-check` on an NVIDIA GPU (RunPod) |
 | **Compute targets** | ✅ `local`, `colab`, `runpod` | each ran an audit end to end (see the table above) |
 | **Platforms** | ✅ macOS; Linux in Docker | `audit.sh` runs on Linux inside the image; L2/L3 also ran on Linux machines (RunPod, Colab) |
