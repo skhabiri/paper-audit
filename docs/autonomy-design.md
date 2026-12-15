@@ -3,8 +3,12 @@
 Status: phase A built 2026-12-14 (`--unattended`, `--approve`, `--status`, `--no-container` in `audit.sh`;
 `levels/brief.md`, `levels/unattended.md`, `levels/L3a_rule.md`, `levels/L3b_run.md`; README "Run L2 and L3
 unattended"). Tested with a stub in place of `claude` (every gate, the hash checks, the watchdog, blocks and
-resume) and in a locally built image (read-only approvals); **not yet tested with a real agent on a paper**.
-Phases B to D not started. Tool versions checked: Claude Code 2.1.346 (`claude -p` has `--max-budget-usd`,
+resume) and in a locally built image (read-only approvals). Since then, run with real agents: a full unattended
+L3 on 2605.15018 (GPASV) and two DC reruns (2604.17560), all on 2026-12-14, and shortened end-to-end tests of the
+v0.6 and v0.7 images on 2604.17560 (2026-12-15: rule settled by agents, a Docker restart that resumed, a fresh
+L3, a wall-clock stop continued with `--reuse`). Not yet done: the phase A comparison at full scale (section 8).
+Phase B: the review pass (3.6) is built, as the negotiation described below; notifications (3.8) are not.
+Phases C and D not started. Versions: `CHANGELOG.md`. Tool versions checked: Claude Code 2.1.346 (`claude -p` has `--max-budget-usd`,
 `--permission-mode`, `--allowedTools`; no `--max-turns` is listed), macOS has no `timeout`.
 
 How phase A differs from the proposal below, decided while building it:
@@ -27,7 +31,9 @@ How phase A differs from the proposal below, decided while building it:
   script refuses a $0 brief on an API key, and passes `--max-budget-usd` only for a cap above $0). `--accept-defaults` approves a
   never-approved brief unread, recorded as `auto`; the report says so. It never approves the L3 rule. In Docker,
   `docker-audit.sh` makes that approval on the host and restarts the container.
-- **Rule review and `--accept-rule`** (added 2026-12-14; the first piece of phase B, section 3.6). After L3a, a
+- **Rule review and `--accept-rule`** (added 2026-12-14; the first piece of phase B, section 3.6; `--accept-rule`
+  was removed the same day, see "Extending a run, and running a level again" below: the agents now always settle
+  the rule by negotiation in unattended runs). After L3a, a
   fresh agent (`levels/rule_review.md`, read-only tools, optionally `--review-model`) reviews `L3_rule.md` and ends
   with `Verdict: ACCEPT` or `Verdict: CHANGES NEEDED`; the script appends the sha256 of the rule it reviewed and
   refuses a review that changed the rule. With `--accept-rule`, ACCEPT approves the rule as `auto-reviewed` (on
@@ -66,14 +72,15 @@ How phase A differs from the proposal below, decided while building it:
   its cost and how to choose it), never selected by default. The loop runs 3 rounds and continues while each
   round leaves fewer blocking findings open, up to 6. Without `--accept-rule` the reviewer is an **advisor**: it
   reviews each version of the rule a person is asked to approve (stage `advice`), its blocking findings are shown in
-  the stop message, and the person decides; `--no-review` skips it.
+  the stop message, and the person decides; `--no-review` skips it. (Replaced: the advisor stage, `--accept-rule`
+  and `--no-review` were removed with the fresh-or-`--reuse` design below.)
 - *Negotiation (after the first DC rerun, 2026-12-14):* the second data check found that the amendment written to
   fix the first one was itself wrong (a claim about PyTorch's shuffle order), because the rule reviewer that
   approved it could not see the data. Now the agent that raised a point judges the answer and has the final say
   (the reviewer before L2, the data checker after), the author may accept, counter or dispute with evidence,
   and a ledger (`points.md`) tracks each point. Progress means a round closes a blocking point and reopens none;
   a round without it is followed by a rulings round. Each negotiation has 6 rounds; the run has 4 negotiations
-  and 24 rounds, renewed only by a person's approval.
+  and 24 rounds, renewed by a person's approval of the rule or a fresh L3.
 - *Extending a run, and running a level again (2026-12-14):* the second DC rerun came close to its 4 h cap, and the
   only way to give it more time was to change the brief, which invalidates the run. `--extend <hours>` now adds
   time to the run in progress through the approvals file, which the container sees read-only, so the agent cannot

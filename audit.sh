@@ -557,8 +557,8 @@ READ_TOOLS="Read Glob Grep Write Edit Bash(ls:*) Bash(find:*) Bash(wc:*)"
 CODE_TOOLS="$READ_TOOLS WebSearch WebFetch Bash(git clone:*) Bash(git -C:*) Bash(git log:*) Bash(git rev-parse:*) Bash(unzip:*)"
 RUN_TOOLS="Read Glob Grep Write Edit Bash WebSearch WebFetch"   # unattended L2/L3: any command, no approvals
 HARD_ROUNDS=${PAPER_AUDIT_REVIEW_HARD_ROUNDS:-6}     # rounds per negotiation (each approval starts a new one)
-RUN_NEGOTIATIONS=${PAPER_AUDIT_NEGOTIATIONS:-4}      # negotiations per run, renewed only by a person's approval
-RUN_ROUNDS=${PAPER_AUDIT_NEGOTIATION_ROUNDS:-24}     # rounds per run, renewed only by a person's approval
+RUN_NEGOTIATIONS=${PAPER_AUDIT_NEGOTIATIONS:-4}      # negotiations per run, renewed by a person's approval of the rule or a fresh L3
+RUN_ROUNDS=${PAPER_AUDIT_NEGOTIATION_ROUNDS:-24}     # rounds per run, renewed by a person's approval of the rule or a fresh L3
 
 waiting() {  # stop until the human acts; no report rebuild. Exit 3 = waiting for you
   echo; echo "[waiting] $1"; shift; for line in "$@"; do echo "          $line"; done
@@ -677,8 +677,8 @@ instructions on earlier work allow (fresh or reuse)."
 # --- The L3 rule: drafted before L2, settled by negotiation, checked against the data after L2 -----------------
 # A negotiation: the agent that raised the points (the reviewer for the draft, the data checker after L2) judges the
 # author's answers and has the final say. points.md holds every point and its status; the script reads it to measure
-# progress. Each negotiation has HARD_ROUNDS rounds; the whole run has RUN_NEGOTIATIONS and RUN_ROUNDS, which only a
-# person's approval of the rule renews.
+# progress. Each negotiation has HARD_ROUNDS rounds; the whole run has RUN_NEGOTIATIONS and RUN_ROUNDS, renewed by a
+# person's approval of the rule or by a fresh L3 (both write a "reset" line to negotiation.log).
 archive() { [[ -s $P/$1 ]] && cp "$P/$1" "$P/logs/${1%.md}_${2}.md"; true; }   # keep each round's file with the logs
 note() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) [script] $*" >> "$P/status.md"; }
 neg_log() { mkdir -p "$P/logs"; echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*" >> "$P/logs/negotiation.log"; }

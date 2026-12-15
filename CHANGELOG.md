@@ -1,0 +1,52 @@
+# Changelog
+
+Each version is a git tag on the commit the Docker image `ghcr.io/skhabiri/paper-audit:<version>` was built from
+(linux/amd64 and linux/arm64). Pull a version with `docker pull ghcr.io/skhabiri/paper-audit:<version>`; `latest`
+is the newest. The image's scripts and the repository's should match: `git describe --tags` in your clone names
+the version it is at (`v0.7`), or the version it builds on (`v0.7-3-g…`, three commits later: the documentation may
+be newer than that image, or build the image from the clone). Design notes: [docs/autonomy-design.md](docs/autonomy-design.md),
+[docs/docker-design.md](docs/docker-design.md).
+
+## v0.7 (2026-12-15, commit 165e135)
+
+- A wall-clock `BLOCKED.md` says to rerun with `--reuse` to continue (without it, the level starts fresh). In
+  v0.6 only the stop message said so.
+- `--status` says a draft rule is settled by the agents in the next unattended run, or approved by a person.
+- README cleanup: the unattended section in subsections (the brief; the rule, its review, negotiation and data
+  check; caps, time and `--extend`; when a run stops; Docker), and lines left from before the shared
+  `L3_rule.md` and agent-settled rules fixed.
+- The setup skill offers the published image first, and warns when the clone is older than the image.
+- Tested end to end with real agents on 2604.17560 with a shortened brief: the rule settled by agents, the Docker
+  restart that resumed, a fresh L3, and a wall-clock stop continued with `--reuse`.
+
+## v0.6 (2026-12-14, commit d0bb8d8)
+
+- **Fresh or `--reuse`, chosen by the command, in both modes.** Without `--reuse` a level runs from its start
+  (its earlier file and the later levels go to `logs/`; for L3, the rule is written again). With `--reuse` it
+  builds on the earlier work, keeping the L3 rule. Replaces `--redo`.
+- A stopped unattended run prints the `--reuse` command that continues it. Restarts that `docker-audit.sh` makes
+  itself (after recording the brief or a settled rule) resume, with the internal `--resumed`.
+- In unattended runs the agents always settle the L3 rule by negotiation. `--accept-rule` and `--no-review` are
+  removed (ignored, with a warning). To decide the rule yourself, run L3 interactively; the script offers to
+  record that approval when the session ends.
+
+## v0.5 (2026-12-14, commit ae45e55)
+
+- The review and data-check points are negotiated: the author accepts, counters or disputes with evidence; the
+  agent that raised the point judges and may rule; a ledger (`points.md`) tracks each point.
+- `--extend <hours>` adds wall clock to an unattended run in progress.
+- `--redo` with reuse of earlier results (`meta.json` per result folder); a modes table in the README; the setup
+  skill (`skills/paper-audit/SKILL.md`); `/usr/bin/time` in the image.
+
+## v0.4 (2026-12-14, commit 4c1db64)
+
+- Unattended L2/L3 (`--unattended`): a brief you approve (`--approve brief`, or `--accept-defaults`), working
+  defaults fitted to the machine, free by default ($0 compute, $0 agent spend), a wall clock per level run.
+- The L3 rule is drafted before L2 and settled by a bounded author-reviewer loop; a data check after L2.
+- Memory rules for jobs run side by side.
+
+## Earlier images
+
+`v0.3` (2026-12-14, commit 0016e62): the current `audit.sh` and level prompts, with the step that stops background
+jobs before `/exit`. `v0.2` (2026-12-13, commit bbd2422): an entry script and `gpu-check`. `v0.1` (2026-12-13,
+commit b7bc785): the first published image. These predate unattended runs.

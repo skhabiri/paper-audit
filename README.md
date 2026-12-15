@@ -216,6 +216,7 @@ The rules behind these choices are in [`CLAUDE.md`](CLAUDE.md), summarized in
 ```
 paper-audit/
   README.md              this guide
+  CHANGELOG.md           what each version (git tag and Docker image tag) changed
   audit.sh               the run command
   CLAUDE.md              the rules the agent follows in every level
   levels/
@@ -808,7 +809,8 @@ to build on the earlier work, with the same rule. The interactive route is uncha
 
 **Outside Docker** you must add `--no-container`: the agent then runs commands nobody approves, with access to your
 user account's files, keys and credentials. **In Docker** you need an image with these files: build it from this
-repository (`docker build -t paper-audit .`), or pull the published `v0.7`. Older tags predate parts of this:
+repository (`docker build -t paper-audit .`), or pull the published `v0.7` ([CHANGELOG.md](CHANGELOG.md) lists
+what each version changed). Older tags predate parts of this:
 `v0.6` says only "rerun" in a wall-clock `BLOCKED.md` (its stop message prints the right `--reuse` command); `v0.5` has `--redo` and `--accept-rule` instead of fresh starts and `--reuse` for both modes; `v0.4` also has no
 negotiation of the rule and no `--extend` (with it, `--extend` is recorded but not applied, because the script
 inside the image enforces the cap).
