@@ -1,0 +1,1202 @@
+CMD: CUDA_VISIBLE_DEVICES=3 XLA_PYTHON_CLIENT_MEM_FRACTION=- L3_HOLDOUT_OUT=/root/l3/out/full/runs/llqr_s3 python work/code_holdout/run.py experiment=resnet18-cifar100 sam_mode=null use_preconditioner=true block_structure=e-kfac divergence=ngd ema_decay=0.95 precond_steps=25 precond_lr=0.005 update_preconditioner_every=500 warm_start_precond=false weight_decay=1e-3  init_key=3
+INFO:2026-12-15 17:33:16,258:jax._src.xla_bridge:925: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+logging:
+  aim: true
+  aim_repo: /root/l3/out/full/runs/llqr_s3/aim
+perturbation_rho_scheduler:
+  name: constant
+batch_size: 128
+grad_acc_steps: 1
+eval_batch_size: null
+learning_rate: 0.05
+momentum: 0.9
+main_optimizer: polyak
+adam_betas:
+- 0.9
+- 0.999
+weight_decay: 0.001
+wd_mask: null
+total_epochs: 200
+label_smoothing: 0.0
+test_eval_freq: 2000
+add_train_eval: false
+record_histograms: false
+checkpoint_freq: 1000
+logging_freq: 50
+report_freq: 200
+init_key: 3
+rng_seed: 123
+translation_eval:
+  enabled: false
+  freq: null
+  max_examples: null
+  full_eval_at_end: true
+  full_eval_freq: null
+  progress_freq: 64
+  beam_size: 5
+  max_len_a: 1.2
+  max_len_b: 10
+  remove_bpe: '@@ '
+  detok: moses
+  print_samples: false
+  checkpoint_metric: bleu
+  maximize_checkpoint_metric: true
+update_preconditioner_every: 500
+update_preconditioner_until: null
+precond_rank: null
+precond_identity_scaling: 1.0
+precond_steps: 25
+precond_batch_size: 128
+precond_lr: 0.005
+precond_solver: momentum
+precond_on_update: false
+precond_clip_norm: 5.0
+precond_clip_element_wise: null
+normalize_grad_for_lqr: false
+normalize_conv_params: false
+allow_grad_inversion: false
+use_preconditioner: true
+measure_asymmetry: false
+divergence: ngd
+divergence_order_param: 0.5
+block_structure: e-kfac
+block_structure_init: identity
+batch_solve_precond: true
+llqr_operator_mode: cached_exact
+llqr_checkpoint_policy: none
+llqr_use_fast_paths: true
+llqr_batch_update_mode: full_batch
+llqr_batch_update_chunk_size: null
+llqr_second_order_mode: batched_exact
+llqr_second_order_chunk_size: null
+warm_start_precond: false
+multibatch_training: false
+damping: 0.0
+ema_decay: 0.95
+preempt_handling: false
+jobid: null
+sam_mode: null
+start_sam_after_step: null
+perturbation_rho: 0.1
+asam_eta: 0.01
+fisher_sam_eta: 0.1
+sam_use_preconditioner_on_update: true
+perturb_mode: ema_grad
+norm_mode: euclidean
+sam_research_base_vector_source: current_gradient
+sam_research_perturb_sign: ascent
+gbar_beta: 0.9
+gbar_eps: 1.0e-12
+batch_overlap_fraction: 0.0
+architecture:
+  name: resnet-18
+  activation: relu
+  size: null
+dataset:
+  name: cifar-100
+  loader: tfds
+  augment_dataset: true
+  lt_config: null
+  dataset_dir: null
+lr_scheduler:
+  name: cosine_annealing
+  t_max: 200
+  eta_min: 0.0
+precond_lr_scheduler:
+  name: constant
+ema_scheduler:
+  name: constant
+precond_update_scheduler:
+  name: constant
+
+Experiment name: cifar-100_resnet-18
+[2026-12-15 17:33:16,258][jax._src.xla_bridge][INFO] - Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-12-15 17:33:16,259:jax._src.xla_bridge:925: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+[2026-12-15 17:33:16,259][jax._src.xla_bridge][INFO] - Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+JAX backend: gpu
+JAX devices: ['cuda:0']
+[2026-12-15 17:33:17,534][absl][INFO] - Load dataset info from /root/l3/data/tfds/cifar100/3.0.2
+[2026-12-15 17:33:17,540][absl][INFO] - Creating a tf.data.Dataset reading 1 files located in folders: /root/l3/data/tfds/cifar100/3.0.2.
+[2026-12-15 17:33:17,657][absl][INFO] - Constructing tf.data.Dataset cifar100 for split train[:45000], from /root/l3/data/tfds/cifar100/3.0.2
+[2026-12-15 17:33:17,912][absl][INFO] - Load dataset info from /root/l3/data/tfds/cifar100/3.0.2
+[2026-12-15 17:33:17,916][absl][INFO] - Creating a tf.data.Dataset reading 1 files located in folders: /root/l3/data/tfds/cifar100/3.0.2.
+[2026-12-15 17:33:17,949][absl][INFO] - Constructing tf.data.Dataset cifar100 for split train[45000:], from /root/l3/data/tfds/cifar100/3.0.2
+L3_HOLDOUT sizes: train_ds_size=45000 heldout_ds_size=5000 test_eval_target_count=5000 steps_per_epoch=351.5625 total_steps=70313
+[2026-12-15 17:33:17,962][aim.sdk.lock_manager][WARNING] - Force-releasing locks for Run '5a9c2227887a46f194e8ab63'. Data corruption may occur if there is active process writing to Run '5a9c2227887a46f194e8ab63'.
+[2026-12-15 17:33:17,972][aim.sdk.reporter][INFO] - creating RunStatusReporter for 5a9c2227887a46f194e8ab63
+[2026-12-15 17:33:17,972][aim.sdk.reporter][INFO] - starting from: {}
+[2026-12-15 17:33:17,972][aim.sdk.reporter][INFO] - starting writer thread for <aim.sdk.reporter.RunStatusReporter object at 0x7c95607b0d90>
+{'layers_0': {'Conv_0': {'kernel': (3, 3, 3, 64)}}, 'layers_1': {'BatchNorm_0': {'bias': (64,), 'scale': (64,)}}, 'layers_10': {'BatchNorm_0': {'bias': (64,), 'scale': (64,)}}, 'layers_12': {'Conv_0': {'kernel': (3, 3, 64, 64)}}, 'layers_13': {'BatchNorm_0': {'bias': (64,), 'scale': (64,)}}, 'layers_15': {'Conv_0': {'kernel': (3, 3, 64, 128)}}, 'layers_16': {'BatchNorm_0': {'bias': (128,), 'scale': (128,)}}, 'layers_18': {'Conv_0': {'kernel': (3, 3, 128, 128)}}, 'layers_19': {'BatchNorm_0': {'bias': (128,), 'scale': (128,)}}, 'layers_20': {'Conv_1': {'kernel': (1, 1, 64, 128)}}, 'layers_21': {'BatchNorm_1': {'bias': (128,), 'scale': (128,)}}, 'layers_23': {'Conv_0': {'kernel': (3, 3, 128, 128)}}, 'layers_24': {'BatchNorm_0': {'bias': (128,), 'scale': (128,)}}, 'layers_26': {'Conv_0': {'kernel': (3, 3, 128, 128)}}, 'layers_27': {'BatchNorm_0': {'bias': (128,), 'scale': (128,)}}, 'layers_29': {'Conv_0': {'kernel': (3, 3, 128, 256)}}, 'layers_3': {'Conv_0': {'kernel': (3, 3, 64, 64)}}, 'layers_30': {'BatchNorm_0': {'bias': (256,), 'scale': (256,)}}, 'layers_32': {'Conv_0': {'kernel': (3, 3, 256, 256)}}, 'layers_33': {'BatchNorm_0': {'bias': (256,), 'scale': (256,)}}, 'layers_34': {'Conv_1': {'kernel': (1, 1, 128, 256)}}, 'layers_35': {'BatchNorm_1': {'bias': (256,), 'scale': (256,)}}, 'layers_37': {'Conv_0': {'kernel': (3, 3, 256, 256)}}, 'layers_38': {'BatchNorm_0': {'bias': (256,), 'scale': (256,)}}, 'layers_4': {'BatchNorm_0': {'bias': (64,), 'scale': (64,)}}, 'layers_40': {'Conv_0': {'kernel': (3, 3, 256, 256)}}, 'layers_41': {'BatchNorm_0': {'bias': (256,), 'scale': (256,)}}, 'layers_43': {'Conv_0': {'kernel': (3, 3, 256, 512)}}, 'layers_44': {'BatchNorm_0': {'bias': (512,), 'scale': (512,)}}, 'layers_46': {'Conv_0': {'kernel': (3, 3, 512, 512)}}, 'layers_47': {'BatchNorm_0': {'bias': (512,), 'scale': (512,)}}, 'layers_48': {'Conv_1': {'kernel': (1, 1, 256, 512)}}, 'layers_49': {'BatchNorm_1': {'bias': (512,), 'scale': (512,)}}, 'layers_51': {'Conv_0': {'kernel': (3, 3, 512, 512)}}, 'layers_52': {'BatchNorm_0': {'bias': (512,), 'scale': (512,)}}, 'layers_54': {'Conv_0': {'kernel': (3, 3, 512, 512)}}, 'layers_55': {'BatchNorm_0': {'bias': (512,), 'scale': (512,)}}, 'layers_57': {'Dense_0': {'bias': (100,), 'kernel': (512, 100)}}, 'layers_6': {'Conv_0': {'kernel': (3, 3, 64, 64)}}, 'layers_7': {'BatchNorm_0': {'bias': (64,), 'scale': (64,)}}, 'layers_9': {'Conv_0': {'kernel': (3, 3, 64, 64)}}}
+{'layers_1': {'BatchNorm_0': {'mean': (64,), 'var': (64,)}}, 'layers_10': {'BatchNorm_0': {'mean': (64,), 'var': (64,)}}, 'layers_13': {'BatchNorm_0': {'mean': (64,), 'var': (64,)}}, 'layers_16': {'BatchNorm_0': {'mean': (128,), 'var': (128,)}}, 'layers_19': {'BatchNorm_0': {'mean': (128,), 'var': (128,)}}, 'layers_21': {'BatchNorm_1': {'mean': (128,), 'var': (128,)}}, 'layers_24': {'BatchNorm_0': {'mean': (128,), 'var': (128,)}}, 'layers_27': {'BatchNorm_0': {'mean': (128,), 'var': (128,)}}, 'layers_30': {'BatchNorm_0': {'mean': (256,), 'var': (256,)}}, 'layers_33': {'BatchNorm_0': {'mean': (256,), 'var': (256,)}}, 'layers_35': {'BatchNorm_1': {'mean': (256,), 'var': (256,)}}, 'layers_38': {'BatchNorm_0': {'mean': (256,), 'var': (256,)}}, 'layers_4': {'BatchNorm_0': {'mean': (64,), 'var': (64,)}}, 'layers_41': {'BatchNorm_0': {'mean': (256,), 'var': (256,)}}, 'layers_44': {'BatchNorm_0': {'mean': (512,), 'var': (512,)}}, 'layers_47': {'BatchNorm_0': {'mean': (512,), 'var': (512,)}}, 'layers_49': {'BatchNorm_1': {'mean': (512,), 'var': (512,)}}, 'layers_52': {'BatchNorm_0': {'mean': (512,), 'var': (512,)}}, 'layers_55': {'BatchNorm_0': {'mean': (512,), 'var': (512,)}}, 'layers_7': {'BatchNorm_0': {'mean': (64,), 'var': (64,)}}}
+LLQR batch update gate: {'batch_update_mode': 'full_batch', 'batch_update_chunk_size': None, 'use_execution_stage_active_path': True, 'batch_solve_precond': True, 'multibatch': False, 'uses_streamed_execution_stage_update_path': False, 'uses_streamed_lqr_segment_update_path': False, 'blocked_by': ['mode_not_chunked_lqr_segment'], 'second_order_mode': 'batched_exact', 'configured_second_order_chunk_size': None, 'uses_sample_separable_second_order': False, 'resolved_second_order_chunk_size': None, 'second_order_batch_axis': None, 'second_order_chunk_count': None, 'sample_separable_supported_segment_count': 18, 'sample_separable_unsupported_segments': []}
+Continuing training from step 0
+LLQR preconditioner update route at step 0: {'batch_update_mode': 'full_batch', 'batch_update_chunk_size': None, 'use_execution_stage_active_path': True, 'batch_solve_precond': True, 'multibatch': False, 'uses_streamed_execution_stage_update_path': False, 'uses_streamed_lqr_segment_update_path': False, 'blocked_by': ['mode_not_chunked_lqr_segment'], 'second_order_mode': 'batched_exact', 'configured_second_order_chunk_size': None, 'uses_sample_separable_second_order': False, 'resolved_second_order_chunk_size': None, 'second_order_batch_axis': None, 'second_order_chunk_count': None, 'sample_separable_supported_segment_count': 18, 'sample_separable_unsupported_segments': [], 'operation': 'update', 'route': 'full_batch', 'precond_batch_size': 128, 'operator_granularity': 'lqr_segment', 'execution_stage_count': 58, 'lqr_segment_count': 18, 'controlled_param_count': 41, 'llqr_operator_mode': 'cached_exact', 'uses_grouped_full_batch_path': True, 'uses_grouped_chunked_path': False, 'uses_fast_paths': True, 'layout': {'mode': 'cv', 'batch_axis': 0, 'T': None}, 'layout_supported': True, 'normalized_layout': {'mode': 'cv', 'batch_axis': 0, 'T': None}}
+Preconditioner was updated in 84.87 seconds
+Step 200 | Train Loss: 3.7607 | Time Elapsed: 112.22 seconds
+Step 200 | Batch Accuracy: 14.84%
+Step 400 | Train Loss: 3.3324 | Time Elapsed: 127.84 seconds
+Step 400 | Batch Accuracy: 16.41%
+Preconditioner was updated in 0.52 seconds
+Step 600 | Train Loss: 3.0222 | Time Elapsed: 130.75 seconds
+Step 600 | Batch Accuracy: 14.06%
+Step 800 | Train Loss: 2.9443 | Time Elapsed: 136.49 seconds
+Step 800 | Batch Accuracy: 18.75%
+Preconditioner was updated in 0.50 seconds
+Step 1000 | Train Loss: 2.5851 | Time Elapsed: 139.38 seconds
+Step 1000 | Batch Accuracy: 27.34%
+Step 1200 | Train Loss: 2.7108 | Time Elapsed: 141.88 seconds
+Step 1200 | Batch Accuracy: 21.09%
+Step 1400 | Train Loss: 2.2166 | Time Elapsed: 144.31 seconds
+Step 1400 | Batch Accuracy: 27.34%
+Preconditioner was updated in 0.50 seconds
+Step 1600 | Train Loss: 2.2969 | Time Elapsed: 147.27 seconds
+Step 1600 | Batch Accuracy: 31.25%
+Step 1800 | Train Loss: 1.9248 | Time Elapsed: 149.80 seconds
+Step 1800 | Batch Accuracy: 28.91%
+============================
+Step 2000 | Test Loss: 3.0432 | Time Elapsed: 152.32 seconds
+Step 2000 | Test Accuracy: 26.84%
+Test accuracy across entire dataset computed in 8.67 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 2000 | Train Loss: 2.0842 | Time Elapsed: 161.50 seconds
+Step 2000 | Batch Accuracy: 25.78%
+Step 2200 | Train Loss: 1.7944 | Time Elapsed: 163.84 seconds
+Step 2200 | Batch Accuracy: 35.94%
+Step 2400 | Train Loss: 1.9252 | Time Elapsed: 166.22 seconds
+Step 2400 | Batch Accuracy: 41.41%
+Preconditioner was updated in 0.49 seconds
+Step 2600 | Train Loss: 1.7743 | Time Elapsed: 169.03 seconds
+Step 2600 | Batch Accuracy: 42.97%
+Step 2800 | Train Loss: 1.5681 | Time Elapsed: 171.32 seconds
+Step 2800 | Batch Accuracy: 41.41%
+Preconditioner was updated in 0.49 seconds
+Step 3000 | Train Loss: 1.6674 | Time Elapsed: 174.15 seconds
+Step 3000 | Batch Accuracy: 52.34%
+Step 3200 | Train Loss: 1.6223 | Time Elapsed: 176.56 seconds
+Step 3200 | Batch Accuracy: 47.66%
+Step 3400 | Train Loss: 1.6243 | Time Elapsed: 178.90 seconds
+Step 3400 | Batch Accuracy: 42.97%
+Preconditioner was updated in 0.49 seconds
+Step 3600 | Train Loss: 1.6468 | Time Elapsed: 181.71 seconds
+Step 3600 | Batch Accuracy: 50.00%
+Step 3800 | Train Loss: 1.7378 | Time Elapsed: 184.13 seconds
+Step 3800 | Batch Accuracy: 53.91%
+============================
+Step 4000 | Test Loss: 2.0930 | Time Elapsed: 186.49 seconds
+Step 4000 | Test Accuracy: 45.40%
+Test accuracy across entire dataset computed in 4.88 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 4000 | Train Loss: 1.6253 | Time Elapsed: 191.87 seconds
+Step 4000 | Batch Accuracy: 53.12%
+Step 4200 | Train Loss: 1.7578 | Time Elapsed: 194.07 seconds
+Step 4200 | Batch Accuracy: 56.25%
+Step 4400 | Train Loss: 1.5135 | Time Elapsed: 196.34 seconds
+Step 4400 | Batch Accuracy: 52.34%
+Preconditioner was updated in 0.49 seconds
+Step 4600 | Train Loss: 1.5170 | Time Elapsed: 199.18 seconds
+Step 4600 | Batch Accuracy: 57.03%
+Step 4800 | Train Loss: 1.6581 | Time Elapsed: 201.44 seconds
+Step 4800 | Batch Accuracy: 46.88%
+Preconditioner was updated in 0.49 seconds
+Step 5000 | Train Loss: 1.3613 | Time Elapsed: 204.24 seconds
+Step 5000 | Batch Accuracy: 47.66%
+Step 5200 | Train Loss: 1.5446 | Time Elapsed: 206.53 seconds
+Step 5200 | Batch Accuracy: 50.78%
+Step 5400 | Train Loss: 1.1158 | Time Elapsed: 208.87 seconds
+Step 5400 | Batch Accuracy: 57.03%
+Preconditioner was updated in 0.49 seconds
+Step 5600 | Train Loss: 1.1972 | Time Elapsed: 211.64 seconds
+Step 5600 | Batch Accuracy: 70.31%
+Step 5800 | Train Loss: 1.2671 | Time Elapsed: 214.32 seconds
+Step 5800 | Batch Accuracy: 58.59%
+============================
+Step 6000 | Test Loss: 1.9724 | Time Elapsed: 216.60 seconds
+Step 6000 | Test Accuracy: 47.12%
+Test accuracy across entire dataset computed in 4.55 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 6000 | Train Loss: 1.2804 | Time Elapsed: 221.64 seconds
+Step 6000 | Batch Accuracy: 59.38%
+Step 6200 | Train Loss: 1.3656 | Time Elapsed: 223.88 seconds
+Step 6200 | Batch Accuracy: 60.16%
+Step 6400 | Train Loss: 1.3882 | Time Elapsed: 226.17 seconds
+Step 6400 | Batch Accuracy: 66.41%
+Preconditioner was updated in 0.49 seconds
+Step 6600 | Train Loss: 1.3731 | Time Elapsed: 228.89 seconds
+Step 6600 | Batch Accuracy: 59.38%
+Step 6800 | Train Loss: 1.3173 | Time Elapsed: 231.24 seconds
+Step 6800 | Batch Accuracy: 57.03%
+Preconditioner was updated in 0.49 seconds
+Step 7000 | Train Loss: 1.3673 | Time Elapsed: 234.00 seconds
+Step 7000 | Batch Accuracy: 51.56%
+Step 7200 | Train Loss: 1.4561 | Time Elapsed: 236.33 seconds
+Step 7200 | Batch Accuracy: 57.81%
+Step 7400 | Train Loss: 1.3009 | Time Elapsed: 238.87 seconds
+Step 7400 | Batch Accuracy: 64.06%
+Preconditioner was updated in 0.50 seconds
+Step 7600 | Train Loss: 1.3746 | Time Elapsed: 242.00 seconds
+Step 7600 | Batch Accuracy: 60.94%
+Step 7800 | Train Loss: 1.1956 | Time Elapsed: 244.51 seconds
+Step 7800 | Batch Accuracy: 70.31%
+============================
+Step 8000 | Test Loss: 1.5072 | Time Elapsed: 247.03 seconds
+Step 8000 | Test Accuracy: 58.64%
+Test accuracy across entire dataset computed in 5.19 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 8000 | Train Loss: 1.4549 | Time Elapsed: 252.72 seconds
+Step 8000 | Batch Accuracy: 62.50%
+Step 8200 | Train Loss: 1.1985 | Time Elapsed: 255.18 seconds
+Step 8200 | Batch Accuracy: 67.97%
+Step 8400 | Train Loss: 1.4113 | Time Elapsed: 257.71 seconds
+Step 8400 | Batch Accuracy: 60.94%
+Preconditioner was updated in 0.50 seconds
+Step 8600 | Train Loss: 1.4099 | Time Elapsed: 260.68 seconds
+Step 8600 | Batch Accuracy: 66.41%
+Step 8800 | Train Loss: 1.0144 | Time Elapsed: 263.18 seconds
+Step 8800 | Batch Accuracy: 74.22%
+Preconditioner was updated in 0.49 seconds
+Step 9000 | Train Loss: 1.5097 | Time Elapsed: 265.91 seconds
+Step 9000 | Batch Accuracy: 57.81%
+Step 9200 | Train Loss: 1.2123 | Time Elapsed: 268.18 seconds
+Step 9200 | Batch Accuracy: 65.62%
+Step 9400 | Train Loss: 1.2896 | Time Elapsed: 270.47 seconds
+Step 9400 | Batch Accuracy: 58.59%
+Preconditioner was updated in 0.49 seconds
+Step 9600 | Train Loss: 1.0099 | Time Elapsed: 273.26 seconds
+Step 9600 | Batch Accuracy: 73.44%
+Step 9800 | Train Loss: 1.1677 | Time Elapsed: 275.61 seconds
+Step 9800 | Batch Accuracy: 73.44%
+============================
+Step 10000 | Test Loss: 1.8021 | Time Elapsed: 277.86 seconds
+Step 10000 | Test Accuracy: 53.56%
+Test accuracy across entire dataset computed in 4.97 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 10000 | Train Loss: 1.4276 | Time Elapsed: 283.33 seconds
+Step 10000 | Batch Accuracy: 57.03%
+Step 10200 | Train Loss: 1.2291 | Time Elapsed: 285.60 seconds
+Step 10200 | Batch Accuracy: 66.41%
+Step 10400 | Train Loss: 1.2679 | Time Elapsed: 287.95 seconds
+Step 10400 | Batch Accuracy: 71.09%
+Preconditioner was updated in 0.49 seconds
+Step 10600 | Train Loss: 1.1786 | Time Elapsed: 290.72 seconds
+Step 10600 | Batch Accuracy: 64.06%
+Step 10800 | Train Loss: 1.2119 | Time Elapsed: 293.01 seconds
+Step 10800 | Batch Accuracy: 75.00%
+Preconditioner was updated in 0.49 seconds
+Step 11000 | Train Loss: 1.2694 | Time Elapsed: 295.74 seconds
+Step 11000 | Batch Accuracy: 63.28%
+Step 11200 | Train Loss: 1.3281 | Time Elapsed: 298.03 seconds
+Step 11200 | Batch Accuracy: 64.06%
+Step 11400 | Train Loss: 1.1687 | Time Elapsed: 300.38 seconds
+Step 11400 | Batch Accuracy: 66.41%
+Preconditioner was updated in 0.49 seconds
+Step 11600 | Train Loss: 1.1897 | Time Elapsed: 303.16 seconds
+Step 11600 | Batch Accuracy: 58.59%
+Step 11800 | Train Loss: 1.1426 | Time Elapsed: 305.64 seconds
+Step 11800 | Batch Accuracy: 67.97%
+============================
+Step 12000 | Test Loss: 1.6184 | Time Elapsed: 308.09 seconds
+Step 12000 | Test Accuracy: 56.08%
+Test accuracy across entire dataset computed in 5.39 seconds
+============================
+Preconditioner was updated in 0.50 seconds
+Step 12000 | Train Loss: 1.1200 | Time Elapsed: 313.99 seconds
+Step 12000 | Batch Accuracy: 67.19%
+Step 12200 | Train Loss: 1.4145 | Time Elapsed: 316.25 seconds
+Step 12200 | Batch Accuracy: 64.06%
+Step 12400 | Train Loss: 1.1503 | Time Elapsed: 318.54 seconds
+Step 12400 | Batch Accuracy: 71.88%
+Preconditioner was updated in 0.50 seconds
+Step 12600 | Train Loss: 1.1439 | Time Elapsed: 321.48 seconds
+Step 12600 | Batch Accuracy: 69.53%
+Step 12800 | Train Loss: 1.0561 | Time Elapsed: 324.04 seconds
+Step 12800 | Batch Accuracy: 71.88%
+Preconditioner was updated in 0.49 seconds
+Step 13000 | Train Loss: 1.1666 | Time Elapsed: 327.01 seconds
+Step 13000 | Batch Accuracy: 73.44%
+Step 13200 | Train Loss: 1.0627 | Time Elapsed: 329.42 seconds
+Step 13200 | Batch Accuracy: 79.69%
+Step 13400 | Train Loss: 1.1304 | Time Elapsed: 331.83 seconds
+Step 13400 | Batch Accuracy: 77.34%
+Preconditioner was updated in 0.49 seconds
+Step 13600 | Train Loss: 1.0989 | Time Elapsed: 334.90 seconds
+Step 13600 | Batch Accuracy: 71.09%
+Step 13800 | Train Loss: 1.0233 | Time Elapsed: 337.43 seconds
+Step 13800 | Batch Accuracy: 74.22%
+============================
+Step 14000 | Test Loss: 1.5177 | Time Elapsed: 339.92 seconds
+Step 14000 | Test Accuracy: 57.98%
+Test accuracy across entire dataset computed in 5.35 seconds
+============================
+Preconditioner was updated in 0.50 seconds
+Step 14000 | Train Loss: 1.1333 | Time Elapsed: 345.78 seconds
+Step 14000 | Batch Accuracy: 70.31%
+Step 14200 | Train Loss: 0.9952 | Time Elapsed: 348.13 seconds
+Step 14200 | Batch Accuracy: 64.84%
+Step 14400 | Train Loss: 1.1080 | Time Elapsed: 350.48 seconds
+Step 14400 | Batch Accuracy: 62.50%
+Preconditioner was updated in 0.49 seconds
+Step 14600 | Train Loss: 1.0732 | Time Elapsed: 353.50 seconds
+Step 14600 | Batch Accuracy: 73.44%
+Step 14800 | Train Loss: 0.9121 | Time Elapsed: 356.01 seconds
+Step 14800 | Batch Accuracy: 80.47%
+Preconditioner was updated in 0.49 seconds
+Step 15000 | Train Loss: 1.2425 | Time Elapsed: 358.83 seconds
+Step 15000 | Batch Accuracy: 68.75%
+Step 15200 | Train Loss: 1.0226 | Time Elapsed: 361.31 seconds
+Step 15200 | Batch Accuracy: 75.00%
+Step 15400 | Train Loss: 0.9145 | Time Elapsed: 363.86 seconds
+Step 15400 | Batch Accuracy: 75.00%
+Preconditioner was updated in 0.49 seconds
+Step 15600 | Train Loss: 1.1603 | Time Elapsed: 366.93 seconds
+Step 15600 | Batch Accuracy: 71.88%
+Step 15800 | Train Loss: 0.9844 | Time Elapsed: 369.35 seconds
+Step 15800 | Batch Accuracy: 75.00%
+============================
+Step 16000 | Test Loss: 1.5019 | Time Elapsed: 372.14 seconds
+Step 16000 | Test Accuracy: 59.82%
+Test accuracy across entire dataset computed in 4.77 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 16000 | Train Loss: 1.1250 | Time Elapsed: 377.41 seconds
+Step 16000 | Batch Accuracy: 73.44%
+Step 16200 | Train Loss: 1.1920 | Time Elapsed: 379.75 seconds
+Step 16200 | Batch Accuracy: 64.84%
+Step 16400 | Train Loss: 1.2060 | Time Elapsed: 382.02 seconds
+Step 16400 | Batch Accuracy: 64.06%
+Preconditioner was updated in 0.49 seconds
+Step 16600 | Train Loss: 0.9481 | Time Elapsed: 384.80 seconds
+Step 16600 | Batch Accuracy: 78.12%
+Step 16800 | Train Loss: 1.2884 | Time Elapsed: 387.08 seconds
+Step 16800 | Batch Accuracy: 75.78%
+Preconditioner was updated in 0.49 seconds
+Step 17000 | Train Loss: 1.2666 | Time Elapsed: 389.81 seconds
+Step 17000 | Batch Accuracy: 75.00%
+Step 17200 | Train Loss: 1.1287 | Time Elapsed: 392.11 seconds
+Step 17200 | Batch Accuracy: 72.66%
+Step 17400 | Train Loss: 1.0532 | Time Elapsed: 394.44 seconds
+Step 17400 | Batch Accuracy: 71.09%
+Preconditioner was updated in 0.49 seconds
+Step 17600 | Train Loss: 0.7544 | Time Elapsed: 397.25 seconds
+Step 17600 | Batch Accuracy: 76.56%
+Step 17800 | Train Loss: 1.0340 | Time Elapsed: 399.57 seconds
+Step 17800 | Batch Accuracy: 80.47%
+============================
+Step 18000 | Test Loss: 1.5301 | Time Elapsed: 401.90 seconds
+Step 18000 | Test Accuracy: 59.48%
+Test accuracy across entire dataset computed in 4.87 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 18000 | Train Loss: 1.0209 | Time Elapsed: 407.28 seconds
+Step 18000 | Batch Accuracy: 71.88%
+Step 18200 | Train Loss: 0.9371 | Time Elapsed: 409.69 seconds
+Step 18200 | Batch Accuracy: 81.25%
+Step 18400 | Train Loss: 1.2225 | Time Elapsed: 412.04 seconds
+Step 18400 | Batch Accuracy: 69.53%
+Preconditioner was updated in 0.49 seconds
+Step 18600 | Train Loss: 1.0768 | Time Elapsed: 414.92 seconds
+Step 18600 | Batch Accuracy: 66.41%
+Step 18800 | Train Loss: 0.9599 | Time Elapsed: 417.27 seconds
+Step 18800 | Batch Accuracy: 78.12%
+Preconditioner was updated in 0.49 seconds
+Step 19000 | Train Loss: 0.8353 | Time Elapsed: 420.05 seconds
+Step 19000 | Batch Accuracy: 84.38%
+Step 19200 | Train Loss: 0.9827 | Time Elapsed: 422.42 seconds
+Step 19200 | Batch Accuracy: 74.22%
+Step 19400 | Train Loss: 0.7414 | Time Elapsed: 424.79 seconds
+Step 19400 | Batch Accuracy: 82.81%
+Preconditioner was updated in 0.49 seconds
+Step 19600 | Train Loss: 1.1017 | Time Elapsed: 427.74 seconds
+Step 19600 | Batch Accuracy: 76.56%
+Step 19800 | Train Loss: 1.1759 | Time Elapsed: 430.11 seconds
+Step 19800 | Batch Accuracy: 67.97%
+============================
+Step 20000 | Test Loss: 1.4068 | Time Elapsed: 432.32 seconds
+Step 20000 | Test Accuracy: 62.32%
+Test accuracy across entire dataset computed in 5.23 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 20000 | Train Loss: 1.0117 | Time Elapsed: 438.06 seconds
+Step 20000 | Batch Accuracy: 71.88%
+Step 20200 | Train Loss: 1.0373 | Time Elapsed: 440.33 seconds
+Step 20200 | Batch Accuracy: 80.47%
+Step 20400 | Train Loss: 1.1939 | Time Elapsed: 442.64 seconds
+Step 20400 | Batch Accuracy: 71.88%
+Preconditioner was updated in 0.49 seconds
+Step 20600 | Train Loss: 0.8937 | Time Elapsed: 445.44 seconds
+Step 20600 | Batch Accuracy: 77.34%
+Step 20800 | Train Loss: 1.0091 | Time Elapsed: 447.75 seconds
+Step 20800 | Batch Accuracy: 72.66%
+Preconditioner was updated in 0.49 seconds
+Step 21000 | Train Loss: 0.9487 | Time Elapsed: 450.54 seconds
+Step 21000 | Batch Accuracy: 81.25%
+Step 21200 | Train Loss: 0.9809 | Time Elapsed: 452.86 seconds
+Step 21200 | Batch Accuracy: 76.56%
+Step 21400 | Train Loss: 1.0727 | Time Elapsed: 455.09 seconds
+Step 21400 | Batch Accuracy: 76.56%
+Preconditioner was updated in 0.49 seconds
+Step 21600 | Train Loss: 0.8490 | Time Elapsed: 457.89 seconds
+Step 21600 | Batch Accuracy: 81.25%
+Step 21800 | Train Loss: 0.8525 | Time Elapsed: 460.10 seconds
+Step 21800 | Batch Accuracy: 82.81%
+============================
+Step 22000 | Test Loss: 1.5048 | Time Elapsed: 462.26 seconds
+Step 22000 | Test Accuracy: 60.62%
+Test accuracy across entire dataset computed in 4.80 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 22000 | Train Loss: 0.9993 | Time Elapsed: 467.56 seconds
+Step 22000 | Batch Accuracy: 73.44%
+Step 22200 | Train Loss: 0.7814 | Time Elapsed: 469.84 seconds
+Step 22200 | Batch Accuracy: 81.25%
+Step 22400 | Train Loss: 1.0470 | Time Elapsed: 472.07 seconds
+Step 22400 | Batch Accuracy: 72.66%
+Preconditioner was updated in 0.49 seconds
+Step 22600 | Train Loss: 0.7034 | Time Elapsed: 474.88 seconds
+Step 22600 | Batch Accuracy: 90.62%
+Step 22800 | Train Loss: 1.0583 | Time Elapsed: 477.16 seconds
+Step 22800 | Batch Accuracy: 71.09%
+Preconditioner was updated in 0.49 seconds
+Step 23000 | Train Loss: 0.8593 | Time Elapsed: 480.01 seconds
+Step 23000 | Batch Accuracy: 85.16%
+Step 23200 | Train Loss: 1.0401 | Time Elapsed: 482.37 seconds
+Step 23200 | Batch Accuracy: 72.66%
+Step 23400 | Train Loss: 0.9828 | Time Elapsed: 484.63 seconds
+Step 23400 | Batch Accuracy: 73.44%
+Preconditioner was updated in 0.50 seconds
+Step 23600 | Train Loss: 0.7901 | Time Elapsed: 487.46 seconds
+Step 23600 | Batch Accuracy: 83.59%
+Step 23800 | Train Loss: 0.9111 | Time Elapsed: 489.75 seconds
+Step 23800 | Batch Accuracy: 79.69%
+============================
+Step 24000 | Test Loss: 1.4325 | Time Elapsed: 491.92 seconds
+Step 24000 | Test Accuracy: 61.10%
+Test accuracy across entire dataset computed in 4.62 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 24000 | Train Loss: 0.8358 | Time Elapsed: 497.04 seconds
+Step 24000 | Batch Accuracy: 78.12%
+Step 24200 | Train Loss: 1.0467 | Time Elapsed: 499.32 seconds
+Step 24200 | Batch Accuracy: 82.81%
+Step 24400 | Train Loss: 0.8212 | Time Elapsed: 501.58 seconds
+Step 24400 | Batch Accuracy: 85.16%
+Preconditioner was updated in 0.49 seconds
+Step 24600 | Train Loss: 0.9067 | Time Elapsed: 504.31 seconds
+Step 24600 | Batch Accuracy: 78.12%
+Step 24800 | Train Loss: 0.9315 | Time Elapsed: 506.66 seconds
+Step 24800 | Batch Accuracy: 82.81%
+Preconditioner was updated in 0.49 seconds
+Step 25000 | Train Loss: 0.9970 | Time Elapsed: 509.48 seconds
+Step 25000 | Batch Accuracy: 75.00%
+Step 25200 | Train Loss: 1.1947 | Time Elapsed: 512.16 seconds
+Step 25200 | Batch Accuracy: 67.97%
+Step 25400 | Train Loss: 0.9084 | Time Elapsed: 514.37 seconds
+Step 25400 | Batch Accuracy: 75.00%
+Preconditioner was updated in 0.49 seconds
+Step 25600 | Train Loss: 0.9251 | Time Elapsed: 517.12 seconds
+Step 25600 | Batch Accuracy: 83.59%
+Step 25800 | Train Loss: 0.8820 | Time Elapsed: 519.38 seconds
+Step 25800 | Batch Accuracy: 78.91%
+============================
+Step 26000 | Test Loss: 1.4595 | Time Elapsed: 521.66 seconds
+Step 26000 | Test Accuracy: 62.38%
+Test accuracy across entire dataset computed in 5.08 seconds
+============================
+Preconditioner was updated in 0.50 seconds
+Step 26000 | Train Loss: 0.9310 | Time Elapsed: 527.26 seconds
+Step 26000 | Batch Accuracy: 74.22%
+Step 26200 | Train Loss: 0.7291 | Time Elapsed: 529.56 seconds
+Step 26200 | Batch Accuracy: 80.47%
+Step 26400 | Train Loss: 0.7136 | Time Elapsed: 531.88 seconds
+Step 26400 | Batch Accuracy: 87.50%
+Preconditioner was updated in 0.49 seconds
+Step 26600 | Train Loss: 0.9119 | Time Elapsed: 534.69 seconds
+Step 26600 | Batch Accuracy: 81.25%
+Step 26800 | Train Loss: 0.8862 | Time Elapsed: 537.02 seconds
+Step 26800 | Batch Accuracy: 78.91%
+Preconditioner was updated in 0.49 seconds
+Step 27000 | Train Loss: 0.8761 | Time Elapsed: 539.81 seconds
+Step 27000 | Batch Accuracy: 82.03%
+Step 27200 | Train Loss: 1.1679 | Time Elapsed: 542.16 seconds
+Step 27200 | Batch Accuracy: 75.78%
+Step 27400 | Train Loss: 0.8297 | Time Elapsed: 544.50 seconds
+Step 27400 | Batch Accuracy: 81.25%
+Preconditioner was updated in 0.49 seconds
+Step 27600 | Train Loss: 0.6932 | Time Elapsed: 547.35 seconds
+Step 27600 | Batch Accuracy: 85.16%
+Step 27800 | Train Loss: 1.1352 | Time Elapsed: 549.80 seconds
+Step 27800 | Batch Accuracy: 75.78%
+============================
+Step 28000 | Test Loss: 1.3089 | Time Elapsed: 552.00 seconds
+Step 28000 | Test Accuracy: 64.64%
+Test accuracy across entire dataset computed in 4.79 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 28000 | Train Loss: 0.7851 | Time Elapsed: 557.30 seconds
+Step 28000 | Batch Accuracy: 82.81%
+Step 28200 | Train Loss: 0.8625 | Time Elapsed: 559.71 seconds
+Step 28200 | Batch Accuracy: 84.38%
+Step 28400 | Train Loss: 0.9476 | Time Elapsed: 562.07 seconds
+Step 28400 | Batch Accuracy: 79.69%
+Preconditioner was updated in 0.49 seconds
+Step 28600 | Train Loss: 0.8109 | Time Elapsed: 564.82 seconds
+Step 28600 | Batch Accuracy: 86.72%
+Step 28800 | Train Loss: 0.8609 | Time Elapsed: 567.10 seconds
+Step 28800 | Batch Accuracy: 85.16%
+Preconditioner was updated in 0.49 seconds
+Step 29000 | Train Loss: 0.9748 | Time Elapsed: 569.92 seconds
+Step 29000 | Batch Accuracy: 80.47%
+Step 29200 | Train Loss: 0.5761 | Time Elapsed: 572.24 seconds
+Step 29200 | Batch Accuracy: 82.81%
+Step 29400 | Train Loss: 0.9390 | Time Elapsed: 574.53 seconds
+Step 29400 | Batch Accuracy: 80.47%
+Preconditioner was updated in 0.49 seconds
+Step 29600 | Train Loss: 0.8028 | Time Elapsed: 577.31 seconds
+Step 29600 | Batch Accuracy: 86.72%
+Step 29800 | Train Loss: 1.0026 | Time Elapsed: 579.60 seconds
+Step 29800 | Batch Accuracy: 74.22%
+============================
+Step 30000 | Test Loss: 1.2370 | Time Elapsed: 581.89 seconds
+Step 30000 | Test Accuracy: 67.28%
+Test accuracy across entire dataset computed in 5.00 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 30000 | Train Loss: 0.7609 | Time Elapsed: 587.39 seconds
+Step 30000 | Batch Accuracy: 85.94%
+Step 30200 | Train Loss: 0.7229 | Time Elapsed: 589.67 seconds
+Step 30200 | Batch Accuracy: 84.38%
+Step 30400 | Train Loss: 0.7525 | Time Elapsed: 591.95 seconds
+Step 30400 | Batch Accuracy: 82.03%
+Preconditioner was updated in 0.49 seconds
+Step 30600 | Train Loss: 0.7263 | Time Elapsed: 594.77 seconds
+Step 30600 | Batch Accuracy: 86.72%
+Step 30800 | Train Loss: 0.6693 | Time Elapsed: 597.13 seconds
+Step 30800 | Batch Accuracy: 85.94%
+Preconditioner was updated in 0.49 seconds
+Step 31000 | Train Loss: 0.7121 | Time Elapsed: 599.92 seconds
+Step 31000 | Batch Accuracy: 84.38%
+Step 31200 | Train Loss: 0.7886 | Time Elapsed: 602.27 seconds
+Step 31200 | Batch Accuracy: 81.25%
+Step 31400 | Train Loss: 0.8020 | Time Elapsed: 604.60 seconds
+Step 31400 | Batch Accuracy: 82.03%
+Preconditioner was updated in 0.49 seconds
+Step 31600 | Train Loss: 0.9382 | Time Elapsed: 607.42 seconds
+Step 31600 | Batch Accuracy: 82.81%
+Step 31800 | Train Loss: 0.7173 | Time Elapsed: 609.78 seconds
+Step 31800 | Batch Accuracy: 88.28%
+============================
+Step 32000 | Test Loss: 1.2991 | Time Elapsed: 612.03 seconds
+Step 32000 | Test Accuracy: 66.06%
+Test accuracy across entire dataset computed in 4.54 seconds
+============================
+Preconditioner was updated in 0.48 seconds
+Step 32000 | Train Loss: 0.7731 | Time Elapsed: 617.07 seconds
+Step 32000 | Batch Accuracy: 87.50%
+Step 32200 | Train Loss: 0.6699 | Time Elapsed: 619.20 seconds
+Step 32200 | Batch Accuracy: 88.28%
+Step 32400 | Train Loss: 0.7220 | Time Elapsed: 621.34 seconds
+Step 32400 | Batch Accuracy: 82.03%
+Preconditioner was updated in 0.49 seconds
+Step 32600 | Train Loss: 0.6587 | Time Elapsed: 624.07 seconds
+Step 32600 | Batch Accuracy: 85.94%
+Step 32800 | Train Loss: 0.5555 | Time Elapsed: 626.41 seconds
+Step 32800 | Batch Accuracy: 91.41%
+Preconditioner was updated in 0.49 seconds
+Step 33000 | Train Loss: 0.7665 | Time Elapsed: 629.22 seconds
+Step 33000 | Batch Accuracy: 84.38%
+Step 33200 | Train Loss: 0.7683 | Time Elapsed: 631.46 seconds
+Step 33200 | Batch Accuracy: 86.72%
+Step 33400 | Train Loss: 0.5524 | Time Elapsed: 633.76 seconds
+Step 33400 | Batch Accuracy: 89.84%
+Preconditioner was updated in 0.49 seconds
+Step 33600 | Train Loss: 0.6933 | Time Elapsed: 636.56 seconds
+Step 33600 | Batch Accuracy: 82.03%
+Step 33800 | Train Loss: 0.6245 | Time Elapsed: 638.84 seconds
+Step 33800 | Batch Accuracy: 86.72%
+============================
+Step 34000 | Test Loss: 1.2274 | Time Elapsed: 641.10 seconds
+Step 34000 | Test Accuracy: 67.34%
+Test accuracy across entire dataset computed in 5.25 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 34000 | Train Loss: 0.7900 | Time Elapsed: 646.86 seconds
+Step 34000 | Batch Accuracy: 83.59%
+Step 34200 | Train Loss: 0.6761 | Time Elapsed: 649.08 seconds
+Step 34200 | Batch Accuracy: 89.06%
+Step 34400 | Train Loss: 0.6095 | Time Elapsed: 651.22 seconds
+Step 34400 | Batch Accuracy: 89.06%
+Preconditioner was updated in 0.49 seconds
+Step 34600 | Train Loss: 0.7031 | Time Elapsed: 653.94 seconds
+Step 34600 | Batch Accuracy: 87.50%
+Step 34800 | Train Loss: 0.5735 | Time Elapsed: 656.26 seconds
+Step 34800 | Batch Accuracy: 91.41%
+Preconditioner was updated in 0.49 seconds
+Step 35000 | Train Loss: 0.6046 | Time Elapsed: 659.05 seconds
+Step 35000 | Batch Accuracy: 89.84%
+Step 35200 | Train Loss: 0.6386 | Time Elapsed: 661.40 seconds
+Step 35200 | Batch Accuracy: 91.41%
+Step 35400 | Train Loss: 0.7158 | Time Elapsed: 663.69 seconds
+Step 35400 | Batch Accuracy: 87.50%
+Preconditioner was updated in 0.49 seconds
+Step 35600 | Train Loss: 0.6798 | Time Elapsed: 666.46 seconds
+Step 35600 | Batch Accuracy: 88.28%
+Step 35800 | Train Loss: 0.7098 | Time Elapsed: 668.81 seconds
+Step 35800 | Batch Accuracy: 84.38%
+============================
+Step 36000 | Test Loss: 1.2334 | Time Elapsed: 671.05 seconds
+Step 36000 | Test Accuracy: 67.20%
+Test accuracy across entire dataset computed in 4.73 seconds
+============================
+Preconditioner was updated in 0.50 seconds
+Step 36000 | Train Loss: 0.4584 | Time Elapsed: 676.29 seconds
+Step 36000 | Batch Accuracy: 90.62%
+Step 36200 | Train Loss: 0.6700 | Time Elapsed: 678.66 seconds
+Step 36200 | Batch Accuracy: 86.72%
+Step 36400 | Train Loss: 0.7488 | Time Elapsed: 680.99 seconds
+Step 36400 | Batch Accuracy: 88.28%
+Preconditioner was updated in 0.49 seconds
+Step 36600 | Train Loss: 0.6315 | Time Elapsed: 683.72 seconds
+Step 36600 | Batch Accuracy: 88.28%
+Step 36800 | Train Loss: 0.6279 | Time Elapsed: 686.03 seconds
+Step 36800 | Batch Accuracy: 91.41%
+Preconditioner was updated in 0.49 seconds
+Step 37000 | Train Loss: 0.5015 | Time Elapsed: 688.95 seconds
+Step 37000 | Batch Accuracy: 88.28%
+Step 37200 | Train Loss: 0.6326 | Time Elapsed: 691.24 seconds
+Step 37200 | Batch Accuracy: 86.72%
+Step 37400 | Train Loss: 0.6128 | Time Elapsed: 693.57 seconds
+Step 37400 | Batch Accuracy: 89.06%
+Preconditioner was updated in 0.49 seconds
+Step 37600 | Train Loss: 0.5214 | Time Elapsed: 696.43 seconds
+Step 37600 | Batch Accuracy: 92.97%
+Step 37800 | Train Loss: 0.7687 | Time Elapsed: 698.69 seconds
+Step 37800 | Batch Accuracy: 92.19%
+============================
+Step 38000 | Test Loss: 1.1431 | Time Elapsed: 700.90 seconds
+Step 38000 | Test Accuracy: 69.68%
+Test accuracy across entire dataset computed in 4.81 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 38000 | Train Loss: 0.6269 | Time Elapsed: 706.22 seconds
+Step 38000 | Batch Accuracy: 85.16%
+Step 38200 | Train Loss: 0.7309 | Time Elapsed: 708.47 seconds
+Step 38200 | Batch Accuracy: 89.84%
+Step 38400 | Train Loss: 0.6691 | Time Elapsed: 710.82 seconds
+Step 38400 | Batch Accuracy: 91.41%
+Preconditioner was updated in 0.49 seconds
+Step 38600 | Train Loss: 0.5730 | Time Elapsed: 713.65 seconds
+Step 38600 | Batch Accuracy: 90.62%
+Step 38800 | Train Loss: 0.4617 | Time Elapsed: 716.28 seconds
+Step 38800 | Batch Accuracy: 91.41%
+Preconditioner was updated in 0.49 seconds
+Step 39000 | Train Loss: 0.5417 | Time Elapsed: 719.02 seconds
+Step 39000 | Batch Accuracy: 93.75%
+Step 39200 | Train Loss: 0.3726 | Time Elapsed: 721.28 seconds
+Step 39200 | Batch Accuracy: 96.09%
+Step 39400 | Train Loss: 0.3756 | Time Elapsed: 723.54 seconds
+Step 39400 | Batch Accuracy: 93.75%
+Preconditioner was updated in 0.49 seconds
+Step 39600 | Train Loss: 0.5354 | Time Elapsed: 726.33 seconds
+Step 39600 | Batch Accuracy: 91.41%
+Step 39800 | Train Loss: 0.5221 | Time Elapsed: 728.66 seconds
+Step 39800 | Batch Accuracy: 89.06%
+============================
+Step 40000 | Test Loss: 1.2193 | Time Elapsed: 731.04 seconds
+Step 40000 | Test Accuracy: 68.56%
+Test accuracy across entire dataset computed in 4.92 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 40000 | Train Loss: 0.7485 | Time Elapsed: 736.47 seconds
+Step 40000 | Batch Accuracy: 84.38%
+Step 40200 | Train Loss: 0.5330 | Time Elapsed: 738.79 seconds
+Step 40200 | Batch Accuracy: 91.41%
+Step 40400 | Train Loss: 0.3418 | Time Elapsed: 741.20 seconds
+Step 40400 | Batch Accuracy: 93.75%
+Preconditioner was updated in 0.49 seconds
+Step 40600 | Train Loss: 0.4514 | Time Elapsed: 744.01 seconds
+Step 40600 | Batch Accuracy: 92.19%
+Step 40800 | Train Loss: 0.4698 | Time Elapsed: 746.35 seconds
+Step 40800 | Batch Accuracy: 90.62%
+Preconditioner was updated in 0.49 seconds
+Step 41000 | Train Loss: 0.5327 | Time Elapsed: 749.18 seconds
+Step 41000 | Batch Accuracy: 87.50%
+Step 41200 | Train Loss: 0.3353 | Time Elapsed: 751.47 seconds
+Step 41200 | Batch Accuracy: 95.31%
+Step 41400 | Train Loss: 0.5712 | Time Elapsed: 753.69 seconds
+Step 41400 | Batch Accuracy: 91.41%
+Preconditioner was updated in 0.49 seconds
+Step 41600 | Train Loss: 0.6307 | Time Elapsed: 756.43 seconds
+Step 41600 | Batch Accuracy: 92.19%
+Step 41800 | Train Loss: 0.4330 | Time Elapsed: 758.74 seconds
+Step 41800 | Batch Accuracy: 91.41%
+============================
+Step 42000 | Test Loss: 1.1984 | Time Elapsed: 761.00 seconds
+Step 42000 | Test Accuracy: 70.22%
+Test accuracy across entire dataset computed in 4.67 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 42000 | Train Loss: 0.4286 | Time Elapsed: 766.17 seconds
+Step 42000 | Batch Accuracy: 96.09%
+Step 42200 | Train Loss: 0.4844 | Time Elapsed: 768.39 seconds
+Step 42200 | Batch Accuracy: 92.97%
+Step 42400 | Train Loss: 0.3728 | Time Elapsed: 770.66 seconds
+Step 42400 | Batch Accuracy: 95.31%
+Preconditioner was updated in 0.49 seconds
+Step 42600 | Train Loss: 0.4553 | Time Elapsed: 773.50 seconds
+Step 42600 | Batch Accuracy: 93.75%
+Step 42800 | Train Loss: 0.5377 | Time Elapsed: 775.80 seconds
+Step 42800 | Batch Accuracy: 94.53%
+Preconditioner was updated in 0.49 seconds
+Step 43000 | Train Loss: 0.5818 | Time Elapsed: 778.52 seconds
+Step 43000 | Batch Accuracy: 89.84%
+Step 43200 | Train Loss: 0.4776 | Time Elapsed: 780.79 seconds
+Step 43200 | Batch Accuracy: 90.62%
+Step 43400 | Train Loss: 0.5453 | Time Elapsed: 783.09 seconds
+Step 43400 | Batch Accuracy: 89.84%
+Preconditioner was updated in 0.49 seconds
+Step 43600 | Train Loss: 0.5896 | Time Elapsed: 785.88 seconds
+Step 43600 | Batch Accuracy: 90.62%
+Step 43800 | Train Loss: 0.5104 | Time Elapsed: 788.78 seconds
+Step 43800 | Batch Accuracy: 92.97%
+============================
+Step 44000 | Test Loss: 1.1368 | Time Elapsed: 791.13 seconds
+Step 44000 | Test Accuracy: 70.86%
+Test accuracy across entire dataset computed in 4.88 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 44000 | Train Loss: 0.3699 | Time Elapsed: 796.51 seconds
+Step 44000 | Batch Accuracy: 95.31%
+Step 44200 | Train Loss: 0.5004 | Time Elapsed: 798.80 seconds
+Step 44200 | Batch Accuracy: 96.09%
+Step 44400 | Train Loss: 0.4647 | Time Elapsed: 801.24 seconds
+Step 44400 | Batch Accuracy: 95.31%
+Preconditioner was updated in 0.50 seconds
+Step 44600 | Train Loss: 0.4488 | Time Elapsed: 804.22 seconds
+Step 44600 | Batch Accuracy: 92.97%
+Step 44800 | Train Loss: 0.4815 | Time Elapsed: 806.51 seconds
+Step 44800 | Batch Accuracy: 95.31%
+Preconditioner was updated in 0.49 seconds
+Step 45000 | Train Loss: 0.3506 | Time Elapsed: 809.22 seconds
+Step 45000 | Batch Accuracy: 96.09%
+Step 45200 | Train Loss: 0.4851 | Time Elapsed: 811.50 seconds
+Step 45200 | Batch Accuracy: 92.97%
+Step 45400 | Train Loss: 0.3539 | Time Elapsed: 813.79 seconds
+Step 45400 | Batch Accuracy: 96.88%
+Preconditioner was updated in 0.49 seconds
+Step 45600 | Train Loss: 0.3484 | Time Elapsed: 816.61 seconds
+Step 45600 | Batch Accuracy: 96.09%
+Step 45800 | Train Loss: 0.4141 | Time Elapsed: 818.91 seconds
+Step 45800 | Batch Accuracy: 96.88%
+============================
+Step 46000 | Test Loss: 1.2012 | Time Elapsed: 821.21 seconds
+Step 46000 | Test Accuracy: 69.32%
+Test accuracy across entire dataset computed in 4.80 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 46000 | Train Loss: 0.2331 | Time Elapsed: 826.52 seconds
+Step 46000 | Batch Accuracy: 96.09%
+Step 46200 | Train Loss: 0.3118 | Time Elapsed: 828.80 seconds
+Step 46200 | Batch Accuracy: 96.09%
+Step 46400 | Train Loss: 0.3266 | Time Elapsed: 831.03 seconds
+Step 46400 | Batch Accuracy: 95.31%
+Preconditioner was updated in 0.49 seconds
+Step 46600 | Train Loss: 0.3686 | Time Elapsed: 833.75 seconds
+Step 46600 | Batch Accuracy: 96.88%
+Step 46800 | Train Loss: 0.1925 | Time Elapsed: 836.03 seconds
+Step 46800 | Batch Accuracy: 98.44%
+Preconditioner was updated in 0.49 seconds
+Step 47000 | Train Loss: 0.3557 | Time Elapsed: 838.79 seconds
+Step 47000 | Batch Accuracy: 93.75%
+Step 47200 | Train Loss: 0.3886 | Time Elapsed: 841.06 seconds
+Step 47200 | Batch Accuracy: 90.62%
+Step 47400 | Train Loss: 0.3636 | Time Elapsed: 843.35 seconds
+Step 47400 | Batch Accuracy: 92.19%
+Preconditioner was updated in 0.50 seconds
+Step 47600 | Train Loss: 0.4173 | Time Elapsed: 846.20 seconds
+Step 47600 | Batch Accuracy: 98.44%
+Step 47800 | Train Loss: 0.1613 | Time Elapsed: 848.55 seconds
+Step 47800 | Batch Accuracy: 98.44%
+============================
+Step 48000 | Test Loss: 1.0913 | Time Elapsed: 850.88 seconds
+Step 48000 | Test Accuracy: 72.44%
+Test accuracy across entire dataset computed in 5.25 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 48000 | Train Loss: 0.3568 | Time Elapsed: 856.63 seconds
+Step 48000 | Batch Accuracy: 95.31%
+Step 48200 | Train Loss: 0.2845 | Time Elapsed: 858.99 seconds
+Step 48200 | Batch Accuracy: 96.09%
+Step 48400 | Train Loss: 0.3542 | Time Elapsed: 861.26 seconds
+Step 48400 | Batch Accuracy: 96.09%
+Preconditioner was updated in 0.49 seconds
+Step 48600 | Train Loss: 0.2912 | Time Elapsed: 863.99 seconds
+Step 48600 | Batch Accuracy: 95.31%
+Step 48800 | Train Loss: 0.3442 | Time Elapsed: 866.25 seconds
+Step 48800 | Batch Accuracy: 96.88%
+Preconditioner was updated in 0.49 seconds
+Step 49000 | Train Loss: 0.5568 | Time Elapsed: 869.10 seconds
+Step 49000 | Batch Accuracy: 92.19%
+Step 49200 | Train Loss: 0.1397 | Time Elapsed: 871.44 seconds
+Step 49200 | Batch Accuracy: 100.00%
+Step 49400 | Train Loss: 0.2017 | Time Elapsed: 873.84 seconds
+Step 49400 | Batch Accuracy: 98.44%
+Preconditioner was updated in 0.49 seconds
+Step 49600 | Train Loss: 0.2451 | Time Elapsed: 876.65 seconds
+Step 49600 | Batch Accuracy: 97.66%
+Step 49800 | Train Loss: 0.2748 | Time Elapsed: 878.92 seconds
+Step 49800 | Batch Accuracy: 96.88%
+============================
+Step 50000 | Test Loss: 1.0873 | Time Elapsed: 881.16 seconds
+Step 50000 | Test Accuracy: 72.62%
+Test accuracy across entire dataset computed in 4.81 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 50000 | Train Loss: 0.3354 | Time Elapsed: 886.48 seconds
+Step 50000 | Batch Accuracy: 96.88%
+Step 50200 | Train Loss: 0.3463 | Time Elapsed: 888.78 seconds
+Step 50200 | Batch Accuracy: 95.31%
+Step 50400 | Train Loss: 0.2926 | Time Elapsed: 891.10 seconds
+Step 50400 | Batch Accuracy: 95.31%
+Preconditioner was updated in 0.49 seconds
+Step 50600 | Train Loss: 0.2046 | Time Elapsed: 893.86 seconds
+Step 50600 | Batch Accuracy: 95.31%
+Step 50800 | Train Loss: 0.2705 | Time Elapsed: 896.11 seconds
+Step 50800 | Batch Accuracy: 99.22%
+Preconditioner was updated in 0.49 seconds
+Step 51000 | Train Loss: 0.1411 | Time Elapsed: 898.89 seconds
+Step 51000 | Batch Accuracy: 100.00%
+Step 51200 | Train Loss: 0.2645 | Time Elapsed: 901.14 seconds
+Step 51200 | Batch Accuracy: 96.09%
+Step 51400 | Train Loss: 0.2418 | Time Elapsed: 903.39 seconds
+Step 51400 | Batch Accuracy: 96.09%
+Preconditioner was updated in 0.49 seconds
+Step 51600 | Train Loss: 0.2181 | Time Elapsed: 906.24 seconds
+Step 51600 | Batch Accuracy: 97.66%
+Step 51800 | Train Loss: 0.2478 | Time Elapsed: 908.57 seconds
+Step 51800 | Batch Accuracy: 95.31%
+============================
+Step 52000 | Test Loss: 1.0532 | Time Elapsed: 910.93 seconds
+Step 52000 | Test Accuracy: 74.16%
+Test accuracy across entire dataset computed in 5.08 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 52000 | Train Loss: 0.1469 | Time Elapsed: 916.51 seconds
+Step 52000 | Batch Accuracy: 99.22%
+Step 52200 | Train Loss: 0.3098 | Time Elapsed: 918.81 seconds
+Step 52200 | Batch Accuracy: 95.31%
+Step 52400 | Train Loss: 0.1812 | Time Elapsed: 921.20 seconds
+Step 52400 | Batch Accuracy: 98.44%
+Preconditioner was updated in 0.49 seconds
+Step 52600 | Train Loss: 0.2107 | Time Elapsed: 924.05 seconds
+Step 52600 | Batch Accuracy: 99.22%
+Step 52800 | Train Loss: 0.2272 | Time Elapsed: 926.58 seconds
+Step 52800 | Batch Accuracy: 96.88%
+Preconditioner was updated in 0.49 seconds
+Step 53000 | Train Loss: 0.2705 | Time Elapsed: 929.47 seconds
+Step 53000 | Batch Accuracy: 97.66%
+Step 53200 | Train Loss: 0.1942 | Time Elapsed: 931.78 seconds
+Step 53200 | Batch Accuracy: 96.09%
+Step 53400 | Train Loss: 0.1951 | Time Elapsed: 934.11 seconds
+Step 53400 | Batch Accuracy: 95.31%
+Preconditioner was updated in 0.50 seconds
+Step 53600 | Train Loss: 0.1836 | Time Elapsed: 936.95 seconds
+Step 53600 | Batch Accuracy: 98.44%
+Step 53800 | Train Loss: 0.1326 | Time Elapsed: 939.27 seconds
+Step 53800 | Batch Accuracy: 97.66%
+============================
+Step 54000 | Test Loss: 1.0382 | Time Elapsed: 941.61 seconds
+Step 54000 | Test Accuracy: 74.72%
+Test accuracy across entire dataset computed in 5.27 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 54000 | Train Loss: 0.0890 | Time Elapsed: 947.38 seconds
+Step 54000 | Batch Accuracy: 98.44%
+Step 54200 | Train Loss: 0.1331 | Time Elapsed: 949.72 seconds
+Step 54200 | Batch Accuracy: 98.44%
+Step 54400 | Train Loss: 0.3361 | Time Elapsed: 952.05 seconds
+Step 54400 | Batch Accuracy: 95.31%
+Preconditioner was updated in 0.49 seconds
+Step 54600 | Train Loss: 0.1637 | Time Elapsed: 954.91 seconds
+Step 54600 | Batch Accuracy: 99.22%
+Step 54800 | Train Loss: 0.1565 | Time Elapsed: 957.24 seconds
+Step 54800 | Batch Accuracy: 100.00%
+Preconditioner was updated in 0.49 seconds
+Step 55000 | Train Loss: 0.0813 | Time Elapsed: 960.11 seconds
+Step 55000 | Batch Accuracy: 99.22%
+Step 55200 | Train Loss: 0.1055 | Time Elapsed: 962.38 seconds
+Step 55200 | Batch Accuracy: 99.22%
+Step 55400 | Train Loss: 0.2142 | Time Elapsed: 964.60 seconds
+Step 55400 | Batch Accuracy: 99.22%
+Preconditioner was updated in 0.50 seconds
+Step 55600 | Train Loss: 0.1073 | Time Elapsed: 967.62 seconds
+Step 55600 | Batch Accuracy: 99.22%
+Step 55800 | Train Loss: 0.1533 | Time Elapsed: 970.18 seconds
+Step 55800 | Batch Accuracy: 96.88%
+============================
+Step 56000 | Test Loss: 0.9629 | Time Elapsed: 972.62 seconds
+Step 56000 | Test Accuracy: 76.06%
+Test accuracy across entire dataset computed in 5.14 seconds
+============================
+Preconditioner was updated in 0.51 seconds
+Step 56000 | Train Loss: 0.1277 | Time Elapsed: 978.28 seconds
+Step 56000 | Batch Accuracy: 98.44%
+Step 56200 | Train Loss: 0.1632 | Time Elapsed: 980.89 seconds
+Step 56200 | Batch Accuracy: 99.22%
+Step 56400 | Train Loss: 0.1401 | Time Elapsed: 983.38 seconds
+Step 56400 | Batch Accuracy: 99.22%
+Preconditioner was updated in 0.50 seconds
+Step 56600 | Train Loss: 0.1919 | Time Elapsed: 986.37 seconds
+Step 56600 | Batch Accuracy: 98.44%
+Step 56800 | Train Loss: 0.0963 | Time Elapsed: 988.88 seconds
+Step 56800 | Batch Accuracy: 100.00%
+Preconditioner was updated in 0.51 seconds
+Step 57000 | Train Loss: 0.0893 | Time Elapsed: 991.88 seconds
+Step 57000 | Batch Accuracy: 100.00%
+Step 57200 | Train Loss: 0.0981 | Time Elapsed: 994.28 seconds
+Step 57200 | Batch Accuracy: 100.00%
+Step 57400 | Train Loss: 0.0868 | Time Elapsed: 996.93 seconds
+Step 57400 | Batch Accuracy: 99.22%
+Preconditioner was updated in 0.51 seconds
+Step 57600 | Train Loss: 0.1191 | Time Elapsed: 1000.17 seconds
+Step 57600 | Batch Accuracy: 98.44%
+Step 57800 | Train Loss: 0.0685 | Time Elapsed: 1002.87 seconds
+Step 57800 | Batch Accuracy: 100.00%
+============================
+Step 58000 | Test Loss: 0.9421 | Time Elapsed: 1005.53 seconds
+Step 58000 | Test Accuracy: 77.14%
+Test accuracy across entire dataset computed in 5.13 seconds
+============================
+Preconditioner was updated in 0.50 seconds
+Step 58000 | Train Loss: 0.0699 | Time Elapsed: 1011.17 seconds
+Step 58000 | Batch Accuracy: 99.22%
+Step 58200 | Train Loss: 0.0897 | Time Elapsed: 1014.32 seconds
+Step 58200 | Batch Accuracy: 98.44%
+Step 58400 | Train Loss: 0.0472 | Time Elapsed: 1016.74 seconds
+Step 58400 | Batch Accuracy: 100.00%
+Preconditioner was updated in 0.49 seconds
+Step 58600 | Train Loss: 0.1244 | Time Elapsed: 1019.67 seconds
+Step 58600 | Batch Accuracy: 98.44%
+Step 58800 | Train Loss: 0.0914 | Time Elapsed: 1022.08 seconds
+Step 58800 | Batch Accuracy: 100.00%
+Preconditioner was updated in 0.49 seconds
+Step 59000 | Train Loss: 0.0653 | Time Elapsed: 1025.01 seconds
+Step 59000 | Batch Accuracy: 100.00%
+Step 59200 | Train Loss: 0.0635 | Time Elapsed: 1027.38 seconds
+Step 59200 | Batch Accuracy: 100.00%
+Step 59400 | Train Loss: 0.0477 | Time Elapsed: 1029.84 seconds
+Step 59400 | Batch Accuracy: 100.00%
+Preconditioner was updated in 0.50 seconds
+Step 59600 | Train Loss: 0.0908 | Time Elapsed: 1032.66 seconds
+Step 59600 | Batch Accuracy: 100.00%
+Step 59800 | Train Loss: 0.0820 | Time Elapsed: 1035.04 seconds
+Step 59800 | Batch Accuracy: 99.22%
+============================
+Step 60000 | Test Loss: 0.9168 | Time Elapsed: 1037.50 seconds
+Step 60000 | Test Accuracy: 77.36%
+Test accuracy across entire dataset computed in 4.91 seconds
+============================
+Preconditioner was updated in 0.50 seconds
+Step 60000 | Train Loss: 0.0803 | Time Elapsed: 1042.92 seconds
+Step 60000 | Batch Accuracy: 100.00%
+Step 60200 | Train Loss: 0.0550 | Time Elapsed: 1045.27 seconds
+Step 60200 | Batch Accuracy: 100.00%
+Step 60400 | Train Loss: 0.0580 | Time Elapsed: 1047.57 seconds
+Step 60400 | Batch Accuracy: 100.00%
+Preconditioner was updated in 0.49 seconds
+Step 60600 | Train Loss: 0.0603 | Time Elapsed: 1050.40 seconds
+Step 60600 | Batch Accuracy: 99.22%
+Step 60800 | Train Loss: 0.0790 | Time Elapsed: 1052.72 seconds
+Step 60800 | Batch Accuracy: 99.22%
+Preconditioner was updated in 0.49 seconds
+Step 61000 | Train Loss: 0.0939 | Time Elapsed: 1055.55 seconds
+Step 61000 | Batch Accuracy: 99.22%
+Step 61200 | Train Loss: 0.0669 | Time Elapsed: 1057.76 seconds
+Step 61200 | Batch Accuracy: 99.22%
+Step 61400 | Train Loss: 0.1001 | Time Elapsed: 1060.00 seconds
+Step 61400 | Batch Accuracy: 98.44%
+Preconditioner was updated in 0.50 seconds
+Step 61600 | Train Loss: 0.0496 | Time Elapsed: 1062.78 seconds
+Step 61600 | Batch Accuracy: 100.00%
+Step 61800 | Train Loss: 0.0658 | Time Elapsed: 1065.13 seconds
+Step 61800 | Batch Accuracy: 100.00%
+============================
+Step 62000 | Test Loss: 0.9041 | Time Elapsed: 1067.44 seconds
+Step 62000 | Test Accuracy: 78.12%
+Test accuracy across entire dataset computed in 5.08 seconds
+============================
+Preconditioner was updated in 0.50 seconds
+Step 62000 | Train Loss: 0.1047 | Time Elapsed: 1073.03 seconds
+Step 62000 | Batch Accuracy: 98.44%
+Step 62200 | Train Loss: 0.0554 | Time Elapsed: 1075.43 seconds
+Step 62200 | Batch Accuracy: 99.22%
+Step 62400 | Train Loss: 0.0704 | Time Elapsed: 1077.79 seconds
+Step 62400 | Batch Accuracy: 100.00%
+Preconditioner was updated in 0.50 seconds
+Step 62600 | Train Loss: 0.0682 | Time Elapsed: 1080.74 seconds
+Step 62600 | Batch Accuracy: 100.00%
+Step 62800 | Train Loss: 0.0342 | Time Elapsed: 1083.21 seconds
+Step 62800 | Batch Accuracy: 100.00%
+Preconditioner was updated in 0.50 seconds
+Step 63000 | Train Loss: 0.0372 | Time Elapsed: 1086.18 seconds
+Step 63000 | Batch Accuracy: 100.00%
+Step 63200 | Train Loss: 0.0690 | Time Elapsed: 1088.64 seconds
+Step 63200 | Batch Accuracy: 99.22%
+Step 63400 | Train Loss: 0.0546 | Time Elapsed: 1091.01 seconds
+Step 63400 | Batch Accuracy: 100.00%
+Preconditioner was updated in 0.50 seconds
+Step 63600 | Train Loss: 0.0724 | Time Elapsed: 1093.86 seconds
+Step 63600 | Batch Accuracy: 99.22%
+Step 63800 | Train Loss: 0.0457 | Time Elapsed: 1096.32 seconds
+Step 63800 | Batch Accuracy: 99.22%
+============================
+Step 64000 | Test Loss: 0.9004 | Time Elapsed: 1098.73 seconds
+Step 64000 | Test Accuracy: 78.72%
+Test accuracy across entire dataset computed in 5.59 seconds
+============================
+Preconditioner was updated in 0.50 seconds
+Step 64000 | Train Loss: 0.0446 | Time Elapsed: 1104.84 seconds
+Step 64000 | Batch Accuracy: 99.22%
+Step 64200 | Train Loss: 0.0622 | Time Elapsed: 1107.32 seconds
+Step 64200 | Batch Accuracy: 99.22%
+Step 64400 | Train Loss: 0.1118 | Time Elapsed: 1109.78 seconds
+Step 64400 | Batch Accuracy: 98.44%
+Preconditioner was updated in 0.50 seconds
+Step 64600 | Train Loss: 0.0661 | Time Elapsed: 1112.70 seconds
+Step 64600 | Batch Accuracy: 99.22%
+Step 64800 | Train Loss: 0.0397 | Time Elapsed: 1115.02 seconds
+Step 64800 | Batch Accuracy: 100.00%
+Preconditioner was updated in 0.49 seconds
+Step 65000 | Train Loss: 0.0818 | Time Elapsed: 1117.83 seconds
+Step 65000 | Batch Accuracy: 98.44%
+Step 65200 | Train Loss: 0.0724 | Time Elapsed: 1120.16 seconds
+Step 65200 | Batch Accuracy: 99.22%
+Step 65400 | Train Loss: 0.0634 | Time Elapsed: 1122.47 seconds
+Step 65400 | Batch Accuracy: 99.22%
+Preconditioner was updated in 0.49 seconds
+Step 65600 | Train Loss: 0.0477 | Time Elapsed: 1125.25 seconds
+Step 65600 | Batch Accuracy: 99.22%
+Step 65800 | Train Loss: 0.0445 | Time Elapsed: 1127.64 seconds
+Step 65800 | Batch Accuracy: 100.00%
+============================
+Step 66000 | Test Loss: 0.8950 | Time Elapsed: 1130.13 seconds
+Step 66000 | Test Accuracy: 78.84%
+Test accuracy across entire dataset computed in 5.26 seconds
+============================
+Preconditioner was updated in 0.50 seconds
+Step 66000 | Train Loss: 0.0214 | Time Elapsed: 1135.91 seconds
+Step 66000 | Batch Accuracy: 100.00%
+Step 66200 | Train Loss: 0.0278 | Time Elapsed: 1138.41 seconds
+Step 66200 | Batch Accuracy: 100.00%
+Step 66400 | Train Loss: 0.0740 | Time Elapsed: 1140.86 seconds
+Step 66400 | Batch Accuracy: 99.22%
+Preconditioner was updated in 0.50 seconds
+Step 66600 | Train Loss: 0.0276 | Time Elapsed: 1143.92 seconds
+Step 66600 | Batch Accuracy: 100.00%
+Step 66800 | Train Loss: 0.0393 | Time Elapsed: 1146.37 seconds
+Step 66800 | Batch Accuracy: 100.00%
+Preconditioner was updated in 0.50 seconds
+Step 67000 | Train Loss: 0.0403 | Time Elapsed: 1149.37 seconds
+Step 67000 | Batch Accuracy: 99.22%
+Step 67200 | Train Loss: 0.0116 | Time Elapsed: 1151.72 seconds
+Step 67200 | Batch Accuracy: 100.00%
+Step 67400 | Train Loss: 0.0391 | Time Elapsed: 1154.00 seconds
+Step 67400 | Batch Accuracy: 99.22%
+Preconditioner was updated in 0.49 seconds
+Step 67600 | Train Loss: 0.0431 | Time Elapsed: 1156.74 seconds
+Step 67600 | Batch Accuracy: 100.00%
+Step 67800 | Train Loss: 0.0675 | Time Elapsed: 1159.04 seconds
+Step 67800 | Batch Accuracy: 99.22%
+============================
+Step 68000 | Test Loss: 0.8944 | Time Elapsed: 1161.45 seconds
+Step 68000 | Test Accuracy: 78.96%
+Test accuracy across entire dataset computed in 4.94 seconds
+============================
+Preconditioner was updated in 0.50 seconds
+Step 68000 | Train Loss: 0.0351 | Time Elapsed: 1166.90 seconds
+Step 68000 | Batch Accuracy: 99.22%
+Step 68200 | Train Loss: 0.0249 | Time Elapsed: 1169.70 seconds
+Step 68200 | Batch Accuracy: 100.00%
+Step 68400 | Train Loss: 0.0491 | Time Elapsed: 1172.19 seconds
+Step 68400 | Batch Accuracy: 99.22%
+Preconditioner was updated in 0.49 seconds
+Step 68600 | Train Loss: 0.0275 | Time Elapsed: 1175.18 seconds
+Step 68600 | Batch Accuracy: 100.00%
+Step 68800 | Train Loss: 0.0221 | Time Elapsed: 1177.71 seconds
+Step 68800 | Batch Accuracy: 100.00%
+Preconditioner was updated in 0.50 seconds
+Step 69000 | Train Loss: 0.0285 | Time Elapsed: 1180.59 seconds
+Step 69000 | Batch Accuracy: 100.00%
+Step 69200 | Train Loss: 0.0151 | Time Elapsed: 1182.92 seconds
+Step 69200 | Batch Accuracy: 100.00%
+Step 69400 | Train Loss: 0.0677 | Time Elapsed: 1185.15 seconds
+Step 69400 | Batch Accuracy: 98.44%
+Preconditioner was updated in 0.49 seconds
+Step 69600 | Train Loss: 0.0388 | Time Elapsed: 1187.89 seconds
+Step 69600 | Batch Accuracy: 100.00%
+Step 69800 | Train Loss: 0.0402 | Time Elapsed: 1190.20 seconds
+Step 69800 | Batch Accuracy: 99.22%
+============================
+Step 70000 | Test Loss: 0.8916 | Time Elapsed: 1192.48 seconds
+Step 70000 | Test Accuracy: 79.04%
+Test accuracy across entire dataset computed in 4.70 seconds
+============================
+Preconditioner was updated in 0.49 seconds
+Step 70000 | Train Loss: 0.0428 | Time Elapsed: 1197.69 seconds
+Step 70000 | Batch Accuracy: 99.22%
+Step 70200 | Train Loss: 0.0182 | Time Elapsed: 1199.93 seconds
+Step 70200 | Batch Accuracy: 100.00%
+Training complete!
+Training complete! Total Time Elapsed: 1201.27 seconds
+[2026-12-15 17:53:32,061][absl][INFO] - Load dataset info from /root/l3/data/tfds/cifar100/3.0.2
+[2026-12-15 17:53:32,065][absl][INFO] - Creating a tf.data.Dataset reading 1 files located in folders: /root/l3/data/tfds/cifar100/3.0.2.
+[2026-12-15 17:53:32,102][absl][INFO] - Constructing tf.data.Dataset cifar100 for split train[45000:], from /root/l3/data/tfds/cifar100/3.0.2
+[2026-12-15 17:53:36,929][absl][INFO] - Load dataset info from /root/l3/data/tfds/cifar100/3.0.2
+[2026-12-15 17:53:36,932][absl][INFO] - Creating a tf.data.Dataset reading 1 files located in folders: /root/l3/data/tfds/cifar100/3.0.2.
+[2026-12-15 17:53:36,970][absl][INFO] - Constructing tf.data.Dataset cifar100 for split train[45000:], from /root/l3/data/tfds/cifar100/3.0.2
+[2026-12-15 17:53:41,832][absl][INFO] - Load dataset info from /root/l3/data/tfds/cifar100/3.0.2
+[2026-12-15 17:53:41,834][absl][INFO] - Creating a tf.data.Dataset reading 1 files located in folders: /root/l3/data/tfds/cifar100/3.0.2.
+[2026-12-15 17:53:41,870][absl][INFO] - Constructing tf.data.Dataset cifar100 for split train[45000:], from /root/l3/data/tfds/cifar100/3.0.2
+L3_HOLDOUT final heldout: split=train[45000:] ds_size=5000 eval_rows=5000 hash_rows=5000 accuracy=79.0400 loss=0.8922 flag_mean=79.0400 label_mismatches=0
+[2026-12-15 17:53:42,092][absl][INFO] - Load dataset info from /root/l3/data/tfds/cifar100/3.0.2
+[2026-12-15 17:53:42,095][absl][INFO] - Creating a tf.data.Dataset reading 1 files located in folders: /root/l3/data/tfds/cifar100/3.0.2.
+[2026-12-15 17:53:42,129][absl][INFO] - Constructing tf.data.Dataset cifar100 for split test, from /root/l3/data/tfds/cifar100/3.0.2
+[2026-12-15 17:53:54,887][absl][INFO] - Load dataset info from /root/l3/data/tfds/cifar100/3.0.2
+[2026-12-15 17:53:54,891][absl][INFO] - Creating a tf.data.Dataset reading 1 files located in folders: /root/l3/data/tfds/cifar100/3.0.2.
+[2026-12-15 17:53:54,926][absl][INFO] - Constructing tf.data.Dataset cifar100 for split test, from /root/l3/data/tfds/cifar100/3.0.2
+[2026-12-15 17:54:04,500][absl][INFO] - Load dataset info from /root/l3/data/tfds/cifar100/3.0.2
+[2026-12-15 17:54:04,502][absl][INFO] - Creating a tf.data.Dataset reading 1 files located in folders: /root/l3/data/tfds/cifar100/3.0.2.
+[2026-12-15 17:54:04,538][absl][INFO] - Constructing tf.data.Dataset cifar100 for split test, from /root/l3/data/tfds/cifar100/3.0.2
+L3_HOLDOUT final test: split=test ds_size=10000 eval_rows=10000 hash_rows=10000 accuracy=79.1200 loss=0.8898 flag_mean=79.1200 label_mismatches=0
+[2026-12-15 17:54:04,769][absl][INFO] - Load dataset info from /root/l3/data/tfds/cifar100/3.0.2
+[2026-12-15 17:54:04,772][absl][INFO] - Creating a tf.data.Dataset reading 1 files located in folders: /root/l3/data/tfds/cifar100/3.0.2.
+[2026-12-15 17:54:04,807][absl][INFO] - Constructing tf.data.Dataset cifar100 for split train[:45000], from /root/l3/data/tfds/cifar100/3.0.2
+L3_HOLDOUT hashes train[:45000]: rows=45000
+L3_HOLDOUT after-loop block done in 33.58 seconds (outside the training timer)
+	Command being timed: "uv run --project /root/l3/work --frozen --no-sync python /root/l3/work/code_holdout/run.py experiment=resnet18-cifar100 sam_mode=null use_preconditioner=true block_structure=e-kfac divergence=ngd ema_decay=0.95 precond_steps=25 precond_lr=0.005 update_preconditioner_every=500 warm_start_precond=false weight_decay=1e-3 init_key=3 logging.aim_repo=/root/l3/out/full/runs/llqr_s3/aim hydra.run.dir=/root/l3/out/full/runs/llqr_s3/hydra"
+	User time (seconds): 4785.40
+	System time (seconds): 236.47
+	Percent of CPU this job got: 397%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 21:01.84
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 9582680
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 15
+	Minor (reclaiming a frame) page faults: 24484508
+	Voluntary context switches: 27079878
+	Involuntary context switches: 725363
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 755400
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+EXIT_CODE=0

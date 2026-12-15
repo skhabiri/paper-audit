@@ -1,6 +1,12 @@
 # Example audits
 
-Audits of six papers, run with this repository to test it. They are examples of the output, not published reviews.
+Audits of seven papers, run with this repository to test it. They are examples of the output, not published reviews.
+
+> [!NOTE]
+> These audits were run to exercise the route (read, brief, rule, test, report) on real papers, not to settle each
+> paper's claims exhaustively. Most ran at a reduced scale: on CPU or one small GPU, with smaller sizes, fewer seeds
+> or fewer claims than the paper. Each report states the scale it ran at and what that scale can and cannot show, so
+> read a verdict as holding for that setting only.
 
 | Paper | Level | Notes |
 |---|---|---|
@@ -9,17 +15,19 @@ Audits of six papers, run with this repository to test it. They are examples of 
 | [2605.09209](2605.09209/report.md) Bilevel HG-MS | L3 | appendix claim added with `--claim`; L2 and L3 run on RunPod H100 PCIe pods (about $3.10 in all); C1 reproduced, and holds at matched outer steps |
 | [2609.33993](2609.33993/report.md) ASTRA satellite topology | L1 | control: a paper whose main speed claim held up in our own runs |
 | [2610.37906](2610.37906/report.md) HRF-Res resonant reservoirs | L1 | default run |
+| [2605.04230](2605.04230/report.md) Layerwise LQR preconditioning (LLQR) | L3 | **unattended on Lor GPUs at the paper's scale** (8x H100, 200 epochs, 5 seeds, full CIFAR-100; $34.80): L2 reproduced a smaller gain than Table 1 (+0.58 ± 0.21 pp vs +0.99); L3 trained on 45k and scored the 5k the authors' test-set tuning never saw: C1 holds (moderate), +0.79 pp, 5 of 5 seeds |
 | [2605.15018](2605.15018/report.md) Generalized priority-aware Shapley value (GPASV) | L3 | the first **unattended** run (`--unattended --accept-defaults`, in Docker, local CPU, $0): brief taken as drafted, rule approved by a person over open agent-review points (listed in the report). C1 holds at n ≤ 6; C2 holds weakly; C3 does not hold at n ≤ 128 (surrogates less accurate and faster than plain Monte Carlo) |
 
-**Status.** Six claims have a verdict, each under a rule written before the run: DC's C4 and bilevel's C1 hold at
-L3; Hawkes' C3 does not hold for the code the paper ran; GPASV's C1 and C2 hold and its C3 does not hold at the
+**Status.** Seven claims have a verdict, each under a rule written before the run: DC's C4, bilevel's C1 and LLQR's
+C1 (on held-out data) hold at L3; Hawkes' C3 does not hold for the code the paper ran; GPASV's C1 and C2 hold and its C3 does not hold at the
 sizes run. Every other claim is "not tested".
-- Four audits ran experiments:
+- Five audits ran experiments:
   - DC reproduced its paper's numbers at L2 and tested C4 at L3.
   - Bilevel reproduced C1's numbers at L2 and tested C1 at matched outer steps at L3.
   - Hawkes reproduced C1 and C2 at L2 (scaled to a T4) and tested C3 against an independent float64 reference at L3.
   - GPASV ran unattended: L2 at reduced scale on CPU, then L3 under a rule written after L2 (before the rule moved
     ahead of L2), so its strength is capped at moderate.
+  - LLQR ran unattended at the paper's full scale on Lor GPUs: L2 reproduced C1, and L3 tested it on a held-out split.
 - A reproduction shows that the authors' numbers come back. It is not a test of the claim, so it gives no verdict.
 - The other two audits only read the papers and the code.
 

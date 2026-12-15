@@ -1,0 +1,187 @@
+{
+ "mode": "quick",
+ "result_dir": "papers/2605.04230/results/20261215T172739Z_quick",
+ "checks": {
+  "R-a": {
+   "pass": true,
+   "failures": [],
+   "expected": [
+    45000,
+    5000,
+    10000,
+    1055
+   ]
+  },
+  "R-c": {
+   "pass": true,
+   "failures": []
+  },
+  "R-b": {
+   "pass": true,
+   "failures": []
+  },
+  "R-d": {
+   "pass": true,
+   "failures": []
+  },
+  "config": {
+   "pass": true,
+   "failures": {}
+  }
+ },
+ "runs": {
+  "llqr_s0": {
+   "log": "quick_llqr_s0_20261215T172845Z.log",
+   "all_logs": [
+    "quick_llqr_s0_20261215T172845Z.log"
+   ],
+   "complete": true,
+   "is_complete": true,
+   "train_time_s": 95.08,
+   "sizes": {
+    "train": 45000,
+    "heldout": 5000,
+    "eval_target": 5000,
+    "steps_per_epoch": 351.5625,
+    "total_steps": 1055
+   },
+   "final": {
+    "heldout": {
+     "split": "train[45000:]",
+     "ds_size": 5000,
+     "eval_rows": 5000,
+     "hash_rows": 5000,
+     "acc": 38.22,
+     "loss": "2.3706",
+     "flag_mean_printed": 38.22,
+     "label_mismatches": 0
+    },
+    "test": {
+     "split": "test",
+     "ds_size": 10000,
+     "eval_rows": 10000,
+     "hash_rows": 10000,
+     "acc": 38.69,
+     "loss": "2.3538",
+     "flag_mean_printed": 38.69,
+     "label_mismatches": 0
+    }
+   },
+   "train45k_rows_printed": 45000,
+   "refits": 3,
+   "nan_lines": 0,
+   "exit_code": 0,
+   "peak_rss_gb": 9.041508,
+   "gpu": "0",
+   "memfrac": "-",
+   "config_diffs": [],
+   "rc": {
+    "heldout": {
+     "rows": 5000,
+     "rows_ok": true,
+     "flag_mean": 38.22
+    },
+    "test": {
+     "rows": 10000,
+     "rows_ok": true,
+     "flag_mean": 38.69
+    }
+   },
+   "curve": [
+    [
+     500,
+     15.24
+    ],
+    [
+     1000,
+     37.6
+    ]
+   ]
+  },
+  "sgdm_s0": {
+   "log": "quick_sgdm_s0_20261215T172845Z.log",
+   "all_logs": [
+    "quick_sgdm_s0_20261215T172845Z.log"
+   ],
+   "complete": true,
+   "is_complete": true,
+   "train_time_s": 43.69,
+   "sizes": {
+    "train": 45000,
+    "heldout": 5000,
+    "eval_target": 5000,
+    "steps_per_epoch": 351.5625,
+    "total_steps": 1055
+   },
+   "final": {
+    "heldout": {
+     "split": "train[45000:]",
+     "ds_size": 5000,
+     "eval_rows": 5000,
+     "hash_rows": 5000,
+     "acc": 35.66,
+     "loss": "2.4670",
+     "flag_mean_printed": 35.66,
+     "label_mismatches": 0
+    },
+    "test": {
+     "split": "test",
+     "ds_size": 10000,
+     "eval_rows": 10000,
+     "hash_rows": 10000,
+     "acc": 36.45,
+     "loss": "2.4396",
+     "flag_mean_printed": 36.45,
+     "label_mismatches": 0
+    }
+   },
+   "train45k_rows_printed": 45000,
+   "refits": 0,
+   "nan_lines": 0,
+   "exit_code": 0,
+   "peak_rss_gb": 6.665636,
+   "gpu": "5",
+   "memfrac": "-",
+   "config_diffs": [],
+   "rc": {
+    "heldout": {
+     "rows": 5000,
+     "rows_ok": true,
+     "flag_mean": 35.66
+    },
+    "test": {
+     "rows": 10000,
+     "rows_ok": true,
+     "flag_mean": 36.45
+    }
+   },
+   "curve": [
+    [
+     500,
+     16.9
+    ],
+    [
+     1000,
+     35.36
+    ]
+   ]
+  }
+ },
+ "pairs": [
+  0
+ ],
+ "binary_records": {
+  "train.bin": 50000,
+  "test.bin": 10000
+ },
+ "duplicates_reported": {
+  "hashes_repeated_in_train.bin": 14,
+  "hashes_repeated_in_test.bin": 2,
+  "hashes_in_both_heldout_and_train45k": 2,
+  "test_hashes_also_in_train.bin": 10
+ },
+ "row_order_identical_across_runs": {
+  "heldout": true,
+  "test": true
+ }
+}

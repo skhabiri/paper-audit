@@ -1,0 +1,23 @@
+C1-holdout: holds (moderate) on held-out train[45000:], final eval (pinned = paper-era code, held-out copy); size vs +0.99: consistent; 'small' and 'consistent' are not tested; the overhead part is not tested.
+Part A rule branch: A3; strength basis: {"nearest_end_to_0": 0.2018207619590464, "seed_only_outcome": "holds"}
+n = 5 pairs [0, 1, 2, 3, 4]; t = 2.132
+G = +0.792 pp; I = G +- t*SE = [+0.202, +1.382] (two-sided 90%); SE = 0.277 (SE_seed = 0.155, SE_img = 0.229); seed-only I = [+0.461, +1.123]
+wins/losses/ties = 5/0/0
+g_s (held-out, LLQR - SGDM, pp): s0 +0.74, s1 +1.32, s2 +0.88, s3 +0.64, s4 +0.38
+Part B: D = G - 0.99 = -0.198; SE_B = 0.366; I_B = [-0.979, +0.583] -> consistent
+Point-value comparison (reported only): I [+0.202, +1.382] contains 0.99
+--- reported, not judged ---
+g'_s (test, pp): s0 +0.76, s1 +0.85, s2 +0.78, s3 +1.19, s4 -0.02; mean g' = +0.712, interval [+0.170, +1.254] (SE 0.254; SE_img,t = 0.158); L2 50k test gain +0.58 +- 0.21
+Delta_s = g_s - g'_s: s0 -0.02, s1 +0.47, s2 +0.10, s3 -0.55, s4 +0.40; mean +0.080, interval [-0.629, +0.789] -> selection effect not resolved
+absolute (mean +- SE): llqr_heldout 79.16 +- 0.15; llqr_test 78.82 +- 0.13; sgdm_heldout 78.37 +- 0.17; sgdm_test 78.11 +- 0.10 | Table 1: LLQR 79.96, SGDM 78.97 | L2 (50k, test): 79.79 / 79.21
+held-out gap at last periodic eval (step 70,000): s0 +0.98, s1 +1.40, s2 +0.64, s3 +0.62, s4 +0.48; mean +0.824
+best-of-35 gap (reported only): s0 +0.88, s1 +1.28, s2 +0.68, s3 +0.60, s4 +0.90; mean +0.868
+refits: {'llqr_s0': 141, 'llqr_s1': 141, 'llqr_s2': 141, 'llqr_s3': 141, 'llqr_s4': 141, 'sgdm_s0': 0, 'sgdm_s1': 0, 'sgdm_s2': 0, 'sgdm_s3': 0, 'sgdm_s4': 0}; nan lines: {'llqr_s0': 0, 'llqr_s1': 0, 'llqr_s2': 0, 'llqr_s3': 0, 'llqr_s4': 0, 'sgdm_s0': 0, 'sgdm_s1': 0, 'sgdm_s2': 0, 'sgdm_s3': 0, 'sgdm_s4': 0}; collapsed (<50%): []
+time (runs alone on a GPU): LLQR {'llqr_s0': 1249.74, 'llqr_s1': 1220.49, 'llqr_s2': 1194.15, 'llqr_s3': 1201.27, 'llqr_s4': 1224.3}; SGDM {'sgdm_s0': 1004.66}; ratio 1.2123404933012163
+check R-a: pass
+check R-b: pass
+check R-c: pass
+check R-d: pass
+check config: pass
+row order identical across runs (D1.2, image i = row i): {'heldout': True, 'test': True}
+duplicates (reported): {'hashes_repeated_in_train.bin': 14, 'hashes_repeated_in_test.bin': 2, 'hashes_in_both_heldout_and_train45k': 2, 'test_hashes_also_in_train.bin': 10}

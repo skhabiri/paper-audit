@@ -1,0 +1,119 @@
+{
+ "per_seed": [
+  {
+   "seed": 0,
+   "llqr_final": 79.44,
+   "sgdm_final": 79.51,
+   "diff_final": -0.07,
+   "llqr_best": 79.55,
+   "llqr_best_step": 76000,
+   "sgdm_best": 79.51,
+   "sgdm_best_step": 78000,
+   "diff_best": 0.04,
+   "llqr_train_s": 1469.33,
+   "sgdm_train_s": 1261.54
+  },
+  {
+   "seed": 1,
+   "llqr_final": 79.71,
+   "sgdm_final": 79.3,
+   "diff_final": 0.41,
+   "llqr_best": 79.71,
+   "llqr_best_step": 78000,
+   "sgdm_best": 79.3,
+   "sgdm_best_step": 78000,
+   "diff_best": 0.41,
+   "llqr_train_s": 1486.38,
+   "sgdm_train_s": 1432.65
+  },
+  {
+   "seed": 2,
+   "llqr_final": 80.01,
+   "sgdm_final": 78.9,
+   "diff_final": 1.11,
+   "llqr_best": 80.01,
+   "llqr_best_step": 78000,
+   "sgdm_best": 78.9,
+   "sgdm_best_step": 78000,
+   "diff_best": 1.11,
+   "llqr_train_s": 1502.24,
+   "sgdm_train_s": 1505.76
+  },
+  {
+   "seed": 3,
+   "llqr_final": 79.86,
+   "sgdm_final": 79.34,
+   "diff_final": 0.52,
+   "llqr_best": 79.89,
+   "llqr_best_step": 74000,
+   "sgdm_best": 79.34,
+   "sgdm_best_step": 78000,
+   "diff_best": 0.55,
+   "llqr_train_s": 1499.87,
+   "sgdm_train_s": 1457.32
+  },
+  {
+   "seed": 4,
+   "llqr_final": 79.95,
+   "sgdm_final": 79.0,
+   "diff_final": 0.95,
+   "llqr_best": 79.95,
+   "llqr_best_step": 78000,
+   "sgdm_best": 79.0,
+   "sgdm_best_step": 78000,
+   "diff_best": 0.95,
+   "llqr_train_s": 1507.32,
+   "sgdm_train_s": 1505.67
+  }
+ ],
+ "paper": {
+  "sgdm": "78.97 +- 0.22",
+  "llqr": "79.96 +- 0.10",
+  "time_ratio": 1.32
+ },
+ "llqr_final": {
+  "mean": 79.794,
+  "sd": 0.22788154817799844,
+  "se": 0.10191172650877957,
+  "n": 5
+ },
+ "sgdm_final": {
+  "mean": 79.21000000000001,
+  "sd": 0.25258661880630173,
+  "se": 0.11296016997154348,
+  "n": 5
+ },
+ "diff_final": {
+  "mean": 0.584,
+  "sd": 0.4670974202454987,
+  "se": 0.20889231675674433,
+  "n": 5
+ },
+ "llqr_best": {
+  "mean": 79.822,
+  "sd": 0.18899735447884294,
+  "se": 0.08452218643646343,
+  "n": 5
+ },
+ "sgdm_best": {
+  "mean": 79.21000000000001,
+  "sd": 0.25258661880630173,
+  "se": 0.11296016997154348,
+  "n": 5
+ },
+ "diff_best": {
+  "mean": 0.612,
+  "sd": 0.4283923435356893,
+  "se": 0.19158288023724876,
+  "n": 5
+ },
+ "paired_t_final": 2.7956988034177894,
+ "paired_t_best": 3.1944399167719113,
+ "n_seeds_llqr_gt_sgdm_final": 4,
+ "time_ratio_alone": {
+  "llqr_train_s_mean": 1493.028,
+  "sgdm_s0_train_s": 1261.54,
+  "ratio": 1.183496361589803,
+  "ratio_seed0_pair": 1.1647113844983115
+ }
+}

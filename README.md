@@ -11,7 +11,7 @@ pass/fail rule, then writes a structured report.
 [![Platforms](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-6e7781)](CHANGELOG.md)
 [![Agent: Claude Code](https://img.shields.io/badge/agent-Claude%20Code-D97757)](#which-agent-and-model)
 [![Changelog](https://img.shields.io/badge/changelog-v0.8-8250df)](CHANGELOG.md)
-[![Example audits](https://img.shields.io/badge/example%20audits-6-bf8700)](papers/README.md)
+[![Example audits](https://img.shields.io/badge/example%20audits-7-bf8700)](papers/README.md)
 
 [Features](#features-at-a-glance) ·
 [Quick start](#quick-start) ·
@@ -39,7 +39,7 @@ review. You get the same report every time, with an audit trail that traces ever
 | ☁️ **Multi-cloud compute, with cost estimates** | Your machine (CPU or Apple GPU), Google Colab, RunPod, Lor, AWS, Azure, GCP or any SSH host, on GPU or TPU. The agent estimates runtime and cost before anything is spent. |
 | ⏱️ **Budget guardrails** | Wall-clock and spending caps enforced by the script for autonomous runs; `--extend` gives a running audit more time. |
 | 🐳 **Containerized and isolated** | A multi-arch Docker image (amd64, arm64) with pinned dependencies gives a reproducible environment on any machine, and filesystem isolation: the authors' code sees only its paper's folder. Each paper also gets its own locked Python environment (uv). For lower-level control, run [`./audit.sh`](audit.sh) directly. |
-| 📋 **A report you can check** | A structured report: a verdict per claim, each concern with its page or `file:line`, the evidence with its provenance, and the commands to rerun everything. [Six example audits](papers/README.md). |
+| 📋 **A report you can check** | A structured report: a verdict per claim, each concern with its page or `file:line`, the evidence with its provenance, and the commands to rerun everything. [Seven example audits](papers/README.md), run mostly at reduced scale to show the route, not as exhaustive audits. |
 
 ```mermaid
 flowchart LR
@@ -224,7 +224,7 @@ own controls; nothing from one is enforced in the other.
 | `brief.md` (claims, scale, seeds, caps) | **not used**: the agent proposes a plan in the session and you answer there | required; the run waits until it is approved |
 | Wall clock cap | **none**: you are there and stop the session when you want | `wall clock` in the brief, per level run (default 4 h); the script stops the agent at the cap. Raise it in the brief and approve again, or give more time to a run in progress with `--extend <hours>` |
 | Agent spend cap | your Claude Code plan's own limits | `agent cap (tokens)` in the brief (default $0: Claude plan only) |
-| Paid compute (RunPod, clouds) | allowed; the agent asks before anything that costs money | not allowed: only `--compute local` or `ssh`, money cap $0 |
+| Paid compute (RunPod, clouds) | allowed; the agent asks before anything that costs money | only on Lor (`--compute lor --no-container`), within the money cap you approve; otherwise `local` or `ssh`, money cap $0 |
 | Commands | approved by you (or not, if you switch the session to auto mode) | run without approval, in Docker by default |
 | Fresh start or `--reuse` | you choose with the command; a fresh start tells you it can build on earlier work instead | the same. When a run stops (a question, the wall clock, a failure), the stop message prints the command with `--reuse` that continues it |
 | The L3 rule (`L3_rule.md`) | fresh: written in the session; `--reuse`: the existing one shown to you to approve or edit. You approve it there before the test runs, and the script offers to record that approval | fresh: written before L2 runs (after it, if L2 was already done); reuse: the existing one. Either way a separate agent reviews it and they settle it by negotiation, with no person |
@@ -237,7 +237,7 @@ own controls; nothing from one is enforced in the other.
 ## Run L2 and L3 unattended
 
 > [!NOTE]
-> Newer than the interactive route: tested on real papers at reduced scale, not yet at a paper's full scale (see
+> Newer than the interactive route: tested on real papers at reduced scale, and once at a paper's full scale on GPUs (LLQR on Lor; see
 > [What has been tested](#what-has-been-tested); phase A of [docs/autonomy-design.md](docs/autonomy-design.md)).
 > In the one side-by-side test, the unattended run reached the same verdict as the interactive audit with one human
 > touch (on the paper the code-version step was made from). Part of its evidence differed, most likely because the
@@ -310,7 +310,7 @@ approve (`--approve brief`). Each line is a working default, so you change only 
 | Code version | `## Code`, and `code:` on each claim's line | `both` (the paper-era commit and the current one) for a claim a later commit changed; otherwise `pinned` | which version of the authors' code each claim runs on; the paper-era code decides a verdict about the paper's numbers |
 | Best match | a `# best match:` comment under a line | never selected | the paper's own setting, its time and cost, and how to choose it |
 | Target and GPU | `## Compute`: `target`, `GPU` | `local`, the detected machine | where it runs (`local` or `ssh <host>`) |
-| Money cap (compute) | `money cap (compute)` | `$0` | must stay `$0`: unattended runs start no paid machines |
+| Money cap (compute) | `money cap (compute)` | `$0` | must stay `$0`, except on `lor`: the agent proposes a cap from its estimate and you approve it |
 | Agent cap (tokens) | `agent cap (tokens)` | `$0`: your Claude plan only | `$<n>` allows API spending up to n per level run |
 | Wall clock | `wall clock` | `4 h` per level run | when the script stops the run; more time for a run in progress with `--extend` |
 | Allowed without asking | `## Allowed without asking` | changes tied to timings | what the agent may change on its own, for example "seeds 5 → 3 if one seed takes over 20 min" |
@@ -468,7 +468,7 @@ What the script enforces, not the agent:
 | Neither file changes during a run | if one does, the level file written in that run is moved to `logs/..._INVALID_...md` and does not count |
 | Agent spend | `agent cap (tokens)` in the brief. `$0` (the default) = free: Claude plan only, refused on an API key; the plan's own usage limits and the wall clock bound it. Above `$0`, passed to `claude -p --max-budget-usd` |
 | Wall clock | `wall clock` in the brief, per level run. At the cap the script stops the agent and every job it started, and writes `BLOCKED.md` |
-| Paid compute | not allowed: the brief's `money cap (compute)` must be `$0`, and only `--compute local` or `ssh` are accepted |
+| Paid compute | only on Lor: machines start through `compute/lor-guard.sh`, which checks the brief's money cap and sets each machine's expiry; `audit.sh` stops any left running when a level ends. Lor shows no approval card for these machines, so the cap and expiry are the limits. Used for the [LLQR](papers/2605.04230/report.md) audit. Other paid targets: not allowed (money cap `$0`, `--compute local` or `ssh`) |
 | Where it runs | in Docker by default; the approvals file is mounted read-only, so nothing in the container can approve itself |
 
 **More time for a run in progress.** If a level run looks likely to hit its wall clock, give it more from another
@@ -601,7 +601,7 @@ where with `--compute` and, optionally, which GPU with `--gpu`:
 | `ssh` | any machine you can SSH into: a lab server, a Slurm cluster, Lambda, Vast.ai, a cloud VM you started | `ssh`, `rsync` | the host in `~/.ssh/config`, passed with `--host` |
 | `colab` | Google Colab, GPU (T4, L4, A100, H100) or TPU | no direct access: the agent builds a notebook and a bundle, you run them and return the results file | a Google account; a paid plan for the larger GPUs |
 | `runpod` | RunPod GPU pods | `runpodctl`, then SSH | a RunPod account; `runpodctl` signed in, or a pod you start |
-| `lor` / `mirendil` | Mirendil's Lor Compute | `lor compute` jobs or GPU instances | `lor` signed in (`lor login`); runs are approved in the Lor app |
+| `lor` / `mirendil` | Mirendil's Lor Compute | `lor compute` jobs or GPU instances | `lor` signed in (`lor login`); runs from your own sign-in start without an approval card |
 | `aws` | Amazon EC2 (T4 g4dn, A10G g5, L4 g6, A100 p4d, H100 p5) | `aws` CLI, then SSH | `aws` signed in and GPU quota in the region |
 | `azure` | Azure GPU VMs (NC T4, NC A100, NC/ND H100) | `az` CLI, then SSH | `az` signed in and GPU quota |
 | `gcp` | Google Cloud GPU VMs (T4, L4, A100, H100) and TPU VMs | `gcloud`, then SSH | `gcloud` signed in, billing and quota |
@@ -1065,18 +1065,16 @@ Everything below ran with real papers and a real agent (Claude Code), not only w
 | Part | Status | Evidence |
 |---|---|---|
 | **The agent: Claude Code, interactive L0–L3** | ✅ tested | five audits. Three reached L3 with experiments: [Hawkes](papers/2604.01342/report.md) (Colab T4 and CPU), [DC](papers/2604.17560/report.md) (CPU), [bilevel](papers/2605.09209/report.md) (RunPod H100); two stopped at L1 ([ASTRA](papers/2609.33993/report.md), [HRF-Res](papers/2610.37906/report.md)) |
-| **Unattended L2/L3** | ✅ tested at reduced scale | the [GPASV](papers/2605.15018/report.md) audit (L2–L3, in Docker); two DC reruns; end-to-end tests of the `v0.6` and `v0.7` images (the brief, the rule settled by agents, the Docker restart that resumes, a fresh start, a wall-clock stop continued with `--reuse`) |
+| **Unattended L2/L3** | ✅ tested, once at full scale | [LLQR](papers/2605.04230/report.md) at the paper's scale on 8x H100 (Lor, $34.80); the [GPASV](papers/2605.15018/report.md) audit (L2–L3, in Docker); two DC reruns; end-to-end tests of the `v0.6` and `v0.7` images (the brief, the rule settled by agents, the Docker restart that resumes, a fresh start, a wall-clock stop continued with `--reuse`) |
 | **Unattended vs interactive, same paper and scale** | 🟡 tested once, same verdict | [Hawkes](docs/examples/unattended-hawkes-codever-2604.01342/) (CPU, an image built from `f14033e`, the code-version step now in `v0.8`): 1 human touch, about 1.5 h; exactness **does not hold** on the paper-era code (`8b34e6a`), as in the interactive audit, pointing to the same cause (absolute times in the γ gradient) without pinning it on one side. The fix was made from this paper, so this shows it works as written, not that it carries over to other papers. Part of the evidence differed: the α gradient also failed, and so did the current code. Most likely cause: the agent's own generated data, fitted parameters and larger N, with many large relative errors on small gradient entries (*inferred*, not tested) |
 | **Docker** (macOS, Apple Silicon) | ✅ tested | L0–L3 and the report in the container, interactive (L2) and unattended; `gpu-check` on an NVIDIA GPU (RunPod) |
-| **Compute targets** | ✅ `local`, `colab`, `runpod` | each ran an audit end to end (see the table above) |
+| **Compute targets** | ✅ `local`, `colab`, `runpod`, `lor` | each ran an audit end to end (see the table above) |
 | **Platforms** | ✅ macOS; Linux in Docker | `audit.sh` runs on Linux inside the image; L2/L3 also ran on Linux machines (RunPod, Colab) |
 
 Not tested yet:
 
 | Part | Status | What is missing |
 |---|---|---|
-| Unattended runs **at a paper's full scale** (its GPU and sizes) | 🟡 planned | a GPU run; the runs so far were on CPU or reduced in scale ([docs/autonomy-design.md](docs/autonomy-design.md), section 8) |
-| Compute target `lor` | 🟡 smoke-tested: 8 H100s in parallel from the `v0.8` image, $1.06 ([runbook](compute/lor.md)) | an audit run |
 | Compute targets `ssh`, `aws`, `azure`, `gcp` | 🟡 instructions written, not run yet | an audit run on each |
 | An audit on a GPU **inside Docker** | 🟡 | the image found and used a GPU (`gpu-check`), but no audit ran there |
 | Linux outside Docker; Windows (WSL, Git Bash) | 🟡 | a run of `audit.sh` directly on those systems |
@@ -1087,7 +1085,8 @@ Not tested yet:
 ## Examples
 
 Each one is a single command, run from the `paper-audit` folder. Finished audits to look at are in
-[`papers/`](papers/README.md).
+[`papers/`](papers/README.md). They were run mostly at reduced scale to show the route, not as exhaustive audits;
+each report states its scale.
 
 ### Read a paper and audit its code
 
@@ -1277,7 +1276,7 @@ To see what the agent did in any level, open its log in `papers/<id>/logs/`. Eac
 - L2/L3 can need GPUs, datasets and time the paper does not mention. L1's "For L2" section estimates this first.
 - The compute runbooks are instructions, not automation: provider consoles, GPU names and CLI flags change.
   Only `local` (the DC paper), `runpod` (the bilevel paper) and `colab` (the Hawkes paper, free T4) have been run
-  end to end; `lor` has passed a GPU smoke test, not an audit; `ssh`, `aws`, `azure` and `gcp` have not been run. The agent checks the provider's current help before running a command, and asks
+  end to end; `lor` ran one unattended audit on 8x H100 (LLQR); `ssh`, `aws`, `azure` and `gcp` have not been run. The agent checks the provider's current help before running a command, and asks
   before anything that costs money.
 - Audits that reach L2 or L3 commit results files, so a push can be several MB. If `git push` fails over HTTPS with
   `HTTP 400` / `RPC failed`, raise git's upload buffer for this repository and push again:
@@ -1297,7 +1296,7 @@ To see what the agent did in any level, open its log in `papers/<id>/logs/`. Eac
 | 🤖 [`levels/`](levels/) (unattended) | [`brief.md`](levels/brief.md), [`unattended.md`](levels/unattended.md), [`L3a_rule.md`](levels/L3a_rule.md), [`L3b_run.md`](levels/L3b_run.md), [`rule_review.md`](levels/rule_review.md), [`rule_revise.md`](levels/rule_revise.md), [`rule_close.md`](levels/rule_close.md), [`data_check.md`](levels/data_check.md), [`negotiation.md`](levels/negotiation.md) (see [Run L2 and L3 unattended](#run-l2-and-l3-unattended)); [`reuse.md`](levels/reuse.md), what a run may use from earlier runs (see [Resume or start clean](#resume-with---reuse-or-start-from-a-clean-slate)) |
 | 📋 [`template/report.md`](template/report.md) | the fixed layout every report follows |
 | 🖥 [`compute/`](compute/) | [`common.md`](compute/common.md), rules for any machine (cost approval, logs, stopping machines); one runbook per target: [`local`](compute/local.md), [`ssh`](compute/ssh.md), [`colab`](compute/colab.md), [`runpod`](compute/runpod.md), [`lor`](compute/lor.md), [`aws`](compute/aws.md), [`azure`](compute/azure.md), [`gcp`](compute/gcp.md) |
-| 📁 [`papers/`](papers/README.md) | one folder per audited paper; six example audits |
+| 📁 [`papers/`](papers/README.md) | one folder per audited paper; seven example audits |
 | 🧭 [`skills/paper-audit/`](skills/paper-audit/SKILL.md) | an assistant skill that sets up this workspace and helps choose a run (see [Set up with an AI assistant](#set-up-with-an-ai-assistant)) |
 | 🐳 [`Dockerfile`](Dockerfile) · [`docker-audit.sh`](docker-audit.sh) · [`docker-entrypoint.sh`](docker-entrypoint.sh) · [`gpu-check.sh`](gpu-check.sh) | the optional Docker image, the script that runs [`audit.sh`](audit.sh) in it, its entry point, and `gpu-check` (is there a GPU, and can PyTorch use it) |
 | ✅ [`approvals/`](approvals/) | your approvals of briefs and L3 rules, one file per paper (written by `--approve`) |

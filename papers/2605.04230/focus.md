@@ -1,0 +1,1 @@
+- Table 1: ResNet-18 on CIFAR-100, SGDM vs SGDM+LLQR (E-KFAC, NGD), 78.97 ± 0.22 vs 79.96 ± 0.10

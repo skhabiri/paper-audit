@@ -13,6 +13,16 @@ labels.
 
 ## Unreleased
 
+- **Unattended runs on Lor.** `--unattended --compute lor --no-container` lets L2/L3 start paid Lor GPU instances,
+  only through the new `compute/lor-guard.sh`: it refuses when the worst case (whole nodes x node price x hours) plus
+  earlier spend would pass the brief's money cap, sets each instance's expiry, and keeps a ledger; `audit.sh` stops
+  any instance left running when a level ends and notes the spend. Runs outside Docker (the image has no `lor`).
+  First used for a full audit: 2605.04230 (LLQR), L2 and L3 at the paper's scale (200 epochs, 5 seeds, full data) on
+  8x H100, $34.80; C1 holds on held-out data. Lessons in `compute/lor.md`: no approval card for runs from your own
+  `lor login`; ship data from the Mac in parallel chunks.
+- **Example audits marked as mostly reduced scale.** `papers/README.md` and the README say the examples were run to
+  show the route, mostly at reduced scale, not as exhaustive audits. LLQR (2605.04230) added as the seventh.
+
 - **Lor compute runbook rewritten and smoke-tested.** Lor bills whole nodes, so the runbook asks for the whole node
   and runs work in parallel, one process per GPU. GPU instances are driven with `instance ssh` and `instance cp`; the
   container runs as root with `/usr/local/bin` missing from PATH. Tested once on 8 H100s from the `v0.8` image ($1.06);

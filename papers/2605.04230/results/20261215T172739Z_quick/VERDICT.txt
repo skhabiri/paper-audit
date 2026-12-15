@@ -1,0 +1,10 @@
+C1-holdout quick (smoke): checks only, nothing judged. R-a: pass; R-b: pass; R-c: pass; R-d: pass; config: pass
+R-a: ok
+R-b: ok
+R-c: ok
+R-d: ok
+config: ok
+llqr_s0: complete=True sizes={'train': 45000, 'heldout': 5000, 'eval_target': 5000, 'steps_per_epoch': 351.5625, 'total_steps': 1055} final={"heldout": [38.22, 38.22], "test": [38.69, 38.69]} refits=3 nan=0 rss_gb=9.041508 train_s=95.08
+sgdm_s0: complete=True sizes={'train': 45000, 'heldout': 5000, 'eval_target': 5000, 'steps_per_epoch': 351.5625, 'total_steps': 1055} final={"heldout": [35.66, 35.66], "test": [36.45, 36.45]} refits=0 nan=0 rss_gb=6.665636 train_s=43.69
+row order identical across runs: {'heldout': True, 'test': True}
+duplicates (reported): {'hashes_repeated_in_train.bin': 14, 'hashes_repeated_in_test.bin': 2, 'hashes_in_both_heldout_and_train45k': 2, 'test_hashes_also_in_train.bin': 10}

@@ -1,0 +1,118 @@
+diff -ru -x .git code/lqr_optimizer/_src/utils/utils.py work/code_holdout/lqr_optimizer/_src/utils/utils.py
+--- code/lqr_optimizer/_src/utils/utils.py	2026-12-15 07:54:03
++++ work/code_holdout/lqr_optimizer/_src/utils/utils.py	2026-12-15 11:53:34
+@@ -809,6 +809,7 @@
+     lt_config=None,  # e.g., {"imbalance_ratio": 100, "distribution": "exp", "seed": 0}
+     dataset_dir: str = None,
+     batch_overlap_fraction: float = 0.0,   # NEW (0.0 means disabled)
++    split: str = None,  # L3 held-out copy: TFDS split string; None keeps the pinned 'train'/'test'
+ ):
+   """
+   Creates a generator that yields (x, y) from the specified dataset:
+@@ -968,7 +969,7 @@
+     raise ValueError("Unsupported dataset. Use 'mnist', 'truncated_mnist', 'cifar-10', or 'cifar-100'.")
+ 
+   # Load base split
+-  ds, _info = tfds.load(ds_name, split='train' if train else 'test', as_supervised=True, with_info=True)
++  ds, _info = tfds.load(ds_name, split=(split if split is not None else ('train' if train else 'test')), as_supervised=True, with_info=True)
+ 
+   # Optionally truncate MNIST train
+   if dataset == 'truncated_mnist' and train:
+diff -ru -x .git code/run.py work/code_holdout/run.py
+--- code/run.py	2026-12-15 07:54:03
++++ work/code_holdout/run.py	2026-12-15 11:54:32
+@@ -254,6 +254,7 @@
+       lt_config=cfg.dataset.lt_config,
+       dataset_dir=cfg.dataset.dataset_dir,
+       batch_overlap_fraction=cfg.batch_overlap_fraction,  # NEW
++      split='train[:45000]',  # L3 held-out copy
+     )
+     if cfg.add_train_eval:
+       train_eval_dataloader, _ = prepare_dataloader(
+@@ -265,9 +266,10 @@
+         dataset_dir=cfg.dataset.dataset_dir,
+         batch_overlap_fraction=0.0,
+         shuffle=False,
++        split='train[:45000]',  # L3 held-out copy
+       )
+     # precond_dataloader, _ = prepare_dataloader(batch_size=cfg.precond_batch_size, train=True, dataset=cfg.dataset.name, augment_dataset=cfg.dataset.augment_dataset, lt_config=cfg.dataset.lt_config, dataset_dir=cfg.dataset.dataset_dir)
+-    test_dataloader, test_ds_info = prepare_dataloader(batch_size=cfg.eval_batch_size, train=False, dataset=cfg.dataset.name, dataset_dir=cfg.dataset.dataset_dir)
++    test_dataloader, test_ds_info = prepare_dataloader(batch_size=cfg.eval_batch_size, train=False, dataset=cfg.dataset.name, dataset_dir=cfg.dataset.dataset_dir, split='train[45000:]')  # L3 held-out copy: periodic eval on the held-out split
+     ds_info = dict(ds_info)
+     ds_info.setdefault("test_ds_size", test_ds_info["ds_size"])
+   elif cfg.dataset.loader == "hf":
+@@ -320,6 +322,7 @@
+   steps_per_epoch_rounded = accounting["steps_per_epoch_rounded"]
+   steps_per_epoch = accounting["steps_per_epoch"]
+   total_steps = accounting["total_steps"]
++  print(f"L3_HOLDOUT sizes: train_ds_size={train_ds_size} heldout_ds_size={test_ds_size} test_eval_target_count={test_eval_target_count} steps_per_epoch={steps_per_epoch} total_steps={total_steps}")  # L3 held-out copy (R-a)
+   if not cfg.update_preconditioner_until:
+     cfg.update_preconditioner_until = total_steps + 1
+ 
+@@ -963,6 +966,66 @@
+   # End timer
+   total_time = time.time() - start_time + prev_elapsed_time
+   print(f"Training complete! Total Time Elapsed: {total_time:.2f} seconds")
++  # ---- L3 held-out copy (papers/2605.04230/work/code_holdout_NOTE.md): after-loop evaluation of the final state ----
++  # Held-out = TFDS train[45000:], test = TFDS test. Per split: the code's own compute_accuracy_and_loss on a fresh
++  # loader (printed accuracy), then a second fresh pass for per-image 0/1 flags (same ops as compute_batch_accuracy),
++  # and a pixel-hash pass (raw uint8 HWC, unshuffled tfds.load of the same split). Writes CSVs to $L3_HOLDOUT_OUT.
++  import csv as _l3_csv
++  import hashlib as _l3_hashlib
++  import numpy as _l3_np
++  import tensorflow_datasets as _l3_tfds
++  _l3_t0 = time.time()
++  _l3_out = Path(os.environ.get("L3_HOLDOUT_OUT", "."))
++  _l3_out.mkdir(parents=True, exist_ok=True)
++  _l3_tfds_name = {"cifar-100": "cifar100", "cifar-10": "cifar10"}[cfg.dataset.name]
++
++  def _l3_hash_rows(_split):
++    _rows = []
++    for _imgs, _labs in _l3_tfds.as_numpy(
++        _l3_tfds.load(_l3_tfds_name, split=_split, as_supervised=True, shuffle_files=False).batch(1000)):
++      assert _imgs.dtype == _l3_np.uint8 and _imgs.shape[1:] == (32, 32, 3), (_imgs.dtype, _imgs.shape)
++      for _img, _lab in zip(_imgs, _labs):
++        _rows.append((_l3_hashlib.sha256(_l3_np.ascontiguousarray(_img).tobytes()).hexdigest(), int(_lab)))
++    return _rows
++
++  def _l3_loader(_split):
++    return prepare_dataloader(batch_size=cfg.eval_batch_size, train=False, dataset=cfg.dataset.name,
++                              dataset_dir=cfg.dataset.dataset_dir, split=_split)
++
++  _l3_vars = {'params': state.params, 'batch_stats': state.batch_stats}
++  for _l3_name, _l3_split in (("heldout", "train[45000:]"), ("test", "test")):
++    _l3_ld, _l3_info = _l3_loader(_l3_split)
++    _l3_n = int(_l3_info["ds_size"])
++    _l3_acc, _l3_loss = compute_accuracy_and_loss(state, _l3_ld, _l3_n)
++    _l3_ld2, _ = _l3_loader(_l3_split)
++    _l3_labels, _l3_correct = [], []
++    for _x, _y in _l3_ld2:
++      _lp = state.apply_inf_fn(_l3_vars, _x, mutable=False)
++      _lp, _yf = utl._flatten_aligned_targets(_lp, _y)
++      _pred = jnp.argmax(jnp.exp(_lp), axis=1)
++      _l3_labels.extend(int(v) for v in _l3_np.asarray(_yf))
++      _l3_correct.extend(int(v) for v in _l3_np.asarray(_pred == _yf))
++      if len(_l3_labels) >= _l3_n:
++        break
++    _l3_hrows = _l3_hash_rows(_l3_split)
++    _l3_mism = sum(1 for _i in range(min(len(_l3_hrows), len(_l3_labels))) if _l3_hrows[_i][1] != _l3_labels[_i])
++    with open(_l3_out / f"perimage_{_l3_name}.csv", "w", newline="") as _f:
++      _w = _l3_csv.writer(_f)
++      _w.writerow(["position", "label", "correct", "hash", "hash_label"])
++      for _i in range(len(_l3_labels)):
++        _h = _l3_hrows[_i] if _i < len(_l3_hrows) else ("", -1)
++        _w.writerow([_i, _l3_labels[_i], _l3_correct[_i], _h[0], _h[1]])
++    print(f"L3_HOLDOUT final {_l3_name}: split={_l3_split} ds_size={_l3_n} eval_rows={len(_l3_labels)} "
++          f"hash_rows={len(_l3_hrows)} accuracy={float(_l3_acc):.4f} loss={float(_l3_loss):.4f} "
++          f"flag_mean={100.0 * sum(_l3_correct) / max(len(_l3_correct), 1):.4f} label_mismatches={_l3_mism}")
++  _l3_trows = _l3_hash_rows("train[:45000]")
++  with open(_l3_out / "hashes_train45k.csv", "w", newline="") as _f:
++    _w = _l3_csv.writer(_f)
++    _w.writerow(["position", "label", "hash"])
++    for _i, (_h, _lab) in enumerate(_l3_trows):
++      _w.writerow([_i, _lab, _h])
++  print(f"L3_HOLDOUT hashes train[:45000]: rows={len(_l3_trows)}")
++  print(f"L3_HOLDOUT after-loop block done in {time.time() - _l3_t0:.2f} seconds (outside the training timer)")
+ 
+ 
+ if __name__ == "__main__":
