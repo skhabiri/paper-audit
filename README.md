@@ -96,6 +96,29 @@ Audit a paper:
 The report is in `papers/2604.01342/report.md`. For more commands, see [Examples](#examples). To run on Linux, use
 an API key or load the credential another way, see [Run in Docker](#run-in-docker).
 
+<details>
+<summary><b>📋 See a sample report</b> (an unattended run on the DC paper, 2026-12-15)</summary>
+
+<br/>
+
+The summary table from a real [`report.md`](docs/examples/negotiation-2604.17560/report.md), copied as written. L0–L2 were done earlier; this run
+tested only C1 and C2, the two quick claims the brief selected.
+
+| Claim | Verdict | Concerns | Level |
+|---|---|---|---|
+| C1a: Monomial θ1θ2θ3²θ4⁴: the explicit identity is correct, uses 2+7 atoms, and the DC count is 30 | **holds**, strong for the exact algebra; the "at least 30" lower bound is not independently confirmed (our own rank bound gives 12, so it rests on the theorem) | Abstract claims more than the theorem covers (L0, open). Cannot show: that the bound is tight, or anything outside monomials with power atoms. "Exponentially smaller" was not tested | L3 |
+| C1b: "only 4 atoms" for the BDC form | **does not hold** as stated under the paper's own atom definition (needs 6), moderate: exact count, but it is a counting convention (rule reviewed by an agent, not a person: check the rule before citing) | Holds if each block's one-variable term counts as one atom | L3 |
+| C2: ReLU-network BDC structure (A, B nonnegative and convex per block, F = A − B) | **holds**, moderate: no counterexample in random sampling, not a proof | Float32 cancellation: cleared on tested nets. Cannot show: convexity at trained weights, or all inputs | L3 |
+| C3: Convergence rates for BDCA | **not tested** | Theory assumes exact block solves, the experiments use fixed inner steps (L0/L1, confirmed); ℓ-smoothness figure has no code | L1 |
+| C4: Stochastic BDCA beats SGD on CIFAR10 and matches it on FashionMNIST | **not tested** | ~151× more backward passes than SGD (confirmed); SGD untuned and without momentum (confirmed); text states a different CIFAR10 network than the code (confirmed); bs 1024/2048 runs not reported (confirmed); no FashionMNIST code (confirmed) | L2 |
+| C5: ℓ1−ℓQ gives lower error and sparser codes than ℓ1; BDCA beats GD | **not tested** | Q set to the true sparsity (confirmed); sparsity cutoff 0.01 unstated (confirmed); error definition differs from text (confirmed); GD comparison has no code (open); BSDS500 not run | L2 |
+
+Each claim then gets its own section: the exact quote, what it is compared against, the concerns, an evidence table
+(paper vs measured, with the result file for each number), the verdict and where the claim does hold. The report
+also says how the brief and the rule were approved. More reports: [`papers/`](papers/README.md).
+
+</details>
+
 ---
 
 ## In depth
@@ -356,6 +379,54 @@ sequenceDiagram
    (`PAPER_AUDIT_REVIEW_HARD_ROUNDS`), the draft is closed with the **most conservative default** for each
    unsettled point ([`levels/rule_close.md`](levels/rule_close.md): the change the reviewer asked for when it only makes the rule stricter,
    otherwise the part becomes inconclusive or reported only, listed under "Unresolved review points").
+
+**The life of one point** in the ledger, as [`levels/negotiation.md`](levels/negotiation.md) defines it:
+
+```mermaid
+stateDiagram-v2
+    [*] --> open: raiser raises it
+    open --> answered: author accepts,<br/>counters or disputes
+    answered --> resolved: the change fixes it
+    answered --> conceded: the author is right
+    answered --> insist: not fixed (once)
+    insist --> ruling: author disagrees again
+    ruling --> ruled: author applies<br/>the exact text
+    open --> noted: advisory point
+    resolved --> [*]
+    conceded --> [*]
+    ruled --> [*]
+    noted --> [*]
+```
+
+Blocking points must all be closed before the rule is accepted; advisory points never block.
+
+**A real negotiation.** From the unattended run in the sample report above (all files in
+[`docs/examples/negotiation-2604.17560/`](docs/examples/negotiation-2604.17560/)). The rule author drafted the C1 and C2 tests; the reviewer raised 2 blocking and 4 advisory points in
+round 1, the author accepted all six and changed the rule, and round 2 closed both blocking points:
+
+| Round | Reviewer's verdict | Blocking open | Advisory open | What happened |
+|---|---|---|---|---|
+| 1 | `CHANGES NEEDED` | 2 | 4 | R1.1: the identity was transcribed by hand from the TeX, so a typo would give a false "does not hold"; the script must parse `main.tex:401-405` itself. R1.2: the rule could never fail the "at least 30 atoms" bound; add a failure condition |
+| 2 | `ACCEPT` | 0 | 1 | both blocking points `resolved`; two new advisory points, one left open (contradictory float wording) |
+
+The ledger after round 2 ([`points_draft_r2.md`](docs/examples/negotiation-2604.17560/points_draft_r2.md)), as the reviewer wrote it:
+
+```
+- **R1.1** [blocking] resolved: C1 (a),(b): script now parses `main.tex:401-405` and asserts equality with the transcription (R5); mismatch gives INCONCLUSIVE.
+- **R1.2** [blocking] resolved: C1 (c),(e): fewer-than-bound constructions now fail in (c) and (e); odd-s counts must equal prod(b+1).
+- **R1.3** [advisory] noted: C1 (c): VERDICT first line states "lower bound not independently confirmed" when r_f < 30; applied.
+- **R1.4** [advisory] noted: C1 overall: sentence reconciling (d) with PARTLY HOLDS added.
+- **R1.5** [advisory] noted: C2 C-ref: precision, seed, init and inputs specified.
+- **R1.6** [advisory] noted: C2 scale: float64 lines interleaved across all 13 blocks; float32 after gate.
+- **R2.1** [advisory] noted: C1 (d): PARTLY HOLDS is foreseeable from Acc-D = 6; the rule says so; no change needed.
+- **R2.2** [advisory] open: C2 C-ref: wording "float64 relu_bdc_AB ... run in float32" is contradictory; say "run in float32".
+```
+
+The whole negotiation took about 2.5 minutes (`negotiation.log`: start 02:45:23, round 1 at 02:46:59, round 2 at
+02:47:54). Both blocking points made the test able to fail where it could not before: a misread identity now gives
+"inconclusive" instead of a false verdict, and too few atoms now fails the lower-bound part. The test then ran
+under the settled rule; its **does not hold** for C1b ("4 atoms" needs 6 under the paper's own definition) is
+flagged in the report as resting on a rule reviewed by an agent, not a person.
 
 **The data check after L2.** A separate agent ([`levels/data_check.md`](levels/data_check.md)) confirms the rule can be applied to the data
 L2 produced: every quantity it names exists, every gate can be met with the number of units there are, and L2's
