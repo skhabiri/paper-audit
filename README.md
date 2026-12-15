@@ -167,29 +167,24 @@ one of two modes, and the difference is **when you decide, and who checks the ag
 
 ```mermaid
 flowchart TB
-    subgraph I["👤 Interactive: you decide as it goes"]
-        direction LR
-        i1["agent proposes<br/>a plan"] --> i2["you approve<br/>plan, commands"]
-        i2 --> i3["you approve<br/>the rule"]
-        i3 --> i4["the test runs"]
-    end
-    subgraph U["🤖 Unattended: you decide first"]
-        direction LR
-        u1["you approve<br/>the brief"] --> u2["agents settle<br/>the rule"]
-        u2 --> u3["script enforces<br/>caps, approvals"]
-        u3 --> u4["the test runs"]
-    end
-    I ~~~ U
+    IH(["👤 <b>Interactive</b><br/>you decide<br/>as it goes"]) --> i1["agent proposes<br/>a plan"]
+    i1 --> i2["you approve<br/>plan, commands"]
+    i2 --> i3["you approve<br/>the rule"]
+    i3 --> i4["the test runs"]
+    UH(["🤖 <b>Unattended</b><br/>you decide<br/>first"]) --> u1["you approve<br/>the brief"]
+    u1 --> u2["agents settle<br/>the rule"]
+    u2 --> u3["script enforces<br/>caps, approvals"]
+    u3 --> u4["the test runs"]
+    classDef head fill:#6e7781,stroke:#57606a,color:#fff
     classDef you fill:#bf8700,stroke:#9a6700,color:#fff
     classDef agent fill:#D97757,stroke:#b35d3f,color:#fff
     classDef run fill:#1a7f37,stroke:#116329,color:#fff
     classDef script fill:#0969da,stroke:#0550ae,color:#fff
+    class IH,UH head
     class i2,i3,u1 you
     class i1,u2 agent
     class u3 script
     class i4,u4 run
-    style I fill:transparent,stroke:#6e7781
-    style U fill:transparent,stroke:#6e7781
 ```
 
 **Which to choose.** Interactive when you want to steer: a new kind of paper, paid GPUs, or a rule you want to
@@ -455,7 +450,7 @@ inside the image enforces the cap).
 A level that runs starts in one of two ways. Both modes use the same two:
 
 ```mermaid
-flowchart LR
+flowchart TB
     C["./audit.sh ‹id›<br/>--level L3"] --> Q{"--reuse?"}
     Q -->|no| F["🆕 <b>fresh</b><br/>earlier files<br/>move to logs/<br/>L3: a new rule"]
     Q -->|yes| U["♻️ <b>reuse</b><br/>continues the<br/>earlier file<br/>keeps the rule<br/>reuses results<br/>that match"]
