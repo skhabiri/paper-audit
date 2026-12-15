@@ -119,6 +119,32 @@ also says how the brief and the rule were approved. More reports: [`papers/`](pa
 
 </details>
 
+<details>
+<summary><b>📋 See a full-scale GPU report</b> (an unattended run on the LLQR paper, 2026-12-15, Lor 8x H100, $34.80)</summary>
+
+<br/>
+
+The C1 row of a real [`report.md`](papers/2605.04230/report.md), copied as written. The brief selected one claim, C1
+(Table 1, CIFAR-100), at the paper's own scale: 200 epochs, 5 seeds per arm, the full dataset. C2-C5 were read and
+flagged at L1 but not tested (ImageNet, missing code or unreleased settings).
+
+| Claim | Verdict | Concerns | Level |
+|---|---|---|---|
+| C1: ResNet-18 / CIFAR-100: SGDM+LLQR (E-KFAC, NGD) beats SGDM, 79.96 ± 0.10 vs 78.97 ± 0.22 | **holds** (moderate) on held-out train[45000:], final eval (pinned = paper-era code, held-out copy); size vs +0.99: consistent; 'small' and 'consistent' are not tested; the overhead part is not tested. "Moderate" misses "weak" by 0.002 pp (L3_test.md). Brief's "cannot show": "a held-out gap precisely: ... it can separate "about 1 pp" from "about 0", not 1.0 from 0.6; results at 50k train size" | `data_leakage`: confirmed in code, but the gain survives on held-out data (L3); `paper_code_mismatch` confirmed (docs/presets do not launch the paper config); `unequal_tuning` open (no SGDM sweep); `unstated_cost` (×1.32 at equal epochs, not tested); `weak_statistics` (seeds vary init only); `selective_reporting` (best of 6 variants) | L3 |
+
+What the levels found:
+
+| Level | Setting | Paper | Measured |
+|---|---|---|---|
+| L2: reproduce | authors' code at the paper's config, test set, 5 paired seeds | +0.99 pp (79.96 vs 78.97) | +0.58 ± 0.21 pp (79.79 vs 79.21) |
+| L3: test | train on 45k, score the 5,000 images the authors' test-set tuning never saw | (none) | +0.79 pp, 90% interval [+0.20, +1.38], LLQR ahead in 5 of 5 seeds: **holds**, size consistent with +0.99 |
+
+The L3 rule was written before any held-out number existed and settled by a reviewing agent and a data checker.
+The run started three Lor instances through the money-cap guard and stopped each one itself; the human approved the
+brief and edited it twice (to add a data host and to add L3).
+
+</details>
+
 ---
 
 ## In depth
