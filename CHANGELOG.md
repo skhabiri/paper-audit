@@ -3,7 +3,7 @@
 Each version is a git tag on the commit the Docker image `ghcr.io/skhabiri/paper-audit:<version>` was built from
 (linux/amd64 and linux/arm64). Pull a version with `docker pull ghcr.io/skhabiri/paper-audit:<version>`; `latest`
 is the newest. The image's scripts and the repository's should match: `git describe --tags` in your clone names
-the version it is at (`v0.9`), or the version it builds on (`v0.9-3-g…`, three commits later: the documentation may
+the version it is at (`v1.0`), or the version it builds on (`v1.0-3-g…`, three commits later: the documentation may
 be newer than that image, or build the image from the clone). Design notes: [docs/autonomy-design.md](docs/autonomy-design.md),
 [docs/docker-design.md](docs/docker-design.md).
 
@@ -11,7 +11,11 @@ The history was rewritten on 2026-12-15 to remove co-author lines from commit me
 files did not; the IDs below are the new ones. Images built before that date name the old commit in their build
 labels.
 
-## Unreleased
+## v1.0 (2026-12-15, commit a3f92c7)
+
+Batch mode, notifications, clean stops at a usage limit, and enforced Lor spending (per paper and per batch).
+`batch.sh`, the Lor wrapper and the Lor guard run on your machine; in the image are `audit.sh`'s usage-limit stop and
+its notification handling (inside the container it leaves notifications to `docker-audit.sh`).
 
 - **Lor spending is enforced in unattended runs.** The agent's `lor` is a wrapper (`compute/lor-shim/lor`) that
   passes reads and instance handling to the real `lor` and refuses anything that starts, extends or approves paid
@@ -25,7 +29,6 @@ labels.
   testability, value and cost (`levels/batch_rank.md`).
 - **README: a blind rule needs `--level L3` from the start.** Running L2 and L3 as separate commands writes the rule
   after L2's results exist (the LLQR report says so).
-
 - **Notifications** (`PAPER_AUDIT_NOTIFY`). A run that ends, stops for you or fails runs your command with a one-line
   message (the paper, the level and the state; never results or paths). `docker-audit.sh` sends it from your
   machine; a batch sends one more at its end.

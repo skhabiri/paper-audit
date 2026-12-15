@@ -15,7 +15,8 @@ setup skill's image check, the `--status` wording for a draft rule, and a wall-c
 stop continued with `--reuse`). `v0.8` (2026-12-15, commit 3ecf74e) adds the code-version step: L1 dates the
 authors' code against the paper, and the brief and the L3 rule say which commit each claim is tested on. `v0.9` (2026-12-15,
 commit 4423fa4) carries unattended runs on Lor (`compute/lor-guard.sh`; they run outside the container) and the report's
-verdict qualifiers. Not done: `--gpus` in `docker-audit.sh`, a `-cuda-devel` variant. Phase 3 not started.
+verdict qualifiers. `v1.0` (2026-12-15, commit a3f92c7) adds the usage-limit stop and notification handling to
+`audit.sh` (batch mode, the Lor wrapper and the batch cap run outside the container). Not done: `--gpus` in `docker-audit.sh`, a `-cuda-devel` variant. Phase 3 not started.
 
 ## 1. Goal
 
