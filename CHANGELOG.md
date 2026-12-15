@@ -3,7 +3,7 @@
 Each version is a git tag on the commit the Docker image `ghcr.io/skhabiri/paper-audit:<version>` was built from
 (linux/amd64 and linux/arm64). Pull a version with `docker pull ghcr.io/skhabiri/paper-audit:<version>`; `latest`
 is the newest. The image's scripts and the repository's should match: `git describe --tags` in your clone names
-the version it is at (`v0.7`), or the version it builds on (`v0.7-3-g…`, three commits later: the documentation may
+the version it is at (`v0.8`), or the version it builds on (`v0.8-3-g…`, three commits later: the documentation may
 be newer than that image, or build the image from the clone). Design notes: [docs/autonomy-design.md](docs/autonomy-design.md),
 [docs/docker-design.md](docs/docker-design.md).
 
@@ -11,14 +11,13 @@ The history was rewritten on 2026-12-15 to remove co-author lines from commit me
 files did not; the IDs below are the new ones. Images built before that date name the old commit in their build
 labels.
 
-## Unreleased
+## v0.8 (2026-12-15, commit 3ecf74e)
 
 - **Code version** (from the phase A comparison, `docs/autonomy-design.md` section 8). L1 dates the authors' code
   against the paper and names the paper-era commit when a later commit changed code a claim depends on (new flag
   `code_version`). The brief gets a `## Code` section and a `code: pinned / paper-era / both` setting per claim;
   L2 reproduces with the paper-era code (extracted to `work/code_<sha>/`, never checked out in `code/`); the L3
-  rule names the code it tests; the rule review has a "Code tested" check. In the repository's `levels/` now; the
-  Docker image gets it with the next version. Tested once (Hawkes, CPU, a local image): L1 named the paper-era
+  rule names the code it tests; the rule review has a "Code tested" check. Tested once (Hawkes, CPU, a local image): L1 named the paper-era
   commit and the exactness verdict was decided on it ("does not hold (paper-era 8b34e6a)"), matching the
   interactive audit. Caveats in `docs/autonomy-design.md` section 8.
 

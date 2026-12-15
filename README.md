@@ -7,10 +7,10 @@ the paper, audits the authors' code, reruns their experiments and tests each cla
 pass/fail rule, then writes a structured report.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
-[![Docker image](https://img.shields.io/badge/image-ghcr.io%2Fskhabiri%2Fpaper--audit%3Av0.7-2496ED?logo=docker&logoColor=white)](https://github.com/users/skhabiri/packages/container/package/paper-audit)
+[![Docker image](https://img.shields.io/badge/image-ghcr.io%2Fskhabiri%2Fpaper--audit%3Av0.8-2496ED?logo=docker&logoColor=white)](https://github.com/users/skhabiri/packages/container/package/paper-audit)
 [![Platforms](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-6e7781)](CHANGELOG.md)
 [![Agent: Claude Code](https://img.shields.io/badge/agent-Claude%20Code-D97757)](#which-agent-and-model)
-[![Changelog](https://img.shields.io/badge/changelog-v0.7-8250df)](CHANGELOG.md)
+[![Changelog](https://img.shields.io/badge/changelog-v0.8-8250df)](CHANGELOG.md)
 [![Example audits](https://img.shields.io/badge/example%20audits-6-bf8700)](papers/README.md)
 
 [Features](#features-at-a-glance) ·
@@ -76,8 +76,8 @@ You need Docker, git and a Claude subscription (or an Anthropic API key).
 ```bash
 git clone https://github.com/skhabiri/paper-audit.git
 cd paper-audit
-docker pull ghcr.io/skhabiri/paper-audit:v0.7
-export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.7
+docker pull ghcr.io/skhabiri/paper-audit:v0.8
+export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.8
 ```
 
 Load your credential: run `claude setup-token` in a terminal and copy the token it prints. Then, on a Mac:
@@ -518,7 +518,7 @@ to build on the earlier work, with the same rule. The interactive route is uncha
 > your user account's files, keys and credentials.
 
 **In Docker** you need an image with these files: build it from this
-repository (`docker build -t paper-audit .`), or pull the published `v0.7` ([CHANGELOG.md](CHANGELOG.md) lists
+repository (`docker build -t paper-audit .`), or pull the published `v0.8` ([CHANGELOG.md](CHANGELOG.md) lists
 what each version changed). Older tags predate parts of this:
 `v0.6` says only "rerun" in a wall-clock `BLOCKED.md` (its stop message prints the right `--reuse` command); `v0.5` has `--redo` and `--accept-rule` instead of fresh starts and `--reuse` for both modes; `v0.4` also has no
 negotiation of the rule and no `--extend` (with it, `--extend` is recorded but not applied, because the script
@@ -679,7 +679,7 @@ full sandbox (see "What it isolates" below). Inside, the image runs the unchange
 
 ```bash
 docker build -t paper-audit .                  # once, from this folder; or use the published image:
-# docker pull ghcr.io/skhabiri/paper-audit:v0.7 && export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.7
+# docker pull ghcr.io/skhabiri/paper-audit:v0.8 && export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.8
 # your credential (the image has none): see "Load your credential safely" below
 export CLAUDE_CODE_OAUTH_TOKEN=$(pbpaste | tr -d '[:space:]') && pbcopy </dev/null   # Claude plan token, from the clipboard
 ./docker-audit.sh 2604.01342                   # same arguments as ./audit.sh
@@ -688,7 +688,7 @@ export CLAUDE_CODE_OAUTH_TOKEN=$(pbpaste | tr -d '[:space:]') && pbcopy </dev/nu
 
 - **The image.** Build it yourself from this folder, or pull the published one,
   [`ghcr.io/skhabiri/paper-audit`](https://github.com/users/skhabiri/packages/container/package/paper-audit)
-  (tag `v0.7`, for linux/amd64 and linux/arm64). It holds this repository's public files and pinned tools
+  (tag `v0.8`, for linux/amd64 and linux/arm64). It holds this repository's public files and pinned tools
   (Claude Code 2.1.346, uv 0.13.10), and no credentials. [`docker-audit.sh`](docker-audit.sh) uses `paper-audit` unless
   `PAPER_AUDIT_IMAGE` names another image.
 - **What it isolates.** The container sees only `papers/` (L0, L1, `--report-only`) or only the paper's own folder
@@ -722,7 +722,7 @@ export CLAUDE_CODE_OAUTH_TOKEN=$(pbpaste | tr -d '[:space:]') && pbcopy </dev/nu
 - **Clean up.** Remove the volumes with
   `docker volume rm paper-audit-claude paper-audit-uv-cache paper-audit-venvs` (this also forgets the
   container's Claude settings), and the image with `docker image rm paper-audit` or
-  `docker image rm ghcr.io/skhabiri/paper-audit:v0.7`. One paper's environment alone:
+  `docker image rm ghcr.io/skhabiri/paper-audit:v0.8`. One paper's environment alone:
   `docker run --rm -v paper-audit-venvs:/v --entrypoint rm paper-audit -rf /v/<id>`.
 - **Update.** If you pulled the image, pull the newer tag and point `PAPER_AUDIT_IMAGE` at it; tags are listed on the
   package page. If you built it, run `git pull` and then `docker build -t paper-audit .` again: the image holds a
@@ -740,7 +740,7 @@ export CLAUDE_CODE_OAUTH_TOKEN=$(pbpaste | tr -d '[:space:]') && pbcopy </dev/nu
   64 MB `/dev/shm` is too small for PyTorch data loaders, so [`docker-audit.sh`](docker-audit.sh) passes
   `--shm-size=2g`.
 - **Check a GPU.** `gpu-check` in the image prints the GPU and whether PyTorch can use it, e.g.
-  `docker run --rm --gpus all ghcr.io/skhabiri/paper-audit:v0.7 gpu-check` on a Linux machine with an NVIDIA GPU,
+  `docker run --rm --gpus all ghcr.io/skhabiri/paper-audit:v0.8 gpu-check` on a Linux machine with an NVIDIA GPU,
   or `gpu-check --wait` as a cloud pod's start command (it then stays up so you can read the logs; remove the pod
   after). [`docker-audit.sh`](docker-audit.sh) does not pass `--gpus` yet.
 
@@ -1052,7 +1052,7 @@ Everything below ran with real papers and a real agent (Claude Code), not only w
 |---|---|---|
 | **The agent: Claude Code, interactive L0–L3** | ✅ tested | five audits. Three reached L3 with experiments: [Hawkes](papers/2604.01342/report.md) (Colab T4 and CPU), [DC](papers/2604.17560/report.md) (CPU), [bilevel](papers/2605.09209/report.md) (RunPod H100); two stopped at L1 ([ASTRA](papers/2609.33993/report.md), [HRF-Res](papers/2610.37906/report.md)) |
 | **Unattended L2/L3** | ✅ tested at reduced scale | the [GPASV](papers/2605.15018/report.md) audit (L2–L3, in Docker); two DC reruns; end-to-end tests of the `v0.6` and `v0.7` images (the brief, the rule settled by agents, the Docker restart that resumes, a fresh start, a wall-clock stop continued with `--reuse`) |
-| **Unattended vs interactive, same paper and scale** | 🟡 tested once, same verdict | [Hawkes](docs/examples/unattended-hawkes-codever-2604.01342/) (CPU, an image built from `f14033e`; `v0.7` does not have the code-version step): 1 human touch, about 1.5 h; exactness **does not hold** on the paper-era code (`8b34e6a`), as in the interactive audit, pointing to the same cause (absolute times in the γ gradient) without pinning it on one side. The fix was made from this paper, so this shows it works as written, not that it carries over to other papers. Part of the evidence differed: the α gradient also failed, and so did the current code. Most likely cause: the agent's own generated data, fitted parameters and larger N, with many large relative errors on small gradient entries (*inferred*, not tested) |
+| **Unattended vs interactive, same paper and scale** | 🟡 tested once, same verdict | [Hawkes](docs/examples/unattended-hawkes-codever-2604.01342/) (CPU, an image built from `f14033e`, the code-version step now in `v0.8`): 1 human touch, about 1.5 h; exactness **does not hold** on the paper-era code (`8b34e6a`), as in the interactive audit, pointing to the same cause (absolute times in the γ gradient) without pinning it on one side. The fix was made from this paper, so this shows it works as written, not that it carries over to other papers. Part of the evidence differed: the α gradient also failed, and so did the current code. Most likely cause: the agent's own generated data, fitted parameters and larger N, with many large relative errors on small gradient entries (*inferred*, not tested) |
 | **Docker** (macOS, Apple Silicon) | ✅ tested | L0–L3 and the report in the container, interactive (L2) and unattended; `gpu-check` on an NVIDIA GPU (RunPod) |
 | **Compute targets** | ✅ `local`, `colab`, `runpod` | each ran an audit end to end (see the table above) |
 | **Platforms** | ✅ macOS; Linux in Docker | `audit.sh` runs on Linux inside the image; L2/L3 also ran on Linux machines (RunPod, Colab) |
