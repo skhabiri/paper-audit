@@ -1166,34 +1166,104 @@ each report states its scale.
 
 ### A batch of papers
 
-```bash
-./batch.sh papers.txt --jobs 2                         # triage: L0 and L1 for every paper, then a ranking of the claims
-./batch.sh papers.txt --unattended --docker --jobs 2   # papers whose line asks for L2/L3 run them in the container
-./batch.sh papers.txt --status                         # the summary table again, from what is on disk
-```
+[`batch.sh`](batch.sh) audits a list of papers: it runs `audit.sh` once per paper, `--jobs` at a time, so a paper
+that fails or stops for you does not stop the others. A real sample, four papers at three levels, is in
+[`batches/mixed-levels/`](batches/mixed-levels/summary.md) and shown below.
 
-`papers.txt` lists one paper per line, with that paper's own options (`#` starts a comment). A `--level` on a line
-is that paper's level; the other papers use the batch's `--level` (default L1):
+**1. Write the list.** One paper per line: an arXiv ID, an arXiv link or a PDF path, then that paper's own
+`audit.sh` options, quoted as in a shell. Blank lines and lines starting with `#` are skipped (a `#` later in a
+line is not a comment).
+
+The sample's list, [`batches/mixed-levels/papers.txt`](batches/mixed-levels/papers.txt):
 
 ```text
-2605.04230 --level L3 --code https://github.com/SimonDufLab/LLQR --claim "Table 1: ResNet-18 on CIFAR-100"
-https://arxiv.org/abs/2110.01950
-papers/pdfs/some-paper.pdf
+# Triage (L1, the batch default). Both were triaged in an earlier batch, so they are skipped.
+2110.01950
+2502.01226
+# A new paper, read only: L0.
+2502.03503 --level L0
+# Tested at L3: audited earlier, unattended on Lor GPUs, so it is skipped.
+2605.04230 --level L3
 ```
 
-A paper at L2 or L3 runs unattended, so the batch then needs `--unattended`, and where to run it: `--docker` runs
-each paper through `docker-audit.sh`, in the container (recommended: see [Docker or not](#docker-or-not)), and
-`--no-container` runs it on your machine. Each one still needs its brief approved: the first run drafts it and stops
-for you (the summary says so), unless `--accept-defaults`.
+Other options go on a paper's line the same way, e.g. `papers/pdfs/my-paper.pdf --code https://github.com/someone/repo`
+or `2605.04230 --level L3 --claim "Table 1: ResNet-18 on CIFAR-100"`.
 
-[`batch.sh`](batch.sh) runs `audit.sh` once per paper, `--jobs` at a time, so a paper that fails or stops for you
-does not stop the others. A paper whose level is already done is skipped (`--redo` runs it again). It writes
-`batches/<name>/summary.md` (per paper: title, level reached, what to do next, the verdicts, the agent's cost) and, for
-an L0/L1 batch, `ranking.md`: one agent reads every L0 and L1 and ranks all the claims by whether they can be
-tested, the value of testing them, and the cost (holding up counts as much as failing); it covers the papers run
-to L0/L1. Pick from it, then put `--level L3` on those papers' lines and run the list again: the papers already
-triaged are skipped. Options after the list file apply to every paper: `--level` (the default), `--docker`,
-`--model`, `--compute`, `--gpu`, `--unattended`, `--no-container`, `--accept-defaults`, `--reuse`.
+**Choosing the level per paper.** A `--level` on a paper's line is that paper's level. A paper without one gets the
+level given on the command line (`./batch.sh papers.txt --level L0`), or L1 if none is given. Levels run in order
+up to the one asked for, so `--level L3` on a new paper runs L0, L1, L2 and L3.
+
+**2. Triage.** Run the list at L0/L1 (free of compute: the agent reads the paper and the code):
+
+```bash
+./batch.sh papers.txt --jobs 2
+```
+
+The sample ran with:
+
+```bash
+./batch.sh batches/mixed-levels/papers.txt --name mixed-levels --unattended --no-container --jobs 2
+```
+
+```text
+[batch] mixed-levels: 4 paper(s) (1 at L0, 2 at L1, 1 at L3), 2 at a time, with ./audit.sh. Summary: batches/mixed-levels/summary.md
+[batch] 2110.01950: L1_code.md exists, skipped
+[batch] 2502.01226: L1_code.md exists, skipped
+[batch] 2502.03503: started at L0 (log: batches/mixed-levels/logs/2502.03503.log)
+[batch] 2605.04230: L3_test.md exists, skipped
+[batch] 2502.03503: done
+[batch] ranking the claims of 3 paper(s): batches/mixed-levels/ranking.md
+[batch] done. Summary: batches/mixed-levels/summary.md
+```
+
+(`--unattended --no-container` are there only because a line asks for L3; that paper was done, so nothing ran
+unattended. Only the L0 paper ran: $2.03 of agent use, plus $1.28 for the ranking.) Its
+[`summary.md`](batches/mixed-levels/summary.md):
+
+| Paper | Asked | Reached | Outcome / next step | Verdicts |
+|---|---|---|---|---|
+| 2110.01950 spiked-covariance classification | L1 | L1 | already done (--redo to run again) | 5 not tested |
+| 2502.01226 prior selection in GP bandits | L1 | L1 | already done (--redo to run again) | 5 not tested |
+| 2502.03503 transformers and in-context learning | L0 | L0 | done | 5 not tested |
+| 2605.04230 LLQR | L3 | L3 | already done (--redo to run again) | 1 holds, 4 not tested |
+
+Its [`ranking.md`](batches/mixed-levels/ranking.md) ranks the 15 claims of the three papers run to L0/L1; first is
+2502.01226's C4 (regret does not grow with the number of candidate priors), testable at a smaller scale.
+
+In general it writes, in `batches/<name>/` (the name is the list file's, or `--name`):
+- `summary.md`: one row per paper, with the level asked for and reached, what to do next (done, review the brief,
+  blocked, failed), the verdicts from its report, and the agent's cost;
+- `ranking.md`: one agent reads the L0 and L1 of the papers run to L0/L1 and ranks every claim by whether it can be
+  tested, the value of testing it, and the cost (a claim likely to hold is as worth testing as one that may fail),
+  with the claims that cannot be tested listed apart.
+
+**3. Test the ones you pick.** Add `--level L3` (or `L2`) to those papers' lines and run the same list again. Papers
+already done at their level are skipped (`--redo` runs them again), so only the picks run:
+
+```bash
+./batch.sh papers.txt --unattended --docker --jobs 2
+```
+
+L2 and L3 in a batch run unattended, so they need `--unattended` and where to run: `--docker` (each paper in the
+container through `docker-audit.sh`, recommended; see [Docker or not](#docker-or-not)) or `--no-container` (your
+machine). Each paper still needs its brief approved: its first run drafts `brief.md` and stops; the summary says
+`review papers/<id>/brief.md, then ./audit.sh <id> --approve brief`. Approve them, then run the list again. With
+`--accept-defaults`, briefs are approved as drafted.
+
+**4. Check progress** at any time, from what is on disk: `./batch.sh papers.txt --status`.
+
+| `batch.sh` option | Meaning | Default |
+|---|---|---|
+| `--level` | the level for papers whose line gives none | `L1` |
+| `--jobs <n>` | papers run at the same time | `1` |
+| `--name <name>` | the folder under `batches/` | the list file's name |
+| `--redo` | run papers already done at their level again | off |
+| `--no-rank` | skip `ranking.md` | off |
+| `--docker` | run each paper with `docker-audit.sh` (the container) | off |
+| `--status` | rewrite and print `summary.md`; run nothing | off |
+| `--model`, `--compute`, `--gpu`, `--host`, `--unattended`, `--no-container`, `--accept-defaults`, `--reuse`, `--review-model` | passed to every paper's `audit.sh` | |
+
+`--code` and `--claim` are per paper: put them on its line. The batch exits 1 if any paper failed.
 
 ### Hands-off: from the paper to a tested report
 
@@ -1258,6 +1328,7 @@ The options, the error messages and what to do about them, the limits, and the f
 ```
 
 [`docker-audit.sh`](docker-audit.sh) takes the same arguments as [`audit.sh`](audit.sh).
+For a list of papers, [`batch.sh`](batch.sh) runs either one per paper: see [A batch of papers](#a-batch-of-papers).
 
 | Option | Meaning | Default |
 |---|---|---|

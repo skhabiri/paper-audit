@@ -70,6 +70,9 @@ while IFS= read -r line || [[ -n $line ]]; do
   src=$(tr '\0' '\n' < "$f" | head -1)
   id=$(printf '%s' "$src" | sed -E 's#^https?://(www\.)?arxiv\.org/(abs|pdf)/##; s#\.pdf$##; s#v[0-9]+$##')
   [[ -f $src ]] && id=$(basename "$src" .pdf | tr -c 'A-Za-z0-9._\n-' '_')
+  [[ -f $src || $id =~ ^[0-9]{4}\.[0-9]{4,5}$ || ( -d papers/$src && $src != */* ) ]] || \
+    die "not a file or an arXiv ID: '$src' (in $(basename "$LIST"))." "Use an ID like 2604.01342, an arXiv link, or the path to a PDF that exists."
+  [[ -d papers/$src && $src != */* ]] && id=$src
   for seen in "${IDS[@]+"${IDS[@]}"}"; do [[ $seen == "$id" ]] && die "$id is listed twice in $LIST"; done
   lv=$LEVEL; rest=(); prev=""   # a --level on the line is this paper's level; it is taken out of its arguments
   while IFS= read -r -d '' a; do

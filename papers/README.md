@@ -1,6 +1,6 @@
 # Example audits
 
-Audits of nine papers, run with this repository to test it. They are examples of the output, not published reviews.
+Audits of ten papers, run with this repository to test it. They are examples of the output, not published reviews.
 
 > [!NOTE]
 > These audits were run to exercise the route (read, brief, rule, test, report) on real papers, not to settle each
@@ -16,8 +16,9 @@ Audits of nine papers, run with this repository to test it. They are examples of
 | [2609.33993](2609.33993/report.md) ASTRA satellite topology | L1 | control: a paper whose main speed claim held up in our own runs |
 | [2610.37906](2610.37906/report.md) HRF-Res resonant reservoirs | L1 | default run |
 | [2605.04230](2605.04230/report.md) Layerwise LQR preconditioning (LLQR) | L3 | **unattended on Lor GPUs at the paper's scale** (8x H100, 200 epochs, 5 seeds, full CIFAR-100; $34.80): L2 reproduced a smaller gain than Table 1 (+0.58 ± 0.21 pp vs +0.99); L3 trained on 45k and scored the 5k the authors' test-set tuning never saw: C1 holds (moderate), +0.79 pp, 5 of 5 seeds |
-| [2110.01950](2110.01950/report.md) Spiked-covariance classification (lda∘pca) | L1 | triage, from the sample batch [`batches/triage-test`](../batches/triage-test/summary.md); no code released for the method |
-| [2502.01226](2502.01226/report.md) Prior selection in GP bandits (HP-GP-TS) | L1 | triage, from the same batch; its [ranking](../batches/triage-test/ranking.md) puts this paper's C4 first to test |
+| [2110.01950](2110.01950/report.md) Spiked-covariance classification (lda∘pca) | L1 | triage, in the sample batch [`batches/mixed-levels`](../batches/mixed-levels/summary.md); no code released for the method |
+| [2502.01226](2502.01226/report.md) Prior selection in GP bandits (HP-GP-TS) | L1 | triage, in the same batch; its [ranking](../batches/mixed-levels/ranking.md) puts this paper's C4 first to test |
+| [2502.03503](2502.03503/report.md) Transformers and distribution-independent in-context learning | L0 | read only (`--level L0` on its line in the sample batch) |
 | [2605.15018](2605.15018/report.md) Generalized priority-aware Shapley value (GPASV) | L3 | the first **unattended** run (`--unattended --accept-defaults`, in Docker, local CPU, $0): brief taken as drafted, rule approved by a person over open agent-review points (listed in the report). C1 holds at n ≤ 6; C2 holds weakly; C3 does not hold at n ≤ 128 (surrogates less accurate and faster than plain Monte Carlo) |
 
 **Status.** Seven claims have a verdict, each under a rule written before the run: DC's C4, bilevel's C1 and LLQR's
@@ -31,7 +32,7 @@ sizes run. Every other claim is "not tested".
     ahead of L2), so its strength is capped at moderate.
   - LLQR ran unattended at the paper's full scale on Lor GPUs: L2 reproduced C1, and L3 tested it on a held-out split.
 - A reproduction shows that the authors' numbers come back. It is not a test of the claim, so it gives no verdict.
-- The other four audits only read the papers and the code; two of them came from a sample batch (`batch.sh`).
+- The other five audits only read the papers (and four of them the code); three came from a sample batch (`batch.sh`).
 
 The concerns in every report are automated warning signs, each with a page or `file:line` to check. Some may be
 wrong. They are not findings that a paper is wrong, and they have not been reviewed by the papers' authors.
