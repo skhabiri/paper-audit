@@ -546,6 +546,37 @@ to build on the earlier work, with the same rule. The interactive route is uncha
 > **Outside Docker** you must add `--no-container`: the agent then runs commands nobody approves, with access to
 > your user account's files, keys and credentials.
 
+**Why `--no-container` exists.** In an unattended run nobody approves the agent's commands, so `audit.sh` runs
+unattended L2/L3 only inside the container by default, where the agent and the authors' code see only that paper's
+folder. `--no-container` is how you accept running them on your own machine instead. It changes where the run
+happens and what it can reach, not how the audit works:
+
+| | In Docker (default) | `--no-container` |
+|---|---|---|
+| Where the agent's commands run | the container | your machine, as your user |
+| What they can reach | that paper's folder | anything your account can: home folder, SSH keys, cloud sign-ins, other repositories |
+| Tools | what the image holds (uv, Claude Code, git) | what is installed on your machine, including `lor` and its sign-in |
+
+Use it only for papers and code you are willing to let near your home folder. The wall-clock cap, the brief's "Not
+allowed" list and the agent's instructions still apply; none of them is a sandbox.
+
+**Unattended on Lor needs `--no-container`, and gets a `lor` wrapper.** The `lor` command and your `lor login` live
+on your machine, not in the image, so `--compute lor --unattended` runs outside Docker (`audit.sh` refuses it
+inside). That puts a signed-in `lor` within reach of an agent nobody watches, and Lor shows **no approval card** for
+runs started from your own sign-in: a machine the agent created directly would start, and bill, at once. So in these
+runs:
+- the agent's `lor` is a wrapper, [`compute/lor-shim/lor`](compute/lor-shim/lor), first on its PATH. It passes
+  reads and handling of the paper's instances (`clusters`, `usage`, `billing get`, `instance get|list|ssh|cp|stop`)
+  to the real `lor`, and refuses anything that starts, extends or approves paid work;
+- machines start only through [`compute/lor-guard.sh`](compute/lor-guard.sh), which checks the brief's money cap
+  (whole nodes x node price x hours, plus what the paper already spent) and sets each machine's expiry time;
+- commands that name the real `lor` binary are denied (`--disallowedTools`), and `audit.sh` stops any machine left
+  running when a level ends.
+
+Tested with an agent: a direct create was refused, and commands naming the real binary were denied. It is not a wall
+against an agent set on getting around it; the expiry time, Lor's idle-machine message and your credit are the
+backstops ([`compute/lor.md`](compute/lor.md)). The authors' code itself runs on the Lor machine, not on yours.
+
 **In Docker** you need an image with these files: build it from this
 repository (`docker build -t paper-audit .`), or pull the published `v0.9` ([CHANGELOG.md](CHANGELOG.md) lists
 what each version changed). Older tags predate parts of this:
