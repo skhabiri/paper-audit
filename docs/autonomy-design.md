@@ -6,7 +6,8 @@ unattended"). Tested with a stub in place of `claude` (every gate, the hash chec
 resume) and in a locally built image (read-only approvals). Since then, run with real agents: a full unattended
 L3 on 2605.15018 (GPASV) and two DC reruns (2604.17560), all on 2026-12-14, and shortened end-to-end tests of the
 v0.6 and v0.7 images on 2604.17560 (2026-12-15: rule settled by agents, a Docker restart that resumed, a fresh
-L3, a wall-clock stop continued with `--reuse`). Not yet done: the phase A comparison at full scale (section 8).
+L3, a wall-clock stop continued with `--reuse`). Phase A comparison with an interactive audit done on 2026-12-15
+(Hawkes, same scale, CPU; result in section 8); not yet done at a paper's full scale (GPU).
 Phase B: the review pass (3.6) is built, as the negotiation described below; notifications (3.8) are not.
 Phases C and D not started. Versions: `CHANGELOG.md`. Tool versions checked: Claude Code 2.1.346 (`claude -p` has `--max-budget-usd`,
 `--permission-mode`, `--allowedTools`; no `--max-turns` is listed), macOS has no `timeout`.
@@ -301,6 +302,22 @@ one has been tested on several papers.
 **Test for phase A:** rerun a paper already audited by hand (DC 2604.17560 C4 or Hawkes C3, both CPU-feasible)
 from a fresh folder with `--unattended`, and compare: the same verdict, the number of human touches (target: two
 approvals), the time, and anything the review pass caught or missed compared with the interactive run.
+
+**Result (2026-12-15, Hawkes 2604.01342, `v0.7` image, 8-core CPU, brief approved unedited).** Files and a
+side-by-side table: [docs/examples/unattended-hawkes-2604.01342/](examples/unattended-hawkes-2604.01342/).
+
+| Criterion | Result |
+|---|---|
+| Same verdict | **No.** Exactness: holds (unattended, current commit `52b7bbf`) against does not hold (interactive, paper-era code). Both runs found the same root cause: the authors' sequential reference computes the γ gradient from absolute times. The verdicts differ because the runs tested different code. |
+| Human touches | **1** (the brief), under the target of two. The rule was settled by the agents in 2 rounds (2 blocking points resolved, 2 advisory conceded by the reviewer). |
+| Time | About 1 h from the approval to the report (L2 21 min, L3 32 min), against an estimate of 5 to 6 h. |
+| Caught or missed | Caught: the weak baseline (a compiled loop is 6–7× faster than the scan on CPU), the paper's error thresholds not reproduced at L2, and every CPU-only limit stated. Missed: L1 flagged that the pinned commit may postdate the paper's runs ("gamma grad fix" near the head) and left it open; neither the brief nor the review acted on it. A person reading L1 would have asked for the older commit. |
+
+This is risk 1 below (fewer mid-course catches) in a concrete form: an open question in L1 does not reach the brief.
+Proposed fix, not built: when L1 leaves a code-version question open (the pinned commit may postdate the paper), the
+brief drafts a second option that tests the commit nearest the paper's date, and the rule review checks that the
+tested code is the code the claim is about. Scope of the test: one paper, one run, at the interactive audit's scale,
+not the paper's (A100).
 
 ## 9. Risks and open questions
 

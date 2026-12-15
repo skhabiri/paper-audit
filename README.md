@@ -237,8 +237,11 @@ own controls; nothing from one is enforced in the other.
 ## Run L2 and L3 unattended
 
 > [!NOTE]
-> Newer than the interactive route: tested on real papers at reduced scale, not yet at full scale (see
+> Newer than the interactive route: tested on real papers at reduced scale, not yet at a paper's full scale (see
 > [What has been tested](#what-has-been-tested); phase A of [docs/autonomy-design.md](docs/autonomy-design.md)).
+> Use it for a quick triage, and the interactive route when a verdict matters: in the one side-by-side test, the
+> unattended run found the same root cause but tested newer code and reached a different verdict
+> ([the comparison](docs/examples/unattended-hawkes-2604.01342/)).
 
 ```mermaid
 flowchart TB
@@ -1045,6 +1048,7 @@ Everything below ran with real papers and a real agent (Claude Code), not only w
 |---|---|---|
 | **The agent: Claude Code, interactive L0–L3** | ✅ tested | five audits. Three reached L3 with experiments: [Hawkes](papers/2604.01342/report.md) (Colab T4 and CPU), [DC](papers/2604.17560/report.md) (CPU), [bilevel](papers/2605.09209/report.md) (RunPod H100); two stopped at L1 ([ASTRA](papers/2609.33993/report.md), [HRF-Res](papers/2610.37906/report.md)) |
 | **Unattended L2/L3** | ✅ tested at reduced scale | the [GPASV](papers/2605.15018/report.md) audit (L2–L3, in Docker); two DC reruns; end-to-end tests of the `v0.6` and `v0.7` images (the brief, the rule settled by agents, the Docker restart that resumes, a fresh start, a wall-clock stop continued with `--reuse`) |
+| **Unattended vs interactive, same paper and scale** | 🟡 tested once, verdict differed | [Hawkes](docs/examples/unattended-hawkes-2604.01342/) (CPU, `v0.7`): 1 human touch, about 1 h; the same root cause found; exactness **holds** on the current code where the interactive audit found **does not hold** on the paper-era code. The unattended run flagged the code version in L1 but did not test the older commit |
 | **Docker** (macOS, Apple Silicon) | ✅ tested | L0–L3 and the report in the container, interactive (L2) and unattended; `gpu-check` on an NVIDIA GPU (RunPod) |
 | **Compute targets** | ✅ `local`, `colab`, `runpod` | each ran an audit end to end (see the table above) |
 | **Platforms** | ✅ macOS; Linux in Docker | `audit.sh` runs on Linux inside the image; L2/L3 also ran on Linux machines (RunPod, Colab) |
@@ -1053,7 +1057,7 @@ Not tested yet:
 
 | Part | Status | What is missing |
 |---|---|---|
-| Unattended runs **at full scale**, compared with an interactive audit of the same paper | 🟡 planned | the comparison in [docs/autonomy-design.md](docs/autonomy-design.md) (section 8); the runs so far were reduced in scale |
+| Unattended runs **at a paper's full scale** (its GPU and sizes) | 🟡 planned | a GPU run; the runs so far were on CPU or reduced in scale ([docs/autonomy-design.md](docs/autonomy-design.md), section 8) |
 | Compute targets `ssh`, `lor`, `aws`, `azure`, `gcp` | 🟡 instructions written, not run yet | an audit run on each |
 | An audit on a GPU **inside Docker** | 🟡 | the image found and used a GPU (`gpu-check`), but no audit ran there |
 | Linux outside Docker; Windows (WSL, Git Bash) | 🟡 | a run of `audit.sh` directly on those systems |
