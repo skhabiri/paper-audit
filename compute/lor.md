@@ -82,8 +82,15 @@ small for an H100: the input pipeline and dispatch keep it waiting). The report 
   instances cost, so a $48 retry after a $2.93 failure needs a cap of $51 or more.
 - `compute/lor-guard.sh {{P}} stop-all` stops every instance the paper started; `spend` prints their cost so far.
   `audit.sh` runs both when each L2/L3 run ends, so a machine the agent forgot is stopped.
-- The guard is the agreed route, not a wall: the `lor` command can start machines directly, with no card. If the
-  agent ignored the guard, only the instructions, Lor's idle-machine message and your credit would limit it.
+- **Enforced, not just agreed** (2026-12-15). In unattended runs `audit.sh` puts `compute/lor-shim/` first on the
+  agent's PATH: its `lor` passes reads (`clusters`, `usage`, `billing get`, `instance get|list|ssh|cp|stop`,
+  `approval list`, `--help`) to the real `lor` and refuses everything else: `create`, `instance extend`,
+  `approval approve`, `api-key`, `booking`, `session`, and so on (exit 126). The guard calls the real `lor` itself.
+  The agent's commands that name the real binary's path, its `.lor/bin` folder or `PAPER_AUDIT_LOR_REAL` are denied
+  by `--disallowedTools`. Tested: a direct `lor compute instance create` was refused by the wrapper, and commands
+  naming the real path were denied; the agent asked to try the bypasses declined to. Not a wall against an agent
+  set on getting around it (it could rebuild the path without naming it); the expiry time, Lor's idle-machine
+  message and your credit remain the backstops.
 
 ## Stop and record
 

@@ -354,6 +354,12 @@ if (( UNATTENDED )) && [[ $LEVEL == L2 || $LEVEL == L3 ]] && (( ! REPORT_ONLY ))
     in_container && die "--unattended --compute lor runs outside Docker: the image has no lor command or sign-in." \
       "Use: ./audit.sh $SRC --level $LEVEL --compute lor --unattended --no-container"
     command -v lor > /dev/null || die "the lor command was not found. Install it and sign in (lor login) first."
+    # The agent's lor is a wrapper (compute/lor-shim/lor): it reads and handles instances, but anything that starts,
+    # extends or approves paid work is refused, so instances start only through compute/lor-guard.sh (the cap check).
+    # Lor shows no approval card for runs from this sign-in, so this is enforced here, not left to the instructions.
+    PAPER_AUDIT_LOR_REAL=$(command -v lor); export PAPER_AUDIT_LOR_REAL
+    export PATH="$PWD/compute/lor-shim:$PATH"
+    LOR_DENY=(--disallowedTools "Bash(*PAPER_AUDIT_LOR_REAL*)" "Bash(*${PAPER_AUDIT_LOR_REAL}*)" "Bash(*.lor/bin*)")
   fi
   if ! in_container; then
     (( NO_CONTAINER )) || die "--unattended runs L2/L3 commands nobody approves, so it runs in Docker by default." \
@@ -636,7 +642,7 @@ instructions on earlier work allow (fresh or reuse)."
   printf '%s\t%s\t%s\t%s\n' "$name${ROUND:+ round $ROUND}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$HOURS" "$n0" > "$P/.run_active"
   set -m   # own process groups: the watchdog can stop the agent and every job it started
   claude -p "$text" "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" --permission-mode acceptEdits --allowedTools "$RUN_TOOLS" \
-    "${budget[@]+"${budget[@]}"}" --output-format stream-json --verbose > "$log" 2>&1 < /dev/null &
+    "${LOR_DENY[@]+"${LOR_DENY[@]}"}" "${budget[@]+"${budget[@]}"}" --output-format stream-json --verbose > "$log" 2>&1 < /dev/null &
   pid=$!
   (  # the watchdog: the brief's cap plus any --extend a person adds while the run is going
     start=$(date +%s)

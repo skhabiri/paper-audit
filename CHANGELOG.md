@@ -11,6 +11,16 @@ The history was rewritten on 2026-12-15 to remove co-author lines from commit me
 files did not; the IDs below are the new ones. Images built before that date name the old commit in their build
 labels.
 
+## Unreleased
+
+- **Lor spending is enforced in unattended runs.** The agent's `lor` is a wrapper (`compute/lor-shim/lor`) that
+  passes reads and instance handling to the real `lor` and refuses anything that starts, extends or approves paid
+  work; `compute/lor-guard.sh` calls the real `lor`. Commands that name the real binary are denied with
+  `--disallowedTools`. Needed because Lor shows no approval card for runs from your own sign-in. Tested with an
+  agent: the wrapper and the deny rules both refused; not proof against an agent determined to get around them.
+- **README: a blind rule needs `--level L3` from the start.** Running L2 and L3 as separate commands writes the rule
+  after L2's results exist (the LLQR report says so).
+
 ## v0.9 (2026-12-15, commit 4423fa4)
 
 - **Unattended runs on Lor.** `--unattended --compute lor --no-container` lets L2/L3 start paid Lor GPU instances,

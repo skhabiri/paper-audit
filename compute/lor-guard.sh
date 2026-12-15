@@ -7,14 +7,16 @@
 # The cap check is conservative: a new instance's worst case (whole nodes x node price x hours) plus what earlier
 # instances cost (or their worst case while they run) must fit in the brief's '- money cap (compute): $<n>'.
 # Every instance gets --expires-at now + hours, so Lor releases it even if nobody comes back.
-# Lor still shows its own approval card with the cost; the agent cannot approve it.
+# Runs started from the human's own lor login get no Lor approval card: this cap check and the expiry are the limits.
 set -uo pipefail
 die() { echo "[lor-guard] $*" >&2; exit 2; }
 [[ $# -ge 2 ]] || die "usage: $0 <paper folder> create|stop-all|spend ..."
 P=$1; cmd=$2; shift 2
 [[ -f $P/brief.md ]] || die "$P/brief.md not found"
 LEDGER=$P/logs/lor_instances.tsv; mkdir -p "$P/logs"
-command -v lor > /dev/null || die "the lor command was not found (sign in with 'lor login' outside the run)"
+LOR_BIN=${PAPER_AUDIT_LOR_REAL:-$(command -v lor)}   # the real lor: in unattended runs the agent's PATH has a wrapper
+[[ -n $LOR_BIN && -x $LOR_BIN ]] || die "the lor command was not found (sign in with 'lor login' outside the run)"
+lor() { "$LOR_BIN" "$@"; }
 
 field() { grep -o "\"$1\": *\"[^\"]*\"" | head -1 | sed -E 's/.*: *"([^"]*)"/\1/'; }
 uuid() { uuidgen 2>/dev/null | tr 'A-Z' 'a-z' || cat /proc/sys/kernel/random/uuid; }

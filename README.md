@@ -357,7 +357,10 @@ container and approved by [`docker-audit.sh`](docker-audit.sh) on your machine, 
 ### The test rule: pre-registered, reviewed, negotiated
 
 **The rule is written before L2**, so it is fixed before any result is seen (a preregistration): the report says
-so. A fresh L3 writes a new rule; a run with `--reuse` keeps the existing one, whichever mode wrote it (see
+so. This needs `--level L3` on the run that does L2. If you run `--level L2` first and `--level L3` later, the
+rule is written after L2's results exist, and the report says it is not blind (as in the
+[LLQR](papers/2605.04230/report.md) audit). To add L3 later without that, decide on it in the brief before L2 and
+start with `--level L3`. A fresh L3 writes a new rule; a run with `--reuse` keeps the existing one, whichever mode wrote it (see
 [Resume or start clean](#resume-with---reuse-or-start-from-a-clean-slate)).
 
 **An independent review.** A fresh agent that sees the paper and the rule, but not the drafting agent's log,
@@ -494,7 +497,7 @@ What the script enforces, not the agent:
 | Neither file changes during a run | if one does, the level file written in that run is moved to `logs/..._INVALID_...md` and does not count |
 | Agent spend | `agent cap (tokens)` in the brief. `$0` (the default) = free: Claude plan only, refused on an API key; the plan's own usage limits and the wall clock bound it. Above `$0`, passed to `claude -p --max-budget-usd` |
 | Wall clock | `wall clock` in the brief, per level run. At the cap the script stops the agent and every job it started, and writes `BLOCKED.md` |
-| Paid compute | only on Lor: machines start through `compute/lor-guard.sh`, which checks the brief's money cap and sets each machine's expiry; `audit.sh` stops any left running when a level ends. Lor shows no approval card for these machines, so the cap and expiry are the limits. Used for the [LLQR](papers/2605.04230/report.md) audit. Other paid targets: not allowed (money cap `$0`, `--compute local` or `ssh`) |
+| Paid compute | only on Lor: machines start through `compute/lor-guard.sh`, which checks the brief's money cap and sets each machine's expiry; `audit.sh` stops any left running when a level ends. Lor shows no approval card for these machines, so the cap and expiry are the limits; the agent's `lor` is a wrapper that refuses to start, extend or approve paid work, and commands naming the real `lor` are denied. Used for the [LLQR](papers/2605.04230/report.md) audit. Other paid targets: not allowed (money cap `$0`, `--compute local` or `ssh`) |
 | Where it runs | in Docker by default; the approvals file is mounted read-only, so nothing in the container can approve itself |
 
 **More time for a run in progress.** If a level run looks likely to hit its wall clock, give it more from another
