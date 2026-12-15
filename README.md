@@ -983,7 +983,7 @@ Not tested yet:
 | Part | Status | What is missing |
 |---|---|---|
 | Unattended runs **at full scale**, compared with an interactive audit of the same paper | 🟡 planned | the comparison in [docs/autonomy-design.md](docs/autonomy-design.md) (section 8); the runs so far were reduced in scale |
-| Compute targets `ssh`, `lor`, `aws`, `azure`, `gcp` | 🟡 runbooks only | an audit run on each |
+| Compute targets `ssh`, `lor`, `aws`, `azure`, `gcp` | 🟡 instructions written, not run yet | an audit run on each |
 | An audit on a GPU **inside Docker** | 🟡 | the image found and used a GPU (`gpu-check`), but no audit ran there |
 | Linux outside Docker; Windows (WSL, Git Bash) | 🟡 | a run of `audit.sh` directly on those systems |
 | **Agents other than Claude Code** | ⛔ not supported | see [Which agent and model](#which-agent-and-model) |
