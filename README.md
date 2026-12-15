@@ -321,7 +321,7 @@ rules, report and `papers/<id>/` are the same as without Docker. Design and reas
 
 ```bash
 docker build -t paper-audit .                  # once, from this folder; or use the published image:
-# docker pull ghcr.io/skhabiri/paper-audit:v0.6 && export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.6
+# docker pull ghcr.io/skhabiri/paper-audit:v0.7 && export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.7
 # your credential (the image has none): see "Load your credential safely" below
 export CLAUDE_CODE_OAUTH_TOKEN=$(pbpaste | tr -d '[:space:]') && pbcopy </dev/null   # Claude plan token, from the clipboard
 ./docker-audit.sh 2604.01342                   # same arguments as ./audit.sh
@@ -330,7 +330,7 @@ export CLAUDE_CODE_OAUTH_TOKEN=$(pbpaste | tr -d '[:space:]') && pbcopy </dev/nu
 
 - **The image.** Build it yourself from this folder, or pull the published one,
   [`ghcr.io/skhabiri/paper-audit`](https://github.com/users/skhabiri/packages/container/package/paper-audit)
-  (tag `v0.6`, for linux/amd64 and linux/arm64). It holds this repository's public files and pinned tools
+  (tag `v0.7`, for linux/amd64 and linux/arm64). It holds this repository's public files and pinned tools
   (Claude Code 2.1.346, uv 0.13.10), and no credentials. `docker-audit.sh` uses `paper-audit` unless
   `PAPER_AUDIT_IMAGE` names another image.
 - **What it isolates.** The container sees only `papers/` (L0, L1, `--report-only`) or only the paper's own folder
@@ -364,7 +364,7 @@ export CLAUDE_CODE_OAUTH_TOKEN=$(pbpaste | tr -d '[:space:]') && pbcopy </dev/nu
 - **Clean up.** Remove the volumes with
   `docker volume rm paper-audit-claude paper-audit-uv-cache paper-audit-venvs` (this also forgets the
   container's Claude settings), and the image with `docker image rm paper-audit` or
-  `docker image rm ghcr.io/skhabiri/paper-audit:v0.6`. One paper's environment alone:
+  `docker image rm ghcr.io/skhabiri/paper-audit:v0.7`. One paper's environment alone:
   `docker run --rm -v paper-audit-venvs:/v --entrypoint rm paper-audit -rf /v/<id>`.
 - **Update.** If you pulled the image, pull the newer tag and point `PAPER_AUDIT_IMAGE` at it; tags are listed on the
   package page. If you built it, run `git pull` and then `docker build -t paper-audit .` again: the image holds a
@@ -389,7 +389,7 @@ export CLAUDE_CODE_OAUTH_TOKEN=$(pbpaste | tr -d '[:space:]') && pbcopy </dev/nu
   `/dev/shm` too small for PyTorch data loaders; `docker-audit.sh` now passes `--shm-size=2g`. Not yet tested in
   Docker: L1, L3, and an audit run on a GPU.
 - **Check a GPU.** `gpu-check` in the image prints the GPU and whether PyTorch can use it, e.g.
-  `docker run --rm --gpus all ghcr.io/skhabiri/paper-audit:v0.6 gpu-check` on a Linux machine with an NVIDIA GPU,
+  `docker run --rm --gpus all ghcr.io/skhabiri/paper-audit:v0.7 gpu-check` on a Linux machine with an NVIDIA GPU,
   or `gpu-check --wait` as a cloud pod's start command (it then stays up so you can read the logs; remove the pod
   after). `docker-audit.sh` does not pass `--gpus` yet.
 
@@ -808,8 +808,8 @@ to build on the earlier work, with the same rule. The interactive route is uncha
 
 **Outside Docker** you must add `--no-container`: the agent then runs commands nobody approves, with access to your
 user account's files, keys and credentials. **In Docker** you need an image with these files: build it from this
-repository (`docker build -t paper-audit .`), or pull the published `v0.6`. Older tags predate parts of this:
-`v0.5` has `--redo` and `--accept-rule` instead of fresh starts and `--reuse` for both modes; `v0.4` also has no
+repository (`docker build -t paper-audit .`), or pull the published `v0.7`. Older tags predate parts of this:
+`v0.6` says only "rerun" in a wall-clock `BLOCKED.md` (its stop message prints the right `--reuse` command); `v0.5` has `--redo` and `--accept-rule` instead of fresh starts and `--reuse` for both modes; `v0.4` also has no
 negotiation of the rule and no `--extend` (with it, `--extend` is recorded but not applied, because the script
 inside the image enforces the cap).
 

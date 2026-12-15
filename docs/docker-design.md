@@ -9,7 +9,10 @@ stops background jobs before `/exit`. `v0.4` (2026-12-14, commit 4c1db64) adds u
 before L2 by a bounded author-reviewer loop, the data check, and the memory rules. `v0.5` (2026-12-14, commit ae45e55) adds the negotiation of review and data-check points, `--extend`,
 `--redo` with reuse of earlier results, the setup skill, and `/usr/bin/time`. `v0.6` (2026-12-14, commit d0bb8d8) replaces `--redo` and
 `--accept-rule`: a level runs fresh or, with `--reuse`, builds on earlier work, in both modes;
-a stopped unattended run prints the `--reuse` command that continues it; the agents always settle the L3 rule in unattended runs. Not done: `--gpus` in `docker-audit.sh`, a `-cuda-devel` variant. Phase 3 not started.
+a stopped unattended run prints the `--reuse` command that continues it; the agents always settle the L3 rule in unattended runs. `v0.7` (2026-12-15, commit 165e135) has the README cleanup, the
+setup skill's image check, the `--status` wording for a draft rule, and a wall-clock `BLOCKED.md` that says to rerun with
+`--reuse`; it was tested end to end with a shortened brief (rule settled by agents, a Docker restart that resumed, a cap
+stop continued with `--reuse`). Not done: `--gpus` in `docker-audit.sh`, a `-cuda-devel` variant. Phase 3 not started.
 
 ## 1. Goal
 
