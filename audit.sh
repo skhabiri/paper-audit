@@ -18,9 +18,18 @@ cd "$(dirname "$0")"
 
 die()  {  # an unattended run that stopped after a level started also prints the --reuse command (reuse_hint)
   echo "[error] $1" >&2; shift; for line in "$@"; do echo "        $line" >&2; done
-  if [[ -n ${STARTED_HINT:-} ]]; then reuse_hint | sed 's/^/        /' >&2; fi; exit 1
+  if [[ -n ${STARTED_HINT:-} ]]; then reuse_hint | sed 's/^/        /' >&2; fi; notify failed; exit 1
 }
 warn() { echo "[warn] $*" >&2; }
+notify() {  # $1 the state. Runs $PAPER_AUDIT_NOTIFY (if set) with a one-line message: the paper and the state only,
+  # never results or paths. In the background, so a slow command does not hold the run. In the container
+  # docker-audit.sh sends it from your machine instead.
+  [[ ${NOTIFY_OK:-0} == 1 && -n ${PAPER_AUDIT_NOTIFY:-} ]] || return 0
+  [[ -f /.dockerenv || -n ${PAPER_AUDIT_CONTAINER:-} ]] && return 0
+  local msg="paper-audit $ID $LEVEL: $1"
+  ( PAPER_AUDIT_MESSAGE=$msg bash -c "$PAPER_AUDIT_NOTIFY" paper-audit-notify "$msg" ) > /dev/null 2>&1 < /dev/null &
+  NOTIFY_OK=0   # one message per call of the script
+}
 usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' >&2; [[ -n ${1:-} ]] && echo >&2 && die "$1"; exit 2; }
 
 # --- 1. Arguments and requirements ----------------------------------------------------------------------
@@ -263,6 +272,7 @@ if (( STATUS )); then
   exit 0
 fi
 
+NOTIFY_OK=1   # from here on, a stop, a wait or the end sends $PAPER_AUDIT_NOTIFY (if set)
 command -v claude >/dev/null || die "the claude command was not found." \
   "Install Claude Code (https://claude.com/claude-code), then run 'claude' once to sign in."
 for tool in git curl; do command -v $tool >/dev/null || die "the $tool command was not found; install it and rerun."; done
@@ -359,7 +369,8 @@ if (( UNATTENDED )) && [[ $LEVEL == L2 || $LEVEL == L3 ]] && (( ! REPORT_ONLY ))
     # Lor shows no approval card for runs from this sign-in, so this is enforced here, not left to the instructions.
     PAPER_AUDIT_LOR_REAL=$(command -v lor); export PAPER_AUDIT_LOR_REAL
     export PATH="$PWD/compute/lor-shim:$PATH"
-    LOR_DENY=(--disallowedTools "Bash(*PAPER_AUDIT_LOR_REAL*)" "Bash(*${PAPER_AUDIT_LOR_REAL}*)" "Bash(*.lor/bin*)")
+    LOR_DENY=(--disallowedTools "Bash(*PAPER_AUDIT_LOR_REAL*)" "Bash(*${PAPER_AUDIT_LOR_REAL}*)" "Bash(*.lor/bin*)"
+                "Bash(*PAPER_AUDIT_BATCH*)" "Bash(*money_cap*)" "Edit(batches/**)")   # a batch's total cap (batch.sh)
   fi
   if ! in_container; then
     (( NO_CONTAINER )) || die "--unattended runs L2/L3 commands nobody approves, so it runs in Docker by default." \
@@ -478,6 +489,35 @@ agent_outcome() {  # the agent's last message and cost, from its stream-json log
   printf '%s\n' "$res" | grep -o '"total_cost_usd":[0-9.]*' | sed 's/"total_cost_usd":/  cost (USD, API terms): /'
 }
 
+LIMIT_HEAD="# Blocked: Claude usage limit"
+limit_hit() {  # $1 stream-json log: did the agent stop at a Claude usage limit (or out of credits)? Prints its message
+  local res msg; res=$(grep '"type":"result"' "$1" 2> /dev/null | tail -1)
+  [[ $res == *'"is_error":true'* ]] || return 1
+  msg=$(printf '%s' "$res" | grep -o '"result":"[^"]\{0,255\}' | sed 's/^"result":"//; s/\\n/ /g')
+  if [[ $res == *'"api_error_status":429'* ]] || printf '%s' "$msg" | grep -qiE 'hit your .*limit|usage limit|out of usage|usage credits|spend limit|rate.?limit'; then
+    echo "${msg:-API error 429}"; return 0
+  fi
+  return 1
+}
+limit_block() {  # $1 level name, $2 log, $3 the agent's message: stop, waiting for the limit to reset. Nothing to approve
+  local how="run the same command again"   # an unattended L2/L3 continues with --reuse (the command is printed below)
+  [[ -n ${STARTED_HINT:-} ]] && how="continue with: $(reuse_hint | head -1 | sed 's/^.*: //')"
+  printf '%s\n\n%s stopped at %s: %s\n\nNothing needs changing. When the limit resets (or credits are added), %s.\nThis file is then set aside by itself. Finished files are kept. Log: %s\n' \
+    "$LIMIT_HEAD" "$1" "$(date -u +%Y-%m-%dT%H:%MZ)" "$3" "$how" "$2" > "$P/BLOCKED.md"
+  note "$1: stopped at a Claude usage limit ($3)"
+  [[ -n ${STARTED_HINT:-} ]] && how="continue with the --reuse command below"
+  WAIT_WHY="waiting: Claude usage limit" waiting "$1 stopped: Claude usage limit reached." "The agent said: $3" \
+    "Nothing needs changing. When the limit resets (or credits are added), $how." \
+    "Finished files are kept ($P/BLOCKED.md says so; it is set aside when you rerun)."
+}
+clear_limit_block() {  # a rerun after a usage limit: set the old stop aside, nothing to approve
+  if [[ -s $P/BLOCKED.md && $(head -1 "$P/BLOCKED.md") == "$LIMIT_HEAD" ]]; then
+    mv "$P/BLOCKED.md" "$P/logs/BLOCKED_limit_${STAMP}.md"
+    note "resumed after a Claude usage limit (the stop: logs/BLOCKED_limit_${STAMP}.md)"
+  fi
+  return 0
+}
+
 check_written() {  # $1 level name, $2 file it must write, $3 log
   [[ -s $P/$2 ]] && return
   die "$1 finished but did not write $P/$2." "See the log: ${3:-the interactive session above}" \
@@ -488,8 +528,12 @@ check_written() {  # $1 level name, $2 file it must write, $3 log
 unattended() {  # L0, L1 and the report: limited tools, no approvals needed
   local name=$1 out=$2 tools=$3 log="$P/logs/${1}_${STAMP}${ROUND:+_r$ROUND}.jsonl"
   echo "[run] $name  (log: $log)"
-  if ! claude -p "$(prompt "$name")" "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" --permission-mode acceptEdits \
-      --allowedTools "$tools" --output-format stream-json --verbose > "$log" 2>&1; then
+  clear_limit_block
+  local rc=0 lim
+  claude -p "$(prompt "$name")" "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" --permission-mode acceptEdits \
+      --allowedTools "$tools" --output-format stream-json --verbose > "$log" 2>&1 || rc=$?
+  if lim=$(limit_hit "$log"); then limit_block "$name" "$log" "$lim"; fi
+  if (( rc )); then
     die "$name failed." "Log: $log" "$(agent_outcome "$log")" \
       "Common causes: not signed in (run 'claude'), usage limit reached, unknown --model name, no network."
   fi
@@ -573,7 +617,8 @@ RUN_ROUNDS=${PAPER_AUDIT_NEGOTIATION_ROUNDS:-24}     # rounds per run, renewed b
 
 waiting() {  # stop until the human acts; no report rebuild. Exit 3 = waiting for you
   echo; echo "[waiting] $1"; shift; for line in "$@"; do echo "          $line"; done
-  if [[ -n ${STARTED_HINT:-} ]]; then reuse_hint | sed 's/^/          /'; fi; exit 3
+  if [[ -n ${STARTED_HINT:-} ]]; then reuse_hint | sed 's/^/          /'; fi
+  notify "${WAIT_WHY:-waiting for you}"; exit 3
 }
 
 brief_caps() {  # read the caps of the approved brief
@@ -611,6 +656,7 @@ brief_gate() {  # an approved brief, or stop here
              else waiting "$P/brief.md is not approved yet." "Read and edit it, then: ./audit.sh $ID --approve brief"; fi ;;
     changed) waiting "$P/brief.md changed after it was approved." "Check the change, then: ./audit.sh $ID --approve brief" ;;
   esac
+  clear_limit_block   # a stop at a usage limit needs no answer
   if [[ -s $P/BLOCKED.md && ! $P/BLOCKED.md -ot $APPROVALS ]]; then
     STARTED_HINT=1; waiting "an earlier unattended run stopped with a question ($P/BLOCKED.md):" "$(sed -n '1,15p' "$P/BLOCKED.md")" \
       "Answer it in brief.md (or L3_rule.md) and approve again; or delete BLOCKED.md to retry unchanged."
@@ -680,6 +726,8 @@ instructions on earlier work allow (fresh or reuse)."
     printf '# Blocked: wall-clock cap reached\n\n%s was stopped by the script after %s h (%s h brief cap + %s h added with --extend), at %s.\nRaise the cap or reduce the scale in brief.md, approve it again and rerun with --reuse to continue from what this run made (without --reuse the level starts fresh); finished files are kept.\n' \
       "$name" "$(awk -v a="$HOURS" -v b="$added" 'BEGIN{print a + b}')" "$HOURS" "$added" "$(date -u +%Y-%m-%dT%H:%MZ)" > "$P/BLOCKED.md"
   fi
+  local lim
+  if [[ ! -s $P/BLOCKED.md ]] && lim=$(limit_hit "$log"); then limit_block "$name" "$log" "$lim"; fi
   if [[ -s $P/BLOCKED.md ]]; then
     waiting "$name stopped and needs you ($P/BLOCKED.md):" "$(sed -n '1,15p' "$P/BLOCKED.md")" \
       "Answer it in brief.md (or L3_rule.md) and approve again."
@@ -1007,4 +1055,5 @@ rm -f "$P/report.prev.md"
 
 echo
 echo "[done] $P/report.md"
+notify done
 sed -n '/^## 1\. Summary/,/^## 2\./p' "$P/report.md" | sed '$d'

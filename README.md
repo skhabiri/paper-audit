@@ -534,12 +534,34 @@ a level has started prints the command that continues it, which is the same comm
   `BLOCKED.md`.
 - **The wall clock.** Raise `wall clock` in the brief, approve it and rerun with `--reuse`; finished results are
   kept.
-- **A failure** (usage limit, not signed in, spend cap): fix the cause and rerun with `--reuse`.
+- **A Claude usage limit** (or no credits left). The script recognises it, writes `BLOCKED.md` saying so with the
+  agent's message (for example when the limit resets) and stops with exit code 3. Nothing needs changing: when the
+  limit resets, run the command it prints (with `--reuse` once a level has started). The rerun sets `BLOCKED.md`
+  aside by itself; no approval is needed.
+- **A failure** (not signed in, spend cap): fix the cause and rerun with `--reuse`.
 - **A rule negotiation that needs a person** (no agreement after L2, or the run's negotiation limits): read
   `points.md` and the judge's file, edit the rule, `--approve rule`, and rerun with `--reuse`.
 
 **To run the unattended test again** later, run the same command: L3 starts fresh, with a new rule. Add `--reuse`
 to build on the earlier work, with the same rule. The interactive route is unchanged and stays the default.
+
+### Get notified
+
+Set `PAPER_AUDIT_NOTIFY` to a shell command, and every run that ends, stops for you or fails runs it with a one-line
+message in `$PAPER_AUDIT_MESSAGE` (also its first argument), such as `paper-audit 2605.04230 L3: done`,
+`... waiting for you`, `... waiting: Claude usage limit` or `... failed`. The message names the paper, the level and
+the state only, never results or paths. Nothing is sent unless it is set; `--status` and `--approve` send nothing.
+
+```bash
+# a macOS notification
+export PAPER_AUDIT_NOTIFY='osascript -e "display notification \"$PAPER_AUDIT_MESSAGE\" with title \"paper-audit\""'
+# a push to your phone with ntfy (pick a topic name nobody will guess)
+export PAPER_AUDIT_NOTIFY='curl -s -d "$PAPER_AUDIT_MESSAGE" https://ntfy.sh/<your-topic>'
+```
+
+It runs on your machine, in the background, so a slow command does not hold the run; with Docker, `docker-audit.sh`
+sends it when the container ends. A batch also sends one line at its end:
+`paper-audit batch <name>: 3 done, 1 waiting for you, 0 failed`.
 
 ### Docker or not
 
@@ -1251,7 +1273,18 @@ machine). Each paper still needs its brief approved: its first run drafts `brief
 `review papers/<id>/brief.md, then ./audit.sh <id> --approve brief`. Approve them, then run the list again. With
 `--accept-defaults`, briefs are approved as drafted.
 
-**4. Check progress** at any time, from what is on disk: `./batch.sh papers.txt --status`.
+**Lor GPUs in a batch.** Each paper's brief caps its own Lor spending. When any L2/L3 paper of the batch may use Lor
+(`--compute lor`, for the batch or on its line), the batch also needs `--money-cap <usd>`: the most all its papers
+together may spend. [`compute/lor-guard.sh`](compute/lor-guard.sh) checks every new machine against both caps,
+under a lock, so two papers running at once cannot both pass; the batch starts no further Lor paper once the total
+is used up, and the summary shows what was spent.
+
+**If the Claude usage limit is reached,** the paper that hit it stops (see [When a run stops](#when-a-run-stops))
+and the batch starts no further papers, since they would stop the same way. Run the batch again after the limit
+resets: finished papers are skipped and the stopped ones continue.
+
+**4. Check progress** at any time, from what is on disk: `./batch.sh papers.txt --status`. With
+`PAPER_AUDIT_NOTIFY` set ([Get notified](#get-notified)), each paper and the batch send a message when they end.
 
 | `batch.sh` option | Meaning | Default |
 |---|---|---|
@@ -1261,6 +1294,7 @@ machine). Each paper still needs its brief approved: its first run drafts `brief
 | `--redo` | run papers already done at their level again | off |
 | `--no-rank` | skip `ranking.md` | off |
 | `--docker` | run each paper with `docker-audit.sh` (the container) | off |
+| `--money-cap <usd>` | the most the whole batch may spend on Lor GPUs; required when an L2/L3 paper may use Lor | none |
 | `--status` | rewrite and print `summary.md`; run nothing | off |
 | `--model`, `--compute`, `--gpu`, `--host`, `--unattended`, `--no-container`, `--accept-defaults`, `--reuse`, `--review-model` | passed to every paper's `audit.sh` | |
 
@@ -1368,6 +1402,7 @@ use `--report-only`. `--compute`, `--gpu` and `--host` are saved in `papers/<id>
 | `could not clone ...` | wrong URL, a private repository, or no network | check the URL in a browser; for private code, clone it yourself and pass the folder |
 | `--code folder does not exist` | a typo in the folder path | check the path |
 | `L1_code failed` / `did not write ...` | the agent stopped: not signed in, usage limit reached, or it ran out of turns | the message shows the agent's last words and the log path; fix the cause and rerun (finished levels are kept) |
+| `[waiting] ... Claude usage limit reached` (exit code 3) | your Claude plan's usage limit (or credits) ran out during a run | nothing to change: when it resets, run the command the message prints. `BLOCKED.md` holds the agent's message, and the rerun sets it aside |
 | `report failed` | same causes as above, for the report step | fix and rerun with `--report-only`; the previous report is kept (`[warn] previous report kept`) |
 | `[waiting] ...` (exit code 3) | an unattended run needs you: a brief to approve, or a question in `BLOCKED.md` | do what the message says. For the brief, rerun the same command; once a level has started, rerun with `--reuse`, as the message prints. `--status` shows the state |
 | `--unattended runs L2/L3 commands nobody approves` | `--unattended` outside Docker | use `./docker-audit.sh`, or add `--no-container` knowing what it exposes |

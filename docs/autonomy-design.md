@@ -8,7 +8,8 @@ L3 on 2605.15018 (GPASV) and two DC reruns (2604.17560), all on 2026-12-14, and 
 v0.6 and v0.7 images on 2604.17560 (2026-12-15: rule settled by agents, a Docker restart that resumed, a fresh
 L3, a wall-clock stop continued with `--reuse`). Phase A comparison with an interactive audit done on 2026-12-15
 (Hawkes, same scale, CPU; result in section 8); at a paper's full scale on GPUs once: LLQR 2605.04230 on Lor, 2026-12-15 (L2 and L3, 0 human touches after the brief edits).
-Phase B: the review pass (3.6) is built, as the negotiation described below; notifications (3.8) are not.
+Phase B: the review pass (3.6) is built, as the negotiation described below; notifications (3.8) are built
+(`PAPER_AUDIT_NOTIFY`, 2026-12-15).
 Phase C: started with `lor` (2026-12-15, the LLQR audit at full scale on GPUs); other paid targets not started. Phase D: batch triage built (`batch.sh`, 2026-12-15). Versions: `CHANGELOG.md`. Tool versions checked: Claude Code 2.1.346 (`claude -p` has `--max-budget-usd`,
 `--permission-mode`, `--allowedTools`; no `--max-turns` is listed), macOS has no `timeout`.
 
@@ -347,7 +348,9 @@ numba loop was 3–5.5× faster than the scan. This says nothing about the paper
    unattended agent may spend its whole budget first. The brief review, the quick-before-full gate and the review
    pass reduce this; how much is what the phase A test measures.
 2. **Subscription usage limits.** With a Claude plan token, a long run can stop at the usage limit. `audit.sh`
-   should detect this, write `BLOCKED.md` and allow a resume, not lose the work.
+   should detect this, write `BLOCKED.md` and allow a resume, not lose the work. Built 2026-12-15: the agent's
+   final error (`"is_error":true` with a 429 or a usage-limit or credits message) writes a `BLOCKED.md` that needs
+   no approval and is set aside by the rerun; a batch stops starting papers. Tested with a stand-in `claude`.
 3. **`--max-budget-usd` covers API billing only.** With a subscription, the wall clock is the only spend limit on
    the agent's side.
 4. **Is a hash of the rule enough?** It proves the rule file did not change after approval. It does not prove the

@@ -169,4 +169,14 @@ for _ in 1 2 3 4; do
   fi
   rc=0; run_container "${ARGS[@]+"${ARGS[@]}"}" --resumed || rc=$?
 done
+if [[ -n ${PAPER_AUDIT_NOTIFY:-} ]]; then  # sent here, on your machine: the paper and the state, never results or paths
+  case $rc in
+    0) state=done ;;
+    3) state="waiting for you"
+       [[ $(head -1 "$REPO/papers/$ID/BLOCKED.md" 2> /dev/null) == "# Blocked: Claude usage limit" ]] && state="waiting: Claude usage limit" ;;
+    *) state=failed ;;
+  esac
+  msg="paper-audit $ID $LEVEL: $state"
+  ( PAPER_AUDIT_MESSAGE=$msg bash -c "$PAPER_AUDIT_NOTIFY" paper-audit-notify "$msg" ) > /dev/null 2>&1 < /dev/null &
+fi
 exit $rc

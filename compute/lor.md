@@ -82,6 +82,11 @@ small for an H100: the input pipeline and dispatch keep it waiting). The report 
   instances cost, so a $48 retry after a $2.93 failure needs a cap of $51 or more.
 - `compute/lor-guard.sh {{P}} stop-all` stops every instance the paper started; `spend` prints their cost so far.
   `audit.sh` runs both when each L2/L3 run ends, so a machine the agent forgot is stopped.
+- **In a batch** (`batch.sh --money-cap <usd>`), the guard also checks the batch's total: every new machine's
+  worst case plus what all the batch's papers have committed must fit. It reads the cap from the batch folder
+  (`PAPER_AUDIT_BATCH`) and holds a lock until the new machine is in the ledger, so two papers cannot both pass.
+  Tested with a stand-in `lor`: of two papers asking at once under a cap that fits one, one started and one was
+  refused. The agent may not name the batch folder's cap or edit `batches/` (`--disallowedTools`).
 - **Enforced, not just agreed** (2026-12-15). In unattended runs `audit.sh` puts `compute/lor-shim/` first on the
   agent's PATH: its `lor` passes reads (`clusters`, `usage`, `billing get`, `instance get|list|ssh|cp|stop`,
   `approval list`, `--help`) to the real `lor` and refuses everything else: `create`, `instance extend`,

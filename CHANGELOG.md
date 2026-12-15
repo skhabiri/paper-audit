@@ -26,6 +26,16 @@ labels.
 - **README: a blind rule needs `--level L3` from the start.** Running L2 and L3 as separate commands writes the rule
   after L2's results exist (the LLQR report says so).
 
+- **Notifications** (`PAPER_AUDIT_NOTIFY`). A run that ends, stops for you or fails runs your command with a one-line
+  message (the paper, the level and the state; never results or paths). `docker-audit.sh` sends it from your
+  machine; a batch sends one more at its end.
+- **A Claude usage limit stops a run cleanly.** The agent's final error (a 429, or a usage-limit or credits message)
+  now writes `BLOCKED.md` with the agent's message and stops with exit code 3 and the command to continue (with
+  `--reuse` once a level has started). The rerun sets it aside with no approval. A batch starts no further papers.
+- **`batch.sh --money-cap`**: the most a whole batch may spend on Lor GPUs, required when an L2/L3 paper may use Lor.
+  `compute/lor-guard.sh` checks it with every new machine, under a lock; `lor-guard.sh <paper> committed` prints a
+  paper's spent or at-risk total.
+
 ## v0.9 (2026-12-15, commit 4423fa4)
 
 - **Unattended runs on Lor.** `--unattended --compute lor --no-container` lets L2/L3 start paid Lor GPU instances,
