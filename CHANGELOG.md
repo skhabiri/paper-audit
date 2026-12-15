@@ -3,7 +3,7 @@
 Each version is a git tag on the commit the Docker image `ghcr.io/skhabiri/paper-audit:<version>` was built from
 (linux/amd64 and linux/arm64). Pull a version with `docker pull ghcr.io/skhabiri/paper-audit:<version>`; `latest`
 is the newest. The image's scripts and the repository's should match: `git describe --tags` in your clone names
-the version it is at (`v0.8`), or the version it builds on (`v0.8-3-g…`, three commits later: the documentation may
+the version it is at (`v0.9`), or the version it builds on (`v0.9-3-g…`, three commits later: the documentation may
 be newer than that image, or build the image from the clone). Design notes: [docs/autonomy-design.md](docs/autonomy-design.md),
 [docs/docker-design.md](docs/docker-design.md).
 
@@ -11,7 +11,7 @@ The history was rewritten on 2026-12-15 to remove co-author lines from commit me
 files did not; the IDs below are the new ones. Images built before that date name the old commit in their build
 labels.
 
-## Unreleased
+## v0.9 (2026-12-15, commit 4423fa4)
 
 - **Unattended runs on Lor.** `--unattended --compute lor --no-container` lets L2/L3 start paid Lor GPU instances,
   only through the new `compute/lor-guard.sh`: it refuses when the worst case (whole nodes x node price x hours) plus
@@ -21,16 +21,18 @@ labels.
   8x H100, $34.80; C1 holds on held-out data. Lessons in `compute/lor.md`: no approval card for runs from your own
   `lor login`; ship data from the Mac in parallel chunks.
 - **Example audits marked as mostly reduced scale.** `papers/README.md` and the README say the examples were run to
-  show the route, mostly at reduced scale, not as exhaustive audits. LLQR (2605.04230) added as the seventh.
+  show the route, mostly at reduced scale, not as exhaustive audits. LLQR (2605.04230) added as the seventh, with a
+  showcase next to DC's sample report in the README.
 
 - **Lor compute runbook rewritten and smoke-tested.** Lor bills whole nodes, so the runbook asks for the whole node
   and runs work in parallel, one process per GPU. GPU instances are driven with `instance ssh` and `instance cp`; the
-  container runs as root with `/usr/local/bin` missing from PATH. Tested once on 8 H100s from the `v0.8` image ($1.06);
-  not yet used in an audit.
+  container runs as root with `/usr/local/bin` missing from PATH. Tested once on 8 H100s from the `v0.8` image ($1.06),
+  then used for the LLQR audit (above).
 
 - **Report keeps a verdict's qualifiers.** The report copies each L3 verdict with the code it was tested on and the
   setting it is limited to, in the summary table as well as the claim's section. In the code-version rerun, the
-  summary table had dropped "(paper-era 8b34e6a)". Not yet run; the Docker image gets it with the next version.
+  summary table had dropped "(paper-era 8b34e6a)". First used in the LLQR report, whose summary row keeps "(pinned =
+  paper-era code, held-out copy)".
 
 ## v0.8 (2026-12-15, commit 3ecf74e)
 

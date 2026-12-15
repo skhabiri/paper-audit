@@ -13,7 +13,9 @@ a stopped unattended run prints the `--reuse` command that continues it; the age
 setup skill's image check, the `--status` wording for a draft rule, and a wall-clock `BLOCKED.md` that says to rerun with
 `--reuse`; it was tested end to end with a shortened brief (rule settled by agents, a Docker restart that resumed, a cap
 stop continued with `--reuse`). `v0.8` (2026-12-15, commit 3ecf74e) adds the code-version step: L1 dates the
-authors' code against the paper, and the brief and the L3 rule say which commit each claim is tested on. Not done: `--gpus` in `docker-audit.sh`, a `-cuda-devel` variant. Phase 3 not started.
+authors' code against the paper, and the brief and the L3 rule say which commit each claim is tested on. `v0.9` (2026-12-15,
+commit 4423fa4) carries unattended runs on Lor (`compute/lor-guard.sh`; they run outside the container) and the report's
+verdict qualifiers. Not done: `--gpus` in `docker-audit.sh`, a `-cuda-devel` variant. Phase 3 not started.
 
 ## 1. Goal
 

@@ -7,10 +7,10 @@ the paper, audits the authors' code, reruns their experiments and tests each cla
 pass/fail rule, then writes a structured report.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
-[![Docker image](https://img.shields.io/badge/image-ghcr.io%2Fskhabiri%2Fpaper--audit%3Av0.8-2496ED?logo=docker&logoColor=white)](https://github.com/users/skhabiri/packages/container/package/paper-audit)
+[![Docker image](https://img.shields.io/badge/image-ghcr.io%2Fskhabiri%2Fpaper--audit%3Av0.9-2496ED?logo=docker&logoColor=white)](https://github.com/users/skhabiri/packages/container/package/paper-audit)
 [![Platforms](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-6e7781)](CHANGELOG.md)
 [![Agent: Claude Code](https://img.shields.io/badge/agent-Claude%20Code-D97757)](#which-agent-and-model)
-[![Changelog](https://img.shields.io/badge/changelog-v0.8-8250df)](CHANGELOG.md)
+[![Changelog](https://img.shields.io/badge/changelog-v0.9-8250df)](CHANGELOG.md)
 [![Example audits](https://img.shields.io/badge/example%20audits-7-bf8700)](papers/README.md)
 
 [Features](#features-at-a-glance) ·
@@ -76,8 +76,8 @@ You need Docker, git and a Claude subscription (or an Anthropic API key).
 ```bash
 git clone https://github.com/skhabiri/paper-audit.git
 cd paper-audit
-docker pull ghcr.io/skhabiri/paper-audit:v0.8
-export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.8
+docker pull ghcr.io/skhabiri/paper-audit:v0.9
+export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.9
 ```
 
 Load your credential: run `claude setup-token` in a terminal and copy the token it prints. Then, on a Mac:
@@ -544,7 +544,7 @@ to build on the earlier work, with the same rule. The interactive route is uncha
 > your user account's files, keys and credentials.
 
 **In Docker** you need an image with these files: build it from this
-repository (`docker build -t paper-audit .`), or pull the published `v0.8` ([CHANGELOG.md](CHANGELOG.md) lists
+repository (`docker build -t paper-audit .`), or pull the published `v0.9` ([CHANGELOG.md](CHANGELOG.md) lists
 what each version changed). Older tags predate parts of this:
 `v0.6` says only "rerun" in a wall-clock `BLOCKED.md` (its stop message prints the right `--reuse` command); `v0.5` has `--redo` and `--accept-rule` instead of fresh starts and `--reuse` for both modes; `v0.4` also has no
 negotiation of the rule and no `--extend` (with it, `--extend` is recorded but not applied, because the script
@@ -705,7 +705,7 @@ full sandbox (see "What it isolates" below). Inside, the image runs the unchange
 
 ```bash
 docker build -t paper-audit .                  # once, from this folder; or use the published image:
-# docker pull ghcr.io/skhabiri/paper-audit:v0.8 && export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.8
+# docker pull ghcr.io/skhabiri/paper-audit:v0.9 && export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.9
 # your credential (the image has none): see "Load your credential safely" below
 export CLAUDE_CODE_OAUTH_TOKEN=$(pbpaste | tr -d '[:space:]') && pbcopy </dev/null   # Claude plan token, from the clipboard
 ./docker-audit.sh 2604.01342                   # same arguments as ./audit.sh
@@ -729,7 +729,7 @@ paper, result or credential, so publishing it shares none of yours.
 
 - **The image.** Build it yourself from this folder, or pull the published one,
   [`ghcr.io/skhabiri/paper-audit`](https://github.com/users/skhabiri/packages/container/package/paper-audit)
-  (tag `v0.8`, for linux/amd64 and linux/arm64). [`docker-audit.sh`](docker-audit.sh) uses `paper-audit` unless
+  (tag `v0.9`, for linux/amd64 and linux/arm64). [`docker-audit.sh`](docker-audit.sh) uses `paper-audit` unless
   `PAPER_AUDIT_IMAGE` names another image.
 - **What it isolates.** The container sees only `papers/` (L0, L1, `--report-only`) or only the paper's own folder
   (L2, L3, where the authors' code runs), plus a local PDF or `--code` folder you pass, read-only. It cannot see
@@ -762,7 +762,7 @@ paper, result or credential, so publishing it shares none of yours.
 - **Clean up.** Remove the volumes with
   `docker volume rm paper-audit-claude paper-audit-uv-cache paper-audit-venvs` (this also forgets the
   container's Claude settings), and the image with `docker image rm paper-audit` or
-  `docker image rm ghcr.io/skhabiri/paper-audit:v0.8`. One paper's environment alone:
+  `docker image rm ghcr.io/skhabiri/paper-audit:v0.9`. One paper's environment alone:
   `docker run --rm -v paper-audit-venvs:/v --entrypoint rm paper-audit -rf /v/<id>`.
 - **Update.** If you pulled the image, pull the newer tag and point `PAPER_AUDIT_IMAGE` at it; tags are listed on the
   package page. If you built it, run `git pull` and then `docker build -t paper-audit .` again: the image holds a
@@ -780,7 +780,7 @@ paper, result or credential, so publishing it shares none of yours.
   64 MB `/dev/shm` is too small for PyTorch data loaders, so [`docker-audit.sh`](docker-audit.sh) passes
   `--shm-size=2g`.
 - **Check a GPU.** `gpu-check` in the image prints the GPU and whether PyTorch can use it, e.g.
-  `docker run --rm --gpus all ghcr.io/skhabiri/paper-audit:v0.8 gpu-check` on a Linux machine with an NVIDIA GPU,
+  `docker run --rm --gpus all ghcr.io/skhabiri/paper-audit:v0.9 gpu-check` on a Linux machine with an NVIDIA GPU,
   or `gpu-check --wait` as a cloud pod's start command (it then stays up so you can read the logs; remove the pod
   after). [`docker-audit.sh`](docker-audit.sh) does not pass `--gpus` yet.
 

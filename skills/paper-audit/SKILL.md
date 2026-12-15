@@ -39,7 +39,7 @@ Say so before setting anything up if the paper is not a fit.
      once);
    - for L2/L3 on this machine: `uv`;
    - for unattended runs: Docker running (`docker info`) and an image. Offer the published one first:
-     `docker pull ghcr.io/skhabiri/paper-audit:v0.8`, then `export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.8`
+     `docker pull ghcr.io/skhabiri/paper-audit:v0.9`, then `export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.9`
      in the terminal where the user runs `docker-audit.sh`. If the clone is newer than that tag (the README's "Run
      in Docker" section lists what each tag has), offer to build it instead, which takes several minutes:
      `docker build -t paper-audit <folder>` (then no `PAPER_AUDIT_IMAGE` is needed).
