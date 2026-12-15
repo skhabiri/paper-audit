@@ -31,7 +31,7 @@ sections.
 
 ```mermaid
 flowchart LR
-    P[/"📄 Paper"/] --> L0["<b>L0 Read</b><br/>claims, warning signs<br/>⏱ minutes"]
+    P[/"📄 Paper"/] --> L0["<b>L0 Read</b><br/>claims and<br/>warning signs<br/>⏱ minutes"]
     L0 --> L1["<b>L1 Code</b><br/>paper ↔ code<br/>⏱ under 1 hour"]
     L1 --> L2["<b>L2 Reproduce</b><br/>authors' numbers?<br/>⏱ hours"]
     L2 --> L3["<b>L3 Test</b><br/>rule, then test<br/>⏱ hours to days"]
@@ -130,9 +130,9 @@ A level that runs starts in one of two ways. Both modes use the same two:
 
 ```mermaid
 flowchart LR
-    C["./audit.sh &lt;id&gt; --level L3"] --> Q{"--reuse?"}
-    Q -->|no| F["🆕 <b>fresh</b><br/>the earlier file and the later levels move to logs/<br/>for L3, the rule is written again"]
-    Q -->|yes| U["♻️ <b>reuse</b><br/>continues from the earlier file<br/>keeps the rule, reuses matching results"]
+    C["./audit.sh ‹id›<br/>--level L3"] --> Q{"--reuse?"}
+    Q -->|no| F["🆕 <b>fresh</b><br/>the earlier files<br/>move to logs/<br/>L3: a new rule"]
+    Q -->|yes| U["♻️ <b>reuse</b><br/>continues the<br/>earlier file<br/>keeps the rule<br/>reuses results<br/>that match"]
     classDef fresh fill:#0969da,stroke:#0550ae,color:#fff
     classDef reuse fill:#1a7f37,stroke:#116329,color:#fff
     class F fresh
@@ -202,12 +202,12 @@ The work is split three ways. Each part does what it is good at.
 
 ```mermaid
 flowchart TB
-    you(["👤 <b>You</b>"]) -->|"./audit.sh &lt;paper&gt; --level L3"| S
-    S["⚙️ <b>audit.sh</b>: the mechanics<br/>fetch the paper · make the folders<br/>pick the levels · check each file"]
-    S -->|"one level at a time"| A{{"🤖 <b>Agent</b>: Claude Code<br/>the judgment"}}
-    I["📝 <b>Instructions</b><br/>levels/*.md · CLAUDE.md<br/>checklist · report template"] -.->|"read by"| A
-    A <-->|"reads, runs"| PC[("📄 paper · 💻 code<br/>🖥 compute")]
-    A -->|writes| F["📁 <b>papers/&lt;id&gt;/</b><br/>L0_read → L1_code →<br/>L2_reproduce → L3_test"]
+    you(["👤 <b>You</b>"]) -->|"./audit.sh ‹paper›<br/>--level L3"| S
+    S["⚙️ <b>audit.sh</b><br/><i>the mechanics</i><br/>fetches the paper<br/>makes the folders<br/>picks the levels<br/>checks each file"]
+    S -->|"one level<br/>at a time"| A{{"🤖 <b>Agent</b><br/>Claude Code<br/><i>the judgment</i>"}}
+    I["📝 <b>Instructions</b><br/><i>plain Markdown</i><br/>levels/*.md<br/>CLAUDE.md<br/>checklist.md<br/>report template"] -.->|"read by"| A
+    A <-->|"reads, runs"| PC[("📄 paper<br/>💻 code<br/>🖥 compute")]
+    A -->|writes| F["📁 <b>papers/‹id›/</b><br/>L0_read.md<br/>L1_code.md<br/>L2_reproduce.md<br/>L3_test.md"]
     F -->|"summarized into"| R[["📋 <b>report.md</b>"]]
     classDef you fill:#bf8700,stroke:#9a6700,color:#fff
     classDef script fill:#0969da,stroke:#0550ae,color:#fff
@@ -705,28 +705,38 @@ runs L1 again from its start; L0 is kept):
 > test rule and settle it among themselves, run without asking, and stop with a question in a file when they need you.
 
 ```mermaid
-flowchart LR
-    B["📝 <b>brief.md</b><br/>you approve it"] --> RD["✍️ <b>rule</b><br/>drafted before L2"]
-    RD --> NG["🤝 <b>review</b><br/>negotiated<br/>points.md"]
-    NG --> L2["▶️ <b>L2</b><br/>reproduce"]
-    L2 --> DC["🔎 <b>data check</b><br/>can the rule be applied?<br/>if not: amend, negotiate"]
-    DC --> L3["🧪 <b>L3</b><br/>test"]
-    L3 --> REP[["📋 <b>report</b>"]]
-    L2 -.->|"cap · question · failure"| BL(["⏸ <b>BLOCKED.md</b><br/>rerun with --reuse"])
-    L3 -.-> BL
+flowchart TB
+    subgraph before["Before L2: you, then the agents"]
+        direction LR
+        B["📝 <b>brief.md</b><br/>you approve it"] --> RD["✍️ <b>rule</b><br/>drafted<br/>before L2"]
+        RD --> NG["🤝 <b>review</b><br/>negotiated<br/>points.md"]
+    end
+    subgraph run["The run: no person needed"]
+        direction LR
+        L2["▶️ <b>L2</b><br/>reproduce"] --> DC["🔎 <b>data check</b><br/>can the rule<br/>be applied?"]
+        DC --> L3["🧪 <b>L3</b><br/>test"]
+        L3 --> REP[["📋 <b>report</b>"]]
+    end
+    before --> run
+    run -.->|"cap, question<br/>or failure"| BL(["⏸ <b>BLOCKED.md</b><br/>rerun with --reuse"])
     classDef you fill:#bf8700,stroke:#9a6700,color:#fff
     classDef agent fill:#D97757,stroke:#b35d3f,color:#fff
     classDef check fill:#0969da,stroke:#0550ae,color:#fff
-    classDef run fill:#1a7f37,stroke:#116329,color:#fff
+    classDef runc fill:#1a7f37,stroke:#116329,color:#fff
     classDef out fill:#8250df,stroke:#6639ba,color:#fff
     classDef stop fill:#cf222e,stroke:#a40e26,color:#fff
     class B you
     class RD agent
     class NG,DC check
-    class L2,L3 run
+    class L2,L3 runc
     class REP out
     class BL stop
+    style before fill:transparent,stroke:#6e7781
+    style run fill:transparent,stroke:#6e7781
 ```
+
+If the data check finds a problem, the rule's author amends it and the data checker judges the amendment, in the
+same negotiation as the review.
 
 ```bash
 ./docker-audit.sh 2604.01342 --level L3 --unattended   # 1. L0, L1 if missing; then the agent drafts brief.md and stops
@@ -794,9 +804,9 @@ sequenceDiagram
     Rv->>Sc: points, blocking or advisory (points.md)
     loop each round, at most 6
         Sc->>Au: the open points
-        Au->>Sc: accept · counter · dispute, with evidence
+        Au->>Sc: accept, counter or dispute, with evidence
         Sc->>Rv: the answers and the rule diff
-        Rv->>Sc: resolved · conceded · insist · ruling
+        Rv->>Sc: resolved, conceded, insist or ruling
         Note over Sc: progress = a blocking point closed,<br/>none reopened
     end
     alt no progress
