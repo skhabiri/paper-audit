@@ -2,8 +2,9 @@
 
 # Paper audit
 
-**Does a paper's claim hold? An AI agent reads the paper, audits the authors' code, reruns their experiments and
-tests the claims, then writes a report in a fixed format.**
+**Agentic reproducibility and falsification audits for ML and computational research papers.** An AI agent reads
+the paper, audits the authors' code, reruns their experiments and tests each claim against a pre-registered
+pass/fail rule, then writes a structured report.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 [![Docker image](https://img.shields.io/badge/image-ghcr.io%2Fskhabiri%2Fpaper--audit%3Av0.7-2496ED?logo=docker&logoColor=white)](https://github.com/users/skhabiri/packages/container/package/paper-audit)
@@ -22,22 +23,23 @@ tests the claims, then writes a report in a fixed format.**
 </div>
 
 You give it a paper. An AI agent reads it, audits the authors' code, and, as far as you ask, reruns their
-experiments and tests each claim. You get the same report every time, with every number traced to a file.
+experiments and tests each claim: human-in-the-loop when you want to steer, fully autonomous when you want a quick
+review. You get the same report every time, with an audit trail that traces every number to a result file.
 
 ## Features at a glance
 
 | Feature | What it gives you |
 |---|---|
-| 🎚️ **Choose how deep** | Four levels, from reading the paper (minutes) to testing each claim (hours). Stop at any level: each leaves a file you can read. |
-| 🤖 **Hands-off when you want a quick review** | Unattended mode takes a paper from reading to a tested report with one command, within limits you set. |
-| 👤 **Full control when you want to steer** | Interactive mode: you approve the plan, the hardware, the cost and the pass/fail rule, in a session with the agent. |
-| 📝 **A brief with a free default and a best match** | Before an unattended run, a short brief lists what will run. The default is the simple, no-cost option; next to it, the brief names the setting closest to the paper (its GPU, its full scale) with its time and cost, for you to choose. |
-| 🤝 **Agents that check each other** | The pass/fail rule is written before any result exists. A second agent reviews it and they settle every point in a ledger; a third checks it against the data. |
-| ♻️ **Continue, or start from a clean slate** | Resume interrupted or unfinished work and reuse matching results (`--reuse`), or redo a level from scratch with earlier files kept aside. |
-| ☁️ **Your choice of compute, with the cost up front** | Your machine, Colab, RunPod, Lor, AWS, Azure, GCP or your own server. The agent estimates time and cost before anything is spent. |
-| ⏱️ **Caps you set** | Wall clock and spending caps for unattended runs; `--extend` gives a running audit more time. |
-| 🐳 **Docker first** | A published image with pinned tools: the same setup on any machine (amd64, arm64), and the authors' code sees only its paper's folder. For lower-level control, run [`./audit.sh`](audit.sh) directly. |
-| 📋 **A report you can check** | A verdict per claim, each concern with its page or `file:line`, and how to rerun everything. [Six example audits](papers/README.md). |
+| 🎚️ **Choose how deep** | Four audit levels: claim extraction (L0), a code-to-paper consistency audit (L1), reproduction (L2) and a falsification test (L3), from minutes to hours. Stop at any level: each leaves a file you can read. |
+| 🤖 **Autonomous mode for a quick review** | An unattended, agentic pipeline takes a paper from reading to a tested report with one command, within the budget and time caps you set. |
+| 👤 **Human-in-the-loop when you want to steer** | Interactive mode: you approve the plan, the hardware, the cost and the pass/fail rule, in a session with the agent. |
+| 📝 **A run spec with a free default and a best match** | Before an unattended run, a short brief (the run specification) lists what will run. The default is the simple, zero-cost option; next to it, the brief names the setting closest to the paper (its GPU, its full scale) with its time and cost, for a cost-aware choice. |
+| 🤝 **Multi-agent orchestration** | The pass/fail rule is pre-registered: written before any result exists. A reviewer agent challenges it (adversarial review) and the two negotiate every point in a tracked ledger, in a bounded number of rounds; a data-checker agent validates it against the reproduced data. The script orchestrates the turns. |
+| ♻️ **Resume, or start from a clean slate** | Resume interrupted or unfinished work (`--reuse`), reusing a cached result only when its provenance matches: environment, package versions, code commit, settings, seeds. Or rerun a level from scratch, with earlier files archived. |
+| ☁️ **Multi-cloud compute, with cost estimates** | Your machine (CPU or Apple GPU), Google Colab, RunPod, Lor, AWS, Azure, GCP or any SSH host, on GPU or TPU. The agent estimates runtime and cost before anything is spent. |
+| ⏱️ **Budget guardrails** | Wall-clock and spending caps enforced by the script for autonomous runs; `--extend` gives a running audit more time. |
+| 🐳 **Containerized and isolated** | A multi-arch Docker image (amd64, arm64) with pinned dependencies gives a reproducible environment on any machine, and filesystem isolation: the authors' code sees only its paper's folder. Each paper also gets its own locked Python environment (uv). For lower-level control, run [`./audit.sh`](audit.sh) directly. |
+| 📋 **A report you can check** | A structured report: a verdict per claim, each concern with its page or `file:line`, the evidence with its provenance, and the commands to rerun everything. [Six example audits](papers/README.md). |
 
 ```mermaid
 flowchart LR
@@ -106,7 +108,7 @@ written with `./audit.sh`; `./docker-audit.sh` takes the same arguments.
 [unattended runs](#run-l2-and-l3-unattended) (the brief, the rule's negotiation, caps and `--extend`) ·
 [`--reuse` or a clean slate](#running-a-level-again-and---reuse) · [compute](#compute-for-l2-and-l3) ·
 [Docker](#run-in-docker) · [`audit.sh` directly](#run-auditsh-directly) · [AI assistant](#start-from-an-ai-assistant) ·
-[step by step](#audit-a-new-paper-step-by-step) · [how it works](#how-it-works-script-agent-instructions) ·
+[step by step](#audit-a-new-paper-step-by-step) · [how it works](#how-it-works-orchestration-script-agents-instructions) ·
 [results](#where-the-results-go) · [the report](#the-report) · [design reasons](#why-it-is-built-this-way) ·
 [what has been tested](#what-has-been-tested)
 
@@ -157,12 +159,13 @@ hold, and how to rerun everything.
 L0, L1 and the report always run on their own. L2 and L3 spend compute and run the authors' code, so they run in
 one of two modes, and the difference is **when you decide, and who checks the agent**:
 
-- **Interactive** (the default): you sit with the agent in a Claude Code session. It proposes a plan, the hardware
+- **Interactive** (the default, human-in-the-loop): you sit with the agent in a Claude Code session. It proposes a plan, the hardware
   and the cost; you approve them, and each command if you like; you approve the pass/fail rule before the test.
   You are the check, so there are no caps: you stop the session when you want.
-- **Unattended** (`--unattended`): you decide **before** the run, in a short brief: which claims, at what scale, on
-  which machine, with which caps. Then no one needs to be there. A second agent reviews the test rule and the two
-  negotiate it; a third checks it against L2's data; the script enforces the caps and the approvals, and stops with
+- **Unattended** (`--unattended`, autonomous): you decide **before** the run, in a short brief: which claims, at what scale, on
+  which machine, with which caps. Then no one needs to be there. The script orchestrates three agent roles: an
+  author drafts the test rule, a reviewer challenges it and the two negotiate it, and a data checker validates it
+  against L2's data; the script enforces the caps and the approvals, and stops with
   a question in a file if the agents need you.
 
 ```mermaid
@@ -297,7 +300,7 @@ were chosen by the agent and not reviewed by a person, and gives each claim's "c
 verdict. `--accept-defaults` only takes a brief that was never approved. In Docker, the brief is drafted inside the
 container and approved by [`docker-audit.sh`](docker-audit.sh) on your machine, which then starts the container again.
 
-### The test rule: written first, reviewed, negotiated
+### The test rule: pre-registered, reviewed, negotiated
 
 **The rule is written before L2**, so it is fixed before any result is seen (a preregistration): the report says
 so. A fresh L3 writes a new rule; a run with `--reuse` keeps the existing one, whichever mode wrote it (see
@@ -592,9 +595,10 @@ resumes.
 
 ## Run in Docker
 
-The recommended way to run an audit. The image holds every tool at a pinned version, so you install only Docker,
-and the run is the same on any machine. The authors' code runs inside the container and sees only its paper's
-folder. Inside, the image runs the unchanged [`audit.sh`](audit.sh), so the levels, rules, report and
+The recommended way to run an audit: containerized execution. The multi-arch image (linux/amd64, linux/arm64) holds
+every tool at a pinned version, so you install only Docker and the environment is reproducible on any machine. The
+authors' code runs inside the container with filesystem isolation: it sees only its paper's folder. It is not a
+full sandbox (see "What it isolates" below). Inside, the image runs the unchanged [`audit.sh`](audit.sh), so the levels, rules, report and
 `papers/<id>/` are the same as without Docker. Design and reasons: [`docs/docker-design.md`](docs/docker-design.md).
 
 ```bash
@@ -813,9 +817,10 @@ step says what to choose and links to the details.
    - read the report's "About this report" note before quoting a concern, and contact the authors before citing one
      publicly.
 
-## How it works: script, agent, instructions
+## How it works: orchestration script, agents, instructions
 
-The work is split three ways. Each part does what it is good at.
+The work is split three ways, each part doing what it is good at: a deterministic shell script orchestrates the
+run, LLM agents make the judgment calls, and plain-text instructions define each level's task and output format.
 
 ```mermaid
 flowchart TB
@@ -1210,7 +1215,7 @@ To see what the agent did in any level, open its log in `papers/<id>/logs/`. Eac
 
 | File | Purpose | How it is used |
 |---|---|---|
-| [`audit.sh`](audit.sh) | The only command you run (see [How it works](#how-it-works-script-agent-instructions)). | `./audit.sh <paper> [options]`, see [Usage](#usage). Edit `READ_TOOLS` / `CODE_TOOLS` near the end to change what the agent may do when it runs unattended. |
+| [`audit.sh`](audit.sh) | The only command you run (see [How it works](#how-it-works-orchestration-script-agents-instructions)). | `./audit.sh <paper> [options]`, see [Usage](#usage). Edit `READ_TOOLS` / `CODE_TOOLS` near the end to change what the agent may do when it runs unattended. |
 | [`CLAUDE.md`](CLAUDE.md) | The agent's standing rules: where files go, never editing the authors' code, logging every run, quoting the paper, reproducing first, writing the rule before running. | Claude Code reads it automatically in every level. Edit it to change how strict the audit is. |
 | [`levels/checklist.md`](levels/checklist.md) | The warning signs (weak baselines, paper/code mismatches, numerics, weak statistics, ...), each with what to look for. | L0 flags them from the paper text; L1 confirms or clears them in the code. Add a row to teach the audit a new pattern. |
 | [`levels/L0_read.md`](levels/L0_read.md) | What L0 does and the exact shape of `L0_read.md`. | Sent to the agent by [`audit.sh`](audit.sh), with `{{P}}` and `{{ID}}` replaced by the paper's folder and ID. |
