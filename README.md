@@ -14,6 +14,7 @@ tests the claims, then writes a report in a fixed format.**
 
 [Quick start](#audit-a-new-paper-step-by-step) ·
 [How it works](#how-it-works-script-agent-instructions) ·
+[What's tested](#what-has-been-tested) ·
 [Unattended runs](#run-l2-and-l3-unattended) ·
 [Examples](papers/README.md) ·
 [Usage](#usage) ·
@@ -33,7 +34,7 @@ sections.
 flowchart LR
     P[/"📄 Paper"/] --> L0["<b>L0 Read</b><br/>claims and<br/>warning signs<br/>⏱ minutes"]
     L0 --> L1["<b>L1 Code</b><br/>paper ↔ code<br/>⏱ under 1 hour"]
-    L1 --> L2["<b>L2 Reproduce</b><br/>authors' numbers?<br/>⏱ hours"]
+    L1 --> L2["<b>L2 Reproduce</b><br/>same numbers?<br/>⏱ hours"]
     L2 --> L3["<b>L3 Test</b><br/>rule, then test<br/>⏱ hours to days"]
     L3 --> R[["📋 <b>report.md</b><br/>rebuilt after<br/>every level"]]
     classDef paper fill:#6e7781,stroke:#57606a,color:#fff
@@ -100,6 +101,29 @@ At the end, **`report.md`** gives, for each claim: a verdict (🟢 **holds**, �
 ⚪ **not tested**), the concerns found, the evidence (paper vs measured, with source files), where the claim does
 hold, and how to rerun everything.
 
+## What has been tested
+
+Everything below ran with real papers and a real agent (Claude Code), not only with stand-ins. The audits are in
+[`papers/`](papers/README.md); the version history is in [`CHANGELOG.md`](CHANGELOG.md).
+
+| Part | Status | Evidence |
+|---|---|---|
+| **The agent: Claude Code, interactive L0–L3** | ✅ tested | five audits. Three reached L3 with experiments: [Hawkes](papers/2604.01342/report.md) (Colab T4 and CPU), [DC](papers/2604.17560/report.md) (CPU), [bilevel](papers/2605.09209/report.md) (RunPod H100); two stopped at L1 ([ASTRA](papers/2609.33993/report.md), [HRF-Res](papers/2610.37906/report.md)) |
+| **Unattended L2/L3** | ✅ tested at reduced scale | the [GPASV](papers/2605.15018/report.md) audit (L2–L3, in Docker); two DC reruns; end-to-end tests of the `v0.6` and `v0.7` images (the brief, the rule settled by agents, the Docker restart that resumes, a fresh start, a wall-clock stop continued with `--reuse`) |
+| **Docker** (macOS, Apple Silicon) | ✅ tested | L0–L3 and the report in the container, interactive (L2) and unattended; `gpu-check` on an NVIDIA GPU (RunPod) |
+| **Compute targets** | ✅ `local`, `colab`, `runpod` | each ran an audit end to end (see the table above) |
+| **Platforms** | ✅ macOS; Linux in Docker | `audit.sh` runs on Linux inside the image; L2/L3 also ran on Linux machines (RunPod, Colab) |
+
+Not tested yet:
+
+| Part | Status | What is missing |
+|---|---|---|
+| Unattended runs **at full scale**, compared with an interactive audit of the same paper | 🟡 planned | the comparison in [docs/autonomy-design.md](docs/autonomy-design.md) (section 8); the runs so far were reduced in scale |
+| Compute targets `ssh`, `lor`, `aws`, `azure`, `gcp` | 🟡 runbooks only | an audit run on each |
+| An audit on a GPU **inside Docker** | 🟡 | the image found and used a GPU (`gpu-check`), but no audit ran there |
+| Linux outside Docker; Windows (WSL, Git Bash) | 🟡 | a run of `audit.sh` directly on those systems |
+| **Agents other than Claude Code** | ⛔ not supported | see [Which agent and model](#which-agent-and-model) |
+
 ## Interactive or unattended: what applies in each
 
 L2 and L3 run in one of two modes. **Interactive** is the default: you sit in a Claude Code session and approve as
@@ -131,7 +155,7 @@ A level that runs starts in one of two ways. Both modes use the same two:
 ```mermaid
 flowchart LR
     C["./audit.sh ‹id›<br/>--level L3"] --> Q{"--reuse?"}
-    Q -->|no| F["🆕 <b>fresh</b><br/>the earlier files<br/>move to logs/<br/>L3: a new rule"]
+    Q -->|no| F["🆕 <b>fresh</b><br/>earlier files<br/>move to logs/<br/>L3: a new rule"]
     Q -->|yes| U["♻️ <b>reuse</b><br/>continues the<br/>earlier file<br/>keeps the rule<br/>reuses results<br/>that match"]
     classDef fresh fill:#0969da,stroke:#0550ae,color:#fff
     classDef reuse fill:#1a7f37,stroke:#116329,color:#fff
@@ -203,7 +227,7 @@ The work is split three ways. Each part does what it is good at.
 ```mermaid
 flowchart TB
     you(["👤 <b>You</b>"]) -->|"./audit.sh ‹paper›<br/>--level L3"| S
-    S["⚙️ <b>audit.sh</b><br/><i>the mechanics</i><br/>fetches the paper<br/>makes the folders<br/>picks the levels<br/>checks each file"]
+    S["⚙️ <b>audit.sh</b><br/><i>the mechanics</i><br/>gets the paper<br/>makes folders<br/>picks the levels<br/>checks each file"]
     S -->|"one level<br/>at a time"| A{{"🤖 <b>Agent</b><br/>Claude Code<br/><i>the judgment</i>"}}
     I["📝 <b>Instructions</b><br/><i>plain Markdown</i><br/>levels/*.md<br/>CLAUDE.md<br/>checklist.md<br/>report template"] -.->|"read by"| A
     A <-->|"reads, runs"| PC[("📄 paper<br/>💻 code<br/>🖥 compute")]
@@ -235,15 +259,14 @@ Because each level is a file, you can read, correct or delete one and rerun from
 
 ### Which agent and model
 
-- **Tested with Claude Code only.** [`audit.sh`](audit.sh) calls the `claude` command. Claude Code also reads [`CLAUDE.md`](CLAUDE.md)
-  automatically, which is how the standing rules reach the agent.
+- **Claude Code is the supported agent,** and every audit so far ran on it (see
+  [What has been tested](#what-has-been-tested)). [`audit.sh`](audit.sh) calls the `claude` command. Claude Code also
+  reads [`CLAUDE.md`](CLAUDE.md) automatically, which is how the standing rules reach the agent.
 - **Any model Claude Code offers** can be used with `--model` (for example `--model sonnet` for a cheaper L0/L1
   pass). Without it, your Claude Code default is used.
-- **Other agents** (for example another vendor's coding-agent CLI) are possible but not tested. The instructions are
-  plain Markdown and do not depend on Claude. To switch, change the two functions `unattended` and `interactive`
-  in [`audit.sh`](audit.sh) to call the other tool, and make sure it reads [`CLAUDE.md`](CLAUDE.md) (copy it to the file name that tool
-  reads, or put it at the start of each prompt). The agent must be able to read files, search the web, run shell
-  commands and write files.
+- **Other agents are not supported.** The instructions are plain Markdown and do not depend on Claude, so another
+  coding agent that can read files, search the web, run shell commands and write files could in principle run them
+  (the calls are in the functions `unattended` and `interactive` in [`audit.sh`](audit.sh)), but none has been tried.
 - **A plain chat model without tools will not work.** The levels need to open files, clone repositories and run
   code.
 
@@ -340,9 +363,10 @@ be given its text as instructions. Whichever assistant runs the skill, the audit
 
 ## Requirements
 
-- **Platform:** macOS is tested. Linux should work as is: [`audit.sh`](audit.sh) is plain bash with standard tools, and the L2/L3
-  runs on RunPod already ran on Linux machines, but the script itself has not been run there. On Windows, use
-  [WSL](https://learn.microsoft.com/windows/wsl/) (Git Bash is untested). On a Mac, `--compute local` has no CUDA
+- **Platform:** macOS is tested, and Linux inside the Docker image, where [`audit.sh`](audit.sh) runs on every Docker
+  audit. Linux outside Docker should work as is (plain bash with standard tools) but has not been run there. On
+  Windows, use [WSL](https://learn.microsoft.com/windows/wsl/) (not tested yet, nor Git Bash). See
+  [What has been tested](#what-has-been-tested). On a Mac, `--compute local` has no CUDA
   (CPU or Apple GPU only), so papers that need an NVIDIA GPU need another target for L2/L3.
 - [Claude Code](https://claude.com/claude-code) installed (`claude` on your PATH) and signed in (run `claude` once)
 - `git` and `curl`
@@ -435,8 +459,9 @@ export CLAUDE_CODE_OAUTH_TOKEN=$(pbpaste | tr -d '[:space:]') && pbcopy </dev/nu
   PyTorch 2.7.1 (CUDA 12.6) ran on it. An interactive L2 session on CPU (a scratch copy of 2604.17560: environment
   sync, the agent's runs, `L2_reproduce.md`, then the report rebuild on `/exit`), whose synthetic-SDL seed 0 matched
   the earlier run on the Mac (ℓ1 error 0.0862 vs 0.0856, overlapping bands). That run found Docker's 64 MB
-  `/dev/shm` too small for PyTorch data loaders; [`docker-audit.sh`](docker-audit.sh) now passes `--shm-size=2g`. Not yet tested in
-  Docker: L1, L3, and an audit run on a GPU.
+  `/dev/shm` too small for PyTorch data loaders; [`docker-audit.sh`](docker-audit.sh) now passes `--shm-size=2g`. Since
+  then, unattended L0–L3 runs in the container (the GPASV audit and the `v0.6`/`v0.7` tests). Not yet tested in
+  Docker: an audit run on a GPU.
 - **Check a GPU.** `gpu-check` in the image prints the GPU and whether PyTorch can use it, e.g.
   `docker run --rm --gpus all ghcr.io/skhabiri/paper-audit:v0.7 gpu-check` on a Linux machine with an NVIDIA GPU,
   or `gpu-check --wait` as a cloud pod's start command (it then stays up so you can read the logs; remove the pod
@@ -452,12 +477,10 @@ step says what to choose and links to the details.
      cd paper-audit`.
    - **Or use Docker** instead of installing the tools: build the image and use `./docker-audit.sh` in place of
      `./audit.sh` in every command below ([Run in Docker](#run-in-docker); CPU only, `local` and `colab` targets).
-   - **The agent.** [`audit.sh`](audit.sh) calls Claude Code (`claude`), the only agent it has been tested with. Run `claude`
+   - **The agent.** [`audit.sh`](audit.sh) calls Claude Code (`claude`), the supported agent. Run `claude`
      once to sign in. Any model it offers works: add `--model <name>` to every command below (for example
      `--model sonnet` for a cheaper L0/L1 pass); without it, your Claude Code default is used.
-   - **Another coding agent** (it must read files, search the web, run shell commands and write files): change the
-     two functions `unattended` and `interactive` in [`audit.sh`](audit.sh) to call it, and make it read [`CLAUDE.md`](CLAUDE.md). See
-     [Which agent and model](#which-agent-and-model). This is untested; a chat model without tools will not work.
+   - Other agents are not supported; see [Which agent and model](#which-agent-and-model).
 2. **Read and audit the code (L0 + L1).** Point to the paper in one of three ways:
    ```bash
    ./audit.sh 2604.01342                             # an arXiv ID
@@ -700,7 +723,8 @@ runs L1 again from its start; L0 is kept):
 ## Run L2 and L3 unattended
 
 > [!NOTE]
-> New, and still being tested (phase A of [docs/autonomy-design.md](docs/autonomy-design.md)). Instead of sitting in
+> Newer than the interactive route: tested on real papers at reduced scale, not yet at full scale (see
+> [What has been tested](#what-has-been-tested); phase A of [docs/autonomy-design.md](docs/autonomy-design.md)). Instead of sitting in
 > the L2/L3 sessions, you make your decisions **before** the run, in a brief you approve. The agents then write the
 > test rule and settle it among themselves, run without asking, and stop with a question in a file when they need you.
 
@@ -718,7 +742,7 @@ flowchart TB
         L3 --> REP[["📋 <b>report</b>"]]
     end
     before --> run
-    run -.->|"cap, question<br/>or failure"| BL(["⏸ <b>BLOCKED.md</b><br/>rerun with --reuse"])
+    run -.->|"cap, question<br/>or failure"| BL(["⏸ <b>BLOCKED.md</b><br/>rerun with<br/>--reuse"])
     classDef you fill:#bf8700,stroke:#9a6700,color:#fff
     classDef agent fill:#D97757,stroke:#b35d3f,color:#fff
     classDef check fill:#0969da,stroke:#0550ae,color:#fff
@@ -1127,7 +1151,7 @@ To see what the agent did in any level, open its log in `papers/<id>/logs/`. Eac
 - Some code cannot be fetched unattended (OpenReview supplementaries are behind a browser check). Use `--code`.
 - The agent picks the main claims; a claim in an appendix is covered only if you name it with `--claim`.
 - L2/L3 can need GPUs, datasets and time the paper does not mention. L1's "For L2" section estimates this first.
-- The compute runbooks are instructions, not tested automation: provider consoles, GPU names and CLI flags change.
+- The compute runbooks are instructions, not automation: provider consoles, GPU names and CLI flags change.
   Only `local` (the DC paper), `runpod` (the bilevel paper) and `colab` (the Hawkes paper, free T4) have been run
   end to end; `ssh`, `lor`, `aws`, `azure` and `gcp` have not. The agent checks the provider's current help before running a command, and asks
   before anything that costs money.
