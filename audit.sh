@@ -660,7 +660,7 @@ instructions on earlier work allow (fresh or reuse)."
   [[ -z $h_rule || $(sha "$P/L3_rule.md") == "$h_rule" ]] || invalid "$P/L3_rule.md was changed during the run; the test is not valid under the approved rule."
   if [[ -f $P/.timed_out ]]; then
     rm -f "$P/.timed_out"
-    printf '# Blocked: wall-clock cap reached\n\n%s was stopped by the script after %s h (%s h brief cap + %s h added with --extend), at %s.\nRaise the cap or reduce the scale in brief.md, approve it again and rerun; finished files are kept.\n' \
+    printf '# Blocked: wall-clock cap reached\n\n%s was stopped by the script after %s h (%s h brief cap + %s h added with --extend), at %s.\nRaise the cap or reduce the scale in brief.md, approve it again and rerun with --reuse to continue from what this run made (without --reuse the level starts fresh); finished files are kept.\n' \
       "$name" "$(awk -v a="$HOURS" -v b="$added" 'BEGIN{print a + b}')" "$HOURS" "$added" "$(date -u +%Y-%m-%dT%H:%MZ)" > "$P/BLOCKED.md"
   fi
   if [[ -s $P/BLOCKED.md ]]; then
