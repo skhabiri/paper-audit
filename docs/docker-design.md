@@ -7,8 +7,8 @@ Mac). `v0.2` adds an entry script (a program given as the first argument runs in
 (2026-12-13). `v0.3` (2026-12-14) carries the current `audit.sh` and level prompts, including the step that
 stops background jobs before `/exit`. `v0.4` (2026-12-14, commit 4c1db64) adds unattended L2/L3: the brief, the rule settled
 before L2 by a bounded author-reviewer loop, the data check, and the memory rules. `v0.5` (2026-12-14, commit ae45e55) adds the negotiation of review and data-check points, `--extend`,
-`--redo` with reuse of earlier results, the setup skill, and `/usr/bin/time`. After v0.5 (not yet in a published image): `--redo` and
-`--accept-rule` were replaced; a level runs fresh or, with `--reuse`, builds on earlier work, in both modes;
+`--redo` with reuse of earlier results, the setup skill, and `/usr/bin/time`. `v0.6` (2026-12-14, commit d0bb8d8) replaces `--redo` and
+`--accept-rule`: a level runs fresh or, with `--reuse`, builds on earlier work, in both modes;
 a stopped unattended run prints the `--reuse` command that continues it; the agents always settle the L3 rule in unattended runs. Not done: `--gpus` in `docker-audit.sh`, a `-cuda-devel` variant. Phase 3 not started.
 
 ## 1. Goal
