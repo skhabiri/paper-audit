@@ -7,7 +7,11 @@ the version it is at (`v0.7`), or the version it builds on (`v0.7-3-g…`, three
 be newer than that image, or build the image from the clone). Design notes: [docs/autonomy-design.md](docs/autonomy-design.md),
 [docs/docker-design.md](docs/docker-design.md).
 
-## v0.7 (2026-12-15, commit 165e135)
+The history was rewritten on 2026-12-15 to remove co-author lines from commit messages. Commit IDs changed, the
+files did not; the IDs below are the new ones. Images built before that date name the old commit in their build
+labels.
+
+## v0.7 (2026-12-15, commit adf0bfa)
 
 - A wall-clock `BLOCKED.md` says to rerun with `--reuse` to continue (without it, the level starts fresh). In
   v0.6 only the stop message said so.
@@ -19,7 +23,7 @@ be newer than that image, or build the image from the clone). Design notes: [doc
 - Tested end to end with real agents on 2604.17560 with a shortened brief: the rule settled by agents, the Docker
   restart that resumed, a fresh L3, and a wall-clock stop continued with `--reuse`.
 
-## v0.6 (2026-12-14, commit d0bb8d8)
+## v0.6 (2026-12-14, commit bef429b)
 
 - **Fresh or `--reuse`, chosen by the command, in both modes.** Without `--reuse` a level runs from its start
   (its earlier file and the later levels go to `logs/`; for L3, the rule is written again). With `--reuse` it
@@ -30,7 +34,7 @@ be newer than that image, or build the image from the clone). Design notes: [doc
   removed (ignored, with a warning). To decide the rule yourself, run L3 interactively; the script offers to
   record that approval when the session ends.
 
-## v0.5 (2026-12-14, commit ae45e55)
+## v0.5 (2026-12-14, commit 579c509)
 
 - The review and data-check points are negotiated: the author accepts, counters or disputes with evidence; the
   agent that raised the point judges and may rule; a ledger (`points.md`) tracks each point.
@@ -38,7 +42,7 @@ be newer than that image, or build the image from the clone). Design notes: [doc
 - `--redo` with reuse of earlier results (`meta.json` per result folder); a modes table in the README; the setup
   skill (`skills/paper-audit/SKILL.md`); `/usr/bin/time` in the image.
 
-## v0.4 (2026-12-14, commit 4c1db64)
+## v0.4 (2026-12-14, commit fe5dd21)
 
 - Unattended L2/L3 (`--unattended`): a brief you approve (`--approve brief`, or `--accept-defaults`), working
   defaults fitted to the machine, free by default ($0 compute, $0 agent spend), a wall clock per level run.
@@ -47,6 +51,6 @@ be newer than that image, or build the image from the clone). Design notes: [doc
 
 ## Earlier images
 
-`v0.3` (2026-12-14, commit 0016e62): the current `audit.sh` and level prompts, with the step that stops background
-jobs before `/exit`. `v0.2` (2026-12-13, commit bbd2422): an entry script and `gpu-check`. `v0.1` (2026-12-13,
-commit b7bc785): the first published image. These predate unattended runs.
+`v0.3` (2026-12-14, commit 5a30fd7): the current `audit.sh` and level prompts, with the step that stops background
+jobs before `/exit`. `v0.2` (2026-12-13, commit 6c5c73c): an entry script and `gpu-check`. `v0.1` (2026-12-13,
+commit 4db7e31): the first published image. These predate unattended runs.
