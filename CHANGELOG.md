@@ -13,6 +13,11 @@ labels.
 
 ## Unreleased
 
+- **Lor compute runbook rewritten and smoke-tested.** Lor bills whole nodes, so the runbook asks for the whole node
+  and runs work in parallel, one process per GPU. GPU instances are driven with `instance ssh` and `instance cp`; the
+  container runs as root with `/usr/local/bin` missing from PATH. Tested once on 8 H100s from the `v0.8` image ($1.06);
+  not yet used in an audit.
+
 - **Report keeps a verdict's qualifiers.** The report copies each L3 verdict with the code it was tested on and the
   setting it is limited to, in the summary table as well as the claim's section. In the code-version rerun, the
   summary table had dropped "(paper-era 8b34e6a)". Not yet run; the Docker image gets it with the next version.

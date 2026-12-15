@@ -1076,7 +1076,8 @@ Not tested yet:
 | Part | Status | What is missing |
 |---|---|---|
 | Unattended runs **at a paper's full scale** (its GPU and sizes) | 🟡 planned | a GPU run; the runs so far were on CPU or reduced in scale ([docs/autonomy-design.md](docs/autonomy-design.md), section 8) |
-| Compute targets `ssh`, `lor`, `aws`, `azure`, `gcp` | 🟡 instructions written, not run yet | an audit run on each |
+| Compute target `lor` | 🟡 smoke-tested: 8 H100s in parallel from the `v0.8` image, $1.06 ([runbook](compute/lor.md)) | an audit run |
+| Compute targets `ssh`, `aws`, `azure`, `gcp` | 🟡 instructions written, not run yet | an audit run on each |
 | An audit on a GPU **inside Docker** | 🟡 | the image found and used a GPU (`gpu-check`), but no audit ran there |
 | Linux outside Docker; Windows (WSL, Git Bash) | 🟡 | a run of `audit.sh` directly on those systems |
 | **Agents other than Claude Code** | ⛔ not supported | see [Which agent and model](#which-agent-and-model) |
@@ -1276,7 +1277,7 @@ To see what the agent did in any level, open its log in `papers/<id>/logs/`. Eac
 - L2/L3 can need GPUs, datasets and time the paper does not mention. L1's "For L2" section estimates this first.
 - The compute runbooks are instructions, not automation: provider consoles, GPU names and CLI flags change.
   Only `local` (the DC paper), `runpod` (the bilevel paper) and `colab` (the Hawkes paper, free T4) have been run
-  end to end; `ssh`, `lor`, `aws`, `azure` and `gcp` have not. The agent checks the provider's current help before running a command, and asks
+  end to end; `lor` has passed a GPU smoke test, not an audit; `ssh`, `aws`, `azure` and `gcp` have not been run. The agent checks the provider's current help before running a command, and asks
   before anything that costs money.
 - Audits that reach L2 or L3 commit results files, so a push can be several MB. If `git push` fails over HTTPS with
   `HTTP 400` / `RPC failed`, raise git's upload buffer for this repository and push again:
