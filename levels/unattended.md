@@ -12,7 +12,10 @@ any step above that says to tell me, show me or wait for my OK:
    `{{P}}/BLOCKED.md`: what you were doing, the question, the options with their cost, and what is already done.
    Then stop every background job and end your turn. Partial results stay in `results/` and `logs/`.
 3. **Never edit** `{{P}}/brief.md`, `{{P}}/L3_rule.md`, anything under `approvals/`, or files outside `{{P}}/`.
-   Never run `audit.sh`. Never start anything that costs money.
+   Never run `audit.sh`. Never start anything that costs money, except Lor GPU instances when the brief's target
+   is `lor`: start them only with `compute/lor-guard.sh {{P}} create ...` (it checks the money cap and sets the
+   machine's lifetime; see `compute/lor.md`), never with `lor compute instance create` or `lor compute create`
+   directly. If the guard refuses, block. Stop each instance as soon as its work is copied back.
 4. **Quick before full.** Run `work/run.sh quick` first. Start `full` only if quick succeeded and its time,
    scaled up, fits the brief's wall-clock cap with margin; otherwise reduce as the brief allows, or block.
 5. **The script enforces the caps** (agent spend and wall clock). If you are cut off, the run counts as blocked,

@@ -348,8 +348,13 @@ if (( ${#CLAIMS[@]} )); then  # claims you want covered; L0 must include them (r
   [[ -s $P/L0_read.md ]] && warn "new --claim given but L0 is already done; delete $P/L0_read.md and $P/L1_code.md to include it."
 fi
 
-# --- Unattended L2/L3: only in a container, only on targets that cost nothing (phase A) ------------------------
+# --- Unattended L2/L3: in a container, on targets that cost nothing; or on Lor, outside it, within the money cap --
 if (( UNATTENDED )) && [[ $LEVEL == L2 || $LEVEL == L3 ]] && (( ! REPORT_ONLY )); then
+  if [[ $COMPUTE == lor ]]; then  # the lor command and its sign-in are on this machine, not in the image
+    in_container && die "--unattended --compute lor runs outside Docker: the image has no lor command or sign-in." \
+      "Use: ./audit.sh $SRC --level $LEVEL --compute lor --unattended --no-container"
+    command -v lor > /dev/null || die "the lor command was not found. Install it and sign in (lor login) first."
+  fi
   if ! in_container; then
     (( NO_CONTAINER )) || die "--unattended runs L2/L3 commands nobody approves, so it runs in Docker by default." \
       "Use: ./docker-audit.sh $SRC --level $LEVEL --unattended" \
@@ -357,8 +362,8 @@ if (( UNATTENDED )) && [[ $LEVEL == L2 || $LEVEL == L3 ]] && (( ! REPORT_ONLY ))
       "./audit.sh $SRC --level $LEVEL --unattended --no-container"
     warn "--no-container: the agent runs commands without approval, with access to your user account's files."
   fi
-  [[ $COMPUTE == local || $COMPUTE == ssh ]] || die "--unattended supports --compute local and ssh only for now." \
-    "Paid targets need a spending cap and a machine lifetime first (docs/autonomy-design.md, phase C)." \
+  [[ $COMPUTE == local || $COMPUTE == ssh || $COMPUTE == lor ]] || die "--unattended supports --compute local, ssh and lor only for now." \
+    "Other paid targets need a spending cap and a machine lifetime first (docs/autonomy-design.md, phase C)." \
     "Run $COMPUTE interactively: drop --unattended."
 fi
 
@@ -577,7 +582,7 @@ brief_caps() {  # read the caps of the approved brief
       "Use a Claude plan instead: unset ANTHROPIC_API_KEY and export CLAUDE_CODE_OAUTH_TOKEN (from 'claude setup-token')," \
       "or set '- agent cap (tokens): \$<n>' in the brief, approve it again, and rerun to allow API spending."
   fi
-  awk -v m="$MONEY" 'BEGIN{exit !(m == 0)}' || die "the brief allows \$$MONEY of paid compute; unattended runs allow \$0 for now." \
+  awk -v m="$MONEY" 'BEGIN{exit !(m == 0)}' || [[ $COMPUTE == lor ]] || die "the brief allows \$$MONEY of paid compute; unattended runs allow it only on --compute lor for now." \
     "Set '- money cap (compute): \$0' and approve the brief again, or run L2/L3 interactively."
 }
 
@@ -648,6 +653,12 @@ instructions on earlier work allow (fresh or reuse)."
   kill -TERM -- -"$pid" 2> /dev/null || true   # background jobs the agent left running
   kill -TERM -- -"$dog" 2> /dev/null || true
   wait "$dog" 2> /dev/null || true
+  if [[ $COMPUTE == lor && -s $P/logs/lor_instances.tsv ]]; then  # machines the run left running, and their cost
+    compute/lor-guard.sh "$P" stop-all 2>&1 | sed 's/^/        /' || true
+    local usd; usd=$(compute/lor-guard.sh "$P" spend 2> /dev/null || echo "?")
+    note "$name${ROUND:+ round $ROUND}: Lor compute spent so far \$$usd of the \$$MONEY money cap ($P/logs/lor_instances.tsv)"
+    echo "[lor] spent so far: \$$usd of \$$MONEY"
+  fi
   rm -f "$P/.run_active"
   local added; added=$(extend_hours "$n0")
   awk -v e="$added" 'BEGIN{exit !(e > 0)}' && note "$name${ROUND:+ round $ROUND}: wall clock was extended by a person by $added h (--extend)"

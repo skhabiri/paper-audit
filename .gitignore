@@ -12,3 +12,10 @@ papers/*/colab_results_*.tar.gz
 papers/*/results/**/*.pkl
 papers/*/previous_work.md
 papers/*/.run_active
+papers/*/bundle/
+papers/*/data/
+papers/*/work/mac_env/
+papers/*/work/mac_check_out/
+papers/*/results/**/*.tgz
+papers/*/results/**/hashes_train45k.csv
+papers/*/work/code_*/

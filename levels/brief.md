@@ -24,7 +24,9 @@ Compute target `{{COMPUTE}}`, GPU requested: `{{GPU}}`.
    and whether a bound is inclusive or exclusive (`n < max` vs `n <= max`). A flag that silently skips a case is
    the most common brief error.
 4. **Defaults for the caps: free.** Compute $0 and agent spend $0 (the agent runs on the human's Claude plan,
-   with no API billing), wall clock 4 h per level run. Never raise the money caps; only the human may. Raise the wall clock only if a
+   with no API billing), wall clock 4 h per level run. On target `lor`, compute is paid: propose a money cap
+   instead, from your estimate (whole nodes x node price x hours, `compute/lor.md`) plus a margin for a rerun, and
+   show the arithmetic in a comment. Never raise the agent cap; only the human may. Raise the wall clock only if a
    selected claim needs it at the smallest scale that can still show the effect, and say why. Never above 12 h.
 5. **Blockers and allowed changes:** list what could block an unattended run (gated datasets that need a token or
    a licence, missing code, memory) and what the agent may change without asking, and when.
@@ -36,8 +38,8 @@ Compute target `{{COMPUTE}}`, GPU requested: `{{GPU}}`.
    For a claim left out (`[ ]`), the best match says what would let it run. Where the default already matches the
    paper, write `# best match: this` so the human can see nothing better is on offer. The best match is never
    selected by default: the human chooses it by editing the line and approving the brief. If it needs a
-   paid or browser target (runpod, lor, aws, azure, gcp, colab), say that unattended runs allow only local and
-   ssh, so it needs the interactive route or a machine the human starts and reaches by ssh.
+   paid or browser target (runpod, aws, azure, gcp, colab), say that unattended runs allow only local, ssh and
+   lor, so it needs the interactive route, Lor, or a machine the human starts and reaches by ssh.
 7. **Test the code the claim is about.** If L1's "Code version" names a paper-era commit different from the
    pinned one, the paper's numbers came from the paper-era code, and a later commit changed code a claim depends
    on. For each selected claim it affects, set `code: both` by default: run the paper-era commit (the code behind
@@ -71,10 +73,10 @@ Approve: ./audit.sh {{ID}} --approve brief   (or run with --accept-defaults to t
 - later commits that change a selected claim's code: <sha subject (C<n>)>, or "none"
 
 ## Compute
-- target: {{COMPUTE}}          # unattended options: local | ssh <host> (colab, runpod, lor, aws, azure, gcp: interactive only)
+- target: {{COMPUTE}}          # unattended options: local | ssh <host> | lor (colab, runpod, aws, azure, gcp: interactive only)
 - machine: <the detected machine, in a few words>
 - GPU: <what the runs use: none (CPU) / Apple GPU (MPS) / the NVIDIA model>   # best match: <the paper's GPU, where to get it, $/h>
-- money cap (compute): $0
+- money cap (compute): $0      # lor: $<n>, from the estimate: <nodes> x <node $/h> x <h> (+ margin)
 - agent cap (tokens): $0        # $0 = free: Claude plan only, no API billing; $<n> allows API spending up to n per level run
 - wall clock: 4 h               # per level run; options: 1 | 4 | 8 | 12. best match: <hours the paper's full setting needs>
 
@@ -85,11 +87,12 @@ Approve: ./audit.sh {{ID}} --approve brief   (or run with --accept-defaults to t
 - <change> when <condition>     # for example: 5 seeds -> 3 if quick shows one seed takes over 20 min
 
 ## Not allowed
-- Editing this brief, L3_rule.md or anything outside {{P}}/; paid compute; tuning the authors' method until it matches.
+- Editing this brief, L3_rule.md or anything outside {{P}}/; paid compute beyond the money cap, or started other than through `compute/lor-guard.sh`; tuning the authors' method until it matches.
 ```
 
 The brief does not write the L3 pass/fail rules: a separate step writes them to `{{P}}/L3_rule.md` (never
 `L3_test.md`) before L2 runs. Describe the L3 test idea only.
 
-`money cap (compute)` stays `$0`: unattended runs do not start paid machines. Keep the `[x]`/`[ ]` marks, the `# best match:` comments and the
+`money cap (compute)` stays `$0` unless the target is `lor`: unattended runs start paid machines only on Lor,
+only through `compute/lor-guard.sh`, and only within the cap the human approves. Keep the `[x]`/`[ ]` marks, the `# best match:` comments and the
 `can show / cannot show` lines: the report uses them to say how strong each verdict can be.

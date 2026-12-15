@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Start, stop and account for Lor GPU instances inside an approved brief's money cap (unattended runs).
+#   compute/lor-guard.sh <paper folder> create --cluster <name|id> --tier preemptible|nonpreemptible --hours <h>
+#                        --name <short-name> --resources '<json>' --spec '<json>' [other lor flags, e.g. --egress-allow h]
+#   compute/lor-guard.sh <paper folder> stop-all     stop every instance this paper started that is still running
+#   compute/lor-guard.sh <paper folder> spend        print what the paper's instances have cost so far (USD)
+# The cap check is conservative: a new instance's worst case (whole nodes x node price x hours) plus what earlier
+# instances cost (or their worst case while they run) must fit in the brief's '- money cap (compute): $<n>'.
+# Every instance gets --expires-at now + hours, so Lor releases it even if nobody comes back.
+# Lor still shows its own approval card with the cost; the agent cannot approve it.
+set -uo pipefail
+die() { echo "[lor-guard] $*" >&2; exit 2; }
+[[ $# -ge 2 ]] || die "usage: $0 <paper folder> create|stop-all|spend ..."
+P=$1; cmd=$2; shift 2
+[[ -f $P/brief.md ]] || die "$P/brief.md not found"
+LEDGER=$P/logs/lor_instances.tsv; mkdir -p "$P/logs"
+command -v lor > /dev/null || die "the lor command was not found (sign in with 'lor login' outside the run)"
+
+field() { grep -o "\"$1\": *\"[^\"]*\"" | head -1 | sed -E 's/.*: *"([^"]*)"/\1/'; }
+uuid() { uuidgen 2>/dev/null | tr 'A-Z' 'a-z' || cat /proc/sys/kernel/random/uuid; }
+state_of() { lor compute instance get --gpu-instance-id "$1" 2>/dev/null | field state; }
+spent_of() { lor compute instance get --gpu-instance-id "$1" 2>/dev/null | grep -A3 '"spend"' | field amount; }
+ended() { [[ $1 =~ CANCELLED|SUCCEEDED|FAILED|EXPIRED|ENDED|TERMINATED ]]; }
+
+committed() {  # USD already spent or still at risk by this paper's instances
+  local total=0 id est st amt
+  [[ -s $LEDGER ]] || { echo 0; return; }
+  while IFS=$'\t' read -r id _ _ _ _ est _; do
+    [[ $id == id || -z $id ]] && continue
+    st=$(state_of "$id"); amt=$(spent_of "$id")
+    if ended "$st"; then total=$(awk -v t="$total" -v a="${amt:-0}" 'BEGIN{print t + a}')
+    else total=$(awk -v t="$total" -v e="$est" -v a="${amt:-0}" 'BEGIN{print t + (e > a ? e : a)}'); fi
+  done < "$LEDGER"
+  echo "$total"
+}
+
+case $cmd in
+  create)
+    cluster="" tier="" hours="" name="" res="" spec="" extra=()
+    while [[ $# -gt 0 ]]; do
+      case $1 in
+        --cluster) cluster=$2; shift 2 ;; --tier) tier=$2; shift 2 ;; --hours) hours=$2; shift 2 ;;
+        --name) name=$2; shift 2 ;; --resources) res=$2; shift 2 ;; --spec) spec=$2; shift 2 ;;
+        --expires-at|--request-key) die "$1 is set by this script" ;;
+        *) extra+=("$1"); shift ;;
+      esac
+    done
+    [[ -n $cluster && -n $hours && -n $name && -n $res && -n $spec ]] || die "create needs --cluster --tier --hours --name --resources --spec"
+    [[ $tier == preemptible || $tier == nonpreemptible ]] || die "--tier must be preemptible or nonpreemptible"
+    awk -v h="$hours" 'BEGIN{exit !(h > 0 && h <= 24)}' || die "--hours must be between 0 and 24"
+    cap=$(sed -nE 's/^- money cap[^0-9]*([0-9]+(\.[0-9]+)?).*/\1/p' "$P/brief.md" | head -1)
+    [[ -n $cap ]] || die "no '- money cap (compute): \$<n>' line in $P/brief.md"
+    # node price from the cluster table: '<name> <id> <n>x <GPU> ... <non> / <pre> ...'
+    row=$(lor compute clusters --table 2>/dev/null | awk -v c="$cluster" '$1 == c || $2 == c')
+    [[ -n $row ]] || die "cluster '$cluster' not in 'lor compute clusters --table'"
+    gpn=$(echo "$row" | grep -oE '[0-9]+x ' | head -1 | tr -d 'x ')
+    prices=$(echo "$row" | grep -oE '(-|[0-9]+\.[0-9]+) / [0-9]+\.[0-9]+' | head -1)
+    non=${prices%% /*}; pre=${prices##*/ }
+    price=$([[ $tier == preemptible ]] && echo "$pre" || echo "$non")
+    [[ $price =~ ^[0-9.]+$ && -n $gpn ]] || die "no $tier price for '$cluster' (row: $row)"
+    workers=$(echo "$res" | grep -oE '"workers" *: *[0-9]+' | grep -oE '[0-9]+$'); workers=${workers:-1}
+    est=$(awk -v p="$price" -v g="$gpn" -v h="$hours" -v w="$workers" 'BEGIN{printf "%.2f", p * g * h * w}')
+    used=$(committed)
+    if awk -v u="$used" -v e="$est" -v c="$cap" 'BEGIN{exit !(u + e > c)}'; then
+      echo "[lor-guard] refused: worst case \$$est ($workers node(s) x $gpn GPUs x \$$price/GPU-h x $hours h) + \$$used already committed > money cap \$$cap" >&2
+      exit 3
+    fi
+    if date -u -v+1M +%s > /dev/null 2>&1; then exp=$(date -u -v+"$(awk -v h="$hours" 'BEGIN{printf "%d", h*60}')"M +%Y-%m-%dT%H:%M:%SZ)
+    else exp=$(date -u -d "+$(awk -v h="$hours" 'BEGIN{printf "%d", h*60}') minutes" +%Y-%m-%dT%H:%M:%SZ); fi
+    echo "[lor-guard] worst case \$$est, committed \$$used, cap \$$cap; expires $exp; waiting for approval in the Lor app" >&2
+    out=$(lor compute instance create --request-key "$(uuid)" --name "$name" --cluster "$cluster" --tier "$tier" \
+      --expires-at "$exp" --resources "$res" --spec "$spec" "${extra[@]+"${extra[@]}"}" 2>&1); rc=$?
+    echo "$out"
+    id=$(echo "$out" | field gpu_instance_id)
+    [[ -n $id ]] || { echo "[lor-guard] no instance was created (declined, or an error above)" >&2; exit $(( rc ? rc : 4 )); }
+    [[ -s $LEDGER ]] || printf 'id\tname\tcluster\ttier\thours\tworst_case_usd\tcreated\n' > "$LEDGER"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$name" "$cluster" "$tier" "$hours" "$est" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$LEDGER"
+    ;;
+  stop-all)
+    [[ -s $LEDGER ]] || exit 0
+    while IFS=$'\t' read -r id name _; do
+      [[ $id == id || -z $id ]] && continue
+      st=$(state_of "$id")
+      if [[ -n $st ]] && ! ended "$st"; then
+        lor compute instance stop --request-key "$(uuid)" --gpu-instance-id "$id" > /dev/null 2>&1 \
+          && echo "[lor-guard] stopped $name ($id), was $st" || echo "[lor-guard] could not stop $name ($id): stop it in the Lor app" >&2
+      fi
+    done < "$LEDGER" ;;
+  spend)
+    [[ -s $LEDGER ]] || { echo 0; exit 0; }
+    total=0
+    while IFS=$'\t' read -r id _; do
+      [[ $id == id || -z $id ]] && continue
+      total=$(awk -v t="$total" -v a="$(spent_of "$id")" 'BEGIN{print t + (a == "" ? 0 : a)}')
+    done < "$LEDGER"
+    printf '%.2f\n' "$total" ;;
+  *) die "unknown command '$cmd' (create, stop-all, spend)" ;;
+esac

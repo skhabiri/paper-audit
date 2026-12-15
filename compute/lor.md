@@ -1,8 +1,10 @@
 # Compute target: lor (Mirendil's Lor Compute)
 
 Lor Compute runs GPU work on the organization's clusters through the `lor` command line tool (signed in with
-`lor login`). Every run needs approval on a card in the Lor app, which shows cluster, GPU type, count, tier,
-estimated time and cost; the `lor` command waits until the user answers. Check `lor compute <verb> --help` before
+`lor login`). Runs started from your own terminal under your `lor login` start **without** an approval card
+(seen 2026-12-15, Auto-approve off): Lor treats them as you acting. The card is for runs a Lor agent starts. So
+for paper-audit the cap, the expiry time and stopping are the safeguards. Lor's Main Chat does flag a machine whose
+GPUs sit idle for 10 minutes and asks whether to stop it: answer no while a run is setting up. Check `lor compute <verb> --help` before
 each command: the tool changes, and its help is the reference.
 
 ## Before anything runs
@@ -42,6 +44,13 @@ each command: the tool changes, and its help is the reference.
   `--internet` only when the hosts cannot be listed.
 - **Files:** `lor compute instance cp <local> <id>:<path>` and back. Bundle `work/` and the code as one archive, check
   its sha256 on both sides, and copy results back into `{{P}}/results/` before stopping the instance.
+- **Data:** do not download datasets on a running node if you can avoid it, and do not send them as one large file.
+  Seen 2026-12-15: CIFAR-100 (161 MB) from cs.toronto.edu to asia-south-1 took 34 min at about 85 KB/s (the node
+  billed all along; `www.cs.toronto.edu` also redirects to `cave.cs.toronto.edu`, which must be allowed too), and one
+  165 MB `instance cp` from a Mac dropped after 10 min ("SSH channel closed"). What worked: download on the Mac before
+  the instance starts, split into about 12 MB chunks, send the chunks in parallel (14 chunks in under 3 min), and check
+  the sha256 of the joined file on the node. Send code and data as separate archives so a failed data upload does not
+  hold up the environment install.
 - **Secrets:** `lor compute secret create`, referenced in `secretRefs`; never in the bundle, env or command.
 
 ## Tested (2026-12-15, smoke test)
@@ -50,6 +59,31 @@ One preemptible 8x H100 node (asia-south-1), image `paper-audit:v0.8` by digest,
 about 5 minutes from approval to running; torch 2.7.1 (CUDA 12.6) installed in 8 s; one fp16 process per GPU with
 `CUDA_VISIBLE_DEVICES=<i>`, all 8 at 100 % and 645-654 TFLOPS each, the same as one GPU alone (652); `cp` both
 ways (`-r` for a folder) with matching sha256. Billed $1.06 for 0.53 GPU-hours (about 4 minutes of the node).
+
+## Tested (2026-12-15, first audit: 2605.04230 LLQR, L2 and L3 unattended)
+
+Three preemptible 8x H100 instances in asia-south-1, all through `lor-guard.sh`, total $34.80 of a $45 cap: L2's
+first instance blocked on the data host and was stopped by the agent ($2.93); L2 ran 10 x 200-epoch ResNet-18 runs
+in one 26-minute wave ($19.34); L3 ran 10 more ($12.53). Each instance was stopped by the agent right after the
+copy-back; `audit.sh`'s `stop-all` found nothing left. No preemption. Per-GPU use was about 20-100 % (the job is
+small for an H100: the input pipeline and dispatch keep it waiting). The report is `papers/2605.04230/report.md`.
+
+## Unattended runs (`--unattended --no-container`)
+
+- The brief's `money cap (compute)` is the limit. Start instances only with the guard, from the paper-audit folder:
+  `compute/lor-guard.sh {{P}} create --cluster <name> --tier preemptible --hours <h> --name <name> --resources '<json>'
+  --spec '<json>' [--egress-allow <host> ...]`. It refuses when the worst case (whole nodes x node price x hours)
+  plus what earlier instances cost would pass the cap, sets `--expires-at` to now + hours (Lor releases the machine
+  then, whatever happens to the run), and records the instance in `{{P}}/logs/lor_instances.tsv`. Exit 3 = refused
+  by the cap: block, do not retry with fewer hours to squeeze under it unless the brief allows that scale.
+- No approval card appears for these instances (see the top of this file), so nothing waits for the human: the
+  guard's cap check and the expiry time are the limits. Ask for one instance for the whole level where you can (a
+  node holds 8 GPUs), not one per job. Leave room in the cap for one blocked attempt: the guard counts what earlier
+  instances cost, so a $48 retry after a $2.93 failure needs a cap of $51 or more.
+- `compute/lor-guard.sh {{P}} stop-all` stops every instance the paper started; `spend` prints their cost so far.
+  `audit.sh` runs both when each L2/L3 run ends, so a machine the agent forgot is stopped.
+- The guard is the agreed route, not a wall: the `lor` command can start machines directly, with no card. If the
+  agent ignored the guard, only the instructions, Lor's idle-machine message and your credit would limit it.
 
 ## Stop and record
 

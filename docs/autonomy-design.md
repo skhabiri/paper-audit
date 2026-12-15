@@ -7,9 +7,9 @@ resume) and in a locally built image (read-only approvals). Since then, run with
 L3 on 2605.15018 (GPASV) and two DC reruns (2604.17560), all on 2026-12-14, and shortened end-to-end tests of the
 v0.6 and v0.7 images on 2604.17560 (2026-12-15: rule settled by agents, a Docker restart that resumed, a fresh
 L3, a wall-clock stop continued with `--reuse`). Phase A comparison with an interactive audit done on 2026-12-15
-(Hawkes, same scale, CPU; result in section 8); not yet done at a paper's full scale (GPU).
+(Hawkes, same scale, CPU; result in section 8); at a paper's full scale on GPUs once: LLQR 2605.04230 on Lor, 2026-12-15 (L2 and L3, 0 human touches after the brief edits).
 Phase B: the review pass (3.6) is built, as the negotiation described below; notifications (3.8) are not.
-Phases C and D not started. Versions: `CHANGELOG.md`. Tool versions checked: Claude Code 2.1.346 (`claude -p` has `--max-budget-usd`,
+Phase C: started with `lor` (2026-12-15, the LLQR audit at full scale on GPUs); other paid targets not started. Phase D not started. Versions: `CHANGELOG.md`. Tool versions checked: Claude Code 2.1.346 (`claude -p` has `--max-budget-usd`,
 `--permission-mode`, `--allowedTools`; no `--max-turns` is listed), macOS has no `timeout`.
 
 How phase A differs from the proposal below, decided while building it:
@@ -206,7 +206,8 @@ approved brief.
 |---|---|---|
 | `local` | yes | no money; wall clock only |
 | `ssh` (a machine the human started) | yes | no money spent by the agent |
-| `runpod`, `lor`, `aws`, `azure`, `gcp` | yes, with a cap and a TTL | they have command line tools and APIs; this is Docker phase 3 |
+| `lor` | yes, outside Docker (2026-12-15) | `compute/lor-guard.sh` checks the cap and sets the expiry; no Lor approval card for runs from the human's own sign-in. Used for the LLQR audit (2605.04230), $34.80 |
+| `runpod`, `aws`, `azure`, `gcp` | yes, with a cap and a TTL | they have command line tools and APIs; this is Docker phase 3 |
 | `colab` | no | needs the human's browser and Google sign-in |
 
 L1 says in the brief which targets fit the paper; `audit.sh` refuses `--unattended` with `colab`.
