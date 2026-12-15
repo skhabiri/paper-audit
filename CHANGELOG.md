@@ -11,6 +11,12 @@ The history was rewritten on 2026-12-15 to remove co-author lines from commit me
 files did not; the IDs below are the new ones. Images built before that date name the old commit in their build
 labels.
 
+## Unreleased
+
+- **Report keeps a verdict's qualifiers.** The report copies each L3 verdict with the code it was tested on and the
+  setting it is limited to, in the summary table as well as the claim's section. In the code-version rerun, the
+  summary table had dropped "(paper-era 8b34e6a)". Not yet run; the Docker image gets it with the next version.
+
 ## v0.8 (2026-12-15, commit 3ecf74e)
 
 - **Code version** (from the phase A comparison, `docs/autonomy-design.md` section 8). L1 dates the authors' code

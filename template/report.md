@@ -11,7 +11,7 @@
 ## 1. Summary
 | Claim | Verdict | Concerns | Level |
 |---|---|---|---|
-| C1: <one-line name> | <holds / does not hold / inconclusive / not tested> | <flags, or "none found"> | <L0-L3> |
+| C1: <one-line name> | <holds / does not hold / inconclusive / not tested>, <with L3's qualifiers: the code tested and the setting> | <flags, or "none found"> | <L0-L3> |
 
 <Two or three sentences: what the paper claims, what the audit found, and how much to trust it.>
 
@@ -23,7 +23,7 @@
 - **Evidence:**
   | Setting | Paper | Measured | Source |
   |---|---|---|---|
-- **Verdict:** <verdict>, <strength: strong / moderate / weak, and why>
+- **Verdict:** <verdict, with L3's qualifiers>, <strength: strong / moderate / weak, and why>
 - **Where it holds:** <settings where the claim does hold, or "not tested">
 
 ## 3. Paper vs code

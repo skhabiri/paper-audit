@@ -8,6 +8,10 @@ Write the report for `{{P}}`.
    - A level that was not run is written as "not run" in the summary and its section says "Not run."
    - Verdicts use only: **holds**, **does not hold**, **inconclusive**, **not tested**. Without L3, a claim is
      "not tested" even if L0/L1 found strong flags; the flags go in the "Concerns" column.
+   - Copy each L3 verdict with its qualifiers, word for word, wherever it appears (the summary table and the
+     claim's section): the code it was tested on (e.g. "(paper-era 8b34e6a)", "(pinned code)") and the setting it
+     is limited to (e.g. "on CPU against a compiled loop"). A verdict without its code version can be read as a
+     verdict on code it was not tested on.
    - **How the run was approved:** {{APPROVAL_NOTE}} If a brief was accepted without review, say so in one plain
      sentence in the summary ("The scope and scale of L2/L3 were chosen by the agent and not reviewed by a
      person."). Where `{{P}}/brief.md` gives a claim's "cannot show" limit, state it next to that claim's verdict.
