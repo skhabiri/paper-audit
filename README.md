@@ -32,6 +32,7 @@ review. You get the same report every time, with an audit trail that traces ever
 |---|---|
 | 🎚️ **Choose how deep** | Four audit levels: claim extraction (L0), a code-to-paper consistency audit (L1), reproduction (L2) and a falsification test (L3), from minutes to hours. Stop at any level: each leaves a file you can read. |
 | 🤖 **Autonomous mode for a quick review** | An unattended, agentic pipeline takes a paper from reading to a tested report with one command, within the budget and time caps you set. |
+| 📚 **Batch mode: triage many papers, then test the best** | [`./batch.sh papers.txt`](#a-batch-of-papers) audits a list of papers, several at a time, each at its own level (`--level` on its line). It writes a summary table per paper and a ranking of every claim by testability, value and cost, so you pick what to test next. Papers already done are skipped, and one that fails does not stop the rest. See the [sample batch](batches/mixed-levels/summary.md). |
 | 👤 **Human-in-the-loop when you want to steer** | Interactive mode: you approve the plan, the hardware, the cost and the pass/fail rule, in a session with the agent. |
 | 📝 **A run spec with a free default and a best match** | Before an unattended run, a short brief (the run specification) lists what will run. The default is the simple, zero-cost option; next to it, the brief names the setting closest to the paper (its GPU, its full scale) with its time and cost, for a cost-aware choice. |
 | 🤝 **Multi-agent orchestration** | The pass/fail rule is pre-registered: written before any result exists. A reviewer agent challenges it (adversarial review) and the two negotiate every point in a tracked ledger, in a bounded number of rounds; a data-checker agent validates it against the reproduced data. The script orchestrates the turns. |
@@ -1459,7 +1460,8 @@ To see what the agent did in any level, open its log in `papers/<id>/logs/`. Eac
 | 🤖 [`levels/`](levels/) (unattended) | [`brief.md`](levels/brief.md), [`unattended.md`](levels/unattended.md), [`L3a_rule.md`](levels/L3a_rule.md), [`L3b_run.md`](levels/L3b_run.md), [`rule_review.md`](levels/rule_review.md), [`rule_revise.md`](levels/rule_revise.md), [`rule_close.md`](levels/rule_close.md), [`data_check.md`](levels/data_check.md), [`negotiation.md`](levels/negotiation.md) (see [Run L2 and L3 unattended](#run-l2-and-l3-unattended)); [`reuse.md`](levels/reuse.md), what a run may use from earlier runs (see [Resume or start clean](#resume-with---reuse-or-start-from-a-clean-slate)) |
 | 📋 [`template/report.md`](template/report.md) | the fixed layout every report follows |
 | 🖥 [`compute/`](compute/) | [`common.md`](compute/common.md), rules for any machine (cost approval, logs, stopping machines); one runbook per target: [`local`](compute/local.md), [`ssh`](compute/ssh.md), [`colab`](compute/colab.md), [`runpod`](compute/runpod.md), [`lor`](compute/lor.md), [`aws`](compute/aws.md), [`azure`](compute/azure.md), [`gcp`](compute/gcp.md) |
-| 📁 [`papers/`](papers/README.md) | one folder per audited paper; seven example audits |
+| 📁 [`papers/`](papers/README.md) | one folder per audited paper; ten example audits |
+| 📚 [`batch.sh`](batch.sh) · [`batches/`](batches/mixed-levels/summary.md) | batch mode: audit a list of papers; one folder per batch (summary and ranking) |
 | 🧭 [`skills/paper-audit/`](skills/paper-audit/SKILL.md) | an assistant skill that sets up this workspace and helps choose a run (see [Set up with an AI assistant](#set-up-with-an-ai-assistant)) |
 | 🐳 [`Dockerfile`](Dockerfile) · [`docker-audit.sh`](docker-audit.sh) · [`docker-entrypoint.sh`](docker-entrypoint.sh) · [`gpu-check.sh`](gpu-check.sh) | the optional Docker image, the script that runs [`audit.sh`](audit.sh) in it, its entry point, and `gpu-check` (is there a GPU, and can PyTorch use it) |
 | ✅ [`approvals/`](approvals/) | your approvals of briefs and L3 rules, one file per paper (written by `--approve`) |
@@ -1470,7 +1472,8 @@ To see what the agent did in any level, open its log in `papers/<id>/logs/`. Eac
 
 | File | Purpose | How it is used |
 |---|---|---|
-| [`audit.sh`](audit.sh) | The only command you run (see [How it works](#how-it-works-orchestration-script-agents-instructions)). | `./audit.sh <paper> [options]`, see [Usage](#usage). Edit `READ_TOOLS` / `CODE_TOOLS` near the end to change what the agent may do when it runs unattended. |
+| [`audit.sh`](audit.sh) | The command that audits one paper (see [How it works](#how-it-works-orchestration-script-agents-instructions)). | `./audit.sh <paper> [options]`, see [Usage](#usage). Edit `READ_TOOLS` / `CODE_TOOLS` near the end to change what the agent may do when it runs unattended. |
+| [`batch.sh`](batch.sh) | Runs `audit.sh` (or `docker-audit.sh`) on a list of papers. | `./batch.sh papers.txt [options]`, see [A batch of papers](#a-batch-of-papers). |
 | [`CLAUDE.md`](CLAUDE.md) | The agent's standing rules: where files go, never editing the authors' code, logging every run, quoting the paper, reproducing first, writing the rule before running. | Claude Code reads it automatically in every level. Edit it to change how strict the audit is. |
 | [`levels/checklist.md`](levels/checklist.md) | The warning signs (weak baselines, paper/code mismatches, numerics, weak statistics, ...), each with what to look for. | L0 flags them from the paper text; L1 confirms or clears them in the code. Add a row to teach the audit a new pattern. |
 | [`levels/L0_read.md`](levels/L0_read.md) | What L0 does and the exact shape of `L0_read.md`. | Sent to the agent by [`audit.sh`](audit.sh), with `{{P}}` and `{{ID}}` replaced by the paper's folder and ID. |
@@ -1478,12 +1481,13 @@ To see what the agent did in any level, open its log in `papers/<id>/logs/`. Eac
 | [`levels/L2_reproduce.md`](levels/L2_reproduce.md) | What L2 does (agree a plan with you, set up the environment, run the authors' code, compare numbers). | Same, in an interactive session where you approve each command. |
 | [`levels/L3_test.md`](levels/L3_test.md) | What L3 does (write the pass/fail rule, wait for your OK, build and run the test, apply the rule) and the shape of `L3_test.md`. | Same, interactive. |
 | [`levels/report.md`](levels/report.md) | How to fill in the report: only from the level files, keep the template's layout, fixed verdict words. | Run at the end of every call, or alone with `--report-only`. |
+| [`levels/batch_rank.md`](levels/batch_rank.md) | How the ranking agent ranks a batch's claims, and the shape of `ranking.md`. | Sent to the agent by [`batch.sh`](batch.sh) after a batch. |
 | [`template/report.md`](template/report.md) | The report layout, with `<...>` placeholders. | Copied into `papers/<id>/report.md` and filled in. Change it to change every future report. |
 | [`compute/common.md`](compute/common.md) | Rules for L2/L3 on any machine: check the GPU fits, never start anything paid without your OK, bound and record the cost, record the hardware, bring logs back, keep secrets out of files. | Read by the agent in L2 and L3. |
 | `compute/<target>.md` | How to start, reach, run on and stop one kind of machine, with its GPU names. | The agent reads the one chosen with `--compute`. Add a file to support a new provider. |
 | `papers/<id>/` | Everything about one paper. | Created by [`audit.sh`](audit.sh); see [Where the results go](#where-the-results-go). |
 
-[`audit.sh`](audit.sh) is the only program. Everything else is plain text, so you change the audit's behaviour by editing text.
+[`audit.sh`](audit.sh) is the program that audits a paper ([`batch.sh`](batch.sh) runs it on a list). Everything else is plain text, so you change the audit's behaviour by editing text.
 
 ## License
 
