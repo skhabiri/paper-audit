@@ -233,8 +233,12 @@ if (( STATUS )); then
     [[ $a == rule && $st == approved && -z $(approved_how rule) && $(review_state) == changes ]] && \
       line="$line; approved over the agent review's open points"
     [[ $a == rule && $st == draft && $(review_state) != none ]] && line="$line; agent review: $(review_state)"
-    [[ $st == changed ]] && line="$line: edited after approval, approve again"
-    [[ $st == draft ]] && line="$line: review it, then ./audit.sh $ID --approve $a"
+    if [[ $a == brief ]]; then
+      [[ $st == changed ]] && line="$line: edited after approval, approve again"
+      [[ $st == draft ]] && line="$line: review it, then ./audit.sh $ID --approve brief"
+    else   # the rule: unattended runs settle it by negotiation; a person may approve it instead
+      [[ $st == draft || $st == changed ]] && line="$line: the agents settle it in the next unattended run (or approve it yourself: ./audit.sh $ID --approve rule)"
+    fi
     echo "$line"
   done
   if [[ -s $P/rule_review.md ]]; then

@@ -39,10 +39,10 @@ The audit goes as deep as you ask, one level at a time:
 | **L0 Read** | Finds the paper's main claims, what each is compared against, and the warning signs in the text | minutes, no compute | none |
 | **L1 Code audit** | Finds the authors' code and checks whether it does what the paper says | under an hour, no GPU | none |
 | **L2 Reproduce** | Runs the authors' code and checks whether it gives the authors' numbers | hours, maybe a GPU | approve the plan and the commands |
-| **L3 Test** | Writes a pass/fail rule for each claim, then runs a fair test of it | hours to days | approve the rule before it runs |
+| **L3 Test** | Writes a pass/fail rule for each claim, then runs a fair test of it | hours to days | approve the rule before it runs (unattended: agents settle it) |
 
-L0 and L1 run on their own. L2 and L3 open an interactive session, because they spend compute and run code, so
-you stay in control:
+L0 and L1 run on their own. By default L2 and L3 open an interactive session, because they spend compute and run
+code, so you stay in control (to run them without a session, see [Run L2 and L3 unattended](#run-l2-and-l3-unattended)):
 
 - The first interactive session asks whether you trust the `paper-audit` folder. Answer yes; it is this repository.
 - The agent first proposes a plan (which results, on what hardware, how long, what it costs) and waits for your
@@ -60,8 +60,8 @@ hold, and how to rerun everything.
 ## Interactive or unattended: what applies in each
 
 L2 and L3 run in one of two modes. **Interactive** is the default: you sit in a Claude Code session and approve as
-it goes. **Unattended** (`--unattended`) runs without a session: you decide before the run, in files you approve,
-and the script enforces them. L0, L1 and the report run the same way in both. Each mode keeps its own controls;
+it goes. **Unattended** (`--unattended`) runs without a session: you decide before the run, in a brief you approve,
+the agents settle the test rule among themselves, and the script enforces the brief's caps. L0, L1 and the report run the same way in both. Each mode keeps its own controls;
 nothing from one is enforced in the other.
 
 | | Interactive (default) | Unattended (`--unattended`) |
@@ -92,6 +92,12 @@ A level that runs starts in one of two ways. Both modes use the same two:
 You choose with the command, in either mode, each time you start a level. You can switch modes between runs: an
 interactive run can build on unattended work, and the other way round.
 
+```bash
+./docker-audit.sh 2604.17560 --level L3 --unattended --accept-defaults   # an unattended L3
+./audit.sh 2604.17560 --level L3            # later: L3 again from its start, interactive, with your control
+./audit.sh 2604.17560 --level L3 --reuse    # or: continue it interactively, building on the unattended results
+```
+
 - **When the level has earlier work** and you leave out `--reuse`, the script says so before anything runs, and an
   interactive agent repeats it in its first message: stop (Ctrl-C, or `/exit`) and run the same command with
   `--reuse` to build on it instead.
@@ -105,23 +111,20 @@ interactive run can build on unattended work, and the other way round.
   the brief taken as drafted (`--accept-defaults`) or the rule the agents settled, the run resumes where it was
   (`logs/decision_<level>.txt` holds how the level started, until it finishes).
 
-```bash
-./docker-audit.sh 2604.17560 --level L3 --unattended --accept-defaults   # an unattended L3
-./audit.sh 2604.17560 --level L3            # later: L3 again from its start, interactive, with your control
-./audit.sh 2604.17560 --level L3 --reuse    # or: continue it interactively, building on the unattended results
-```
+What happens to the earlier work:
 
 - **What is set aside.** Files move to `logs/` with a `_prev_<time>` suffix, so the report never mixes a new level
   with an old one built on it. Running L2 again also sets aside the data check, and the whole of L3 if it was done
   (L3 then starts fresh, because its inputs changed). Earlier levels stay; they are the inputs. Nothing is deleted:
   `results/`, `work/` and `logs/` stay.
 - **Fresh means fresh.** A fresh level does not use results made before its start, except those the earlier levels
-  cite. If the run stops and continues, it uses what it made after its start.
+  cite. If `docker-audit.sh` restarts it (above), it uses what it made after its start. A later run with `--reuse`
+  builds on all of it.
 - **What the agent sees.** Before each L2/L3 run the script writes `papers/<id>/previous_work.md`: the earlier
   level runs with their modes, their environments, the set-aside files, and the result folders, each marked if it
   was made before the level's fresh start. `levels/reuse.md` tells the agent what it may use in this run.
-- **What counts as a match** (for `--reuse`). Each L2/L3 run records its environment
-  in `logs/env_<time>_<level>.txt`: where it ran (the Docker image and its ID, or this machine), the authors' code
+- **What counts as a match** (for `--reuse`). Each L2/L3 run records its environment in
+  `logs/env_<time>_<level>.txt`: where it ran (the Docker image and its ID, or this machine), the authors' code
   version, and the compute target and GPU. Each result folder gets a `meta.json` with that environment, the
   package versions (Python, PyTorch, CUDA...), the settings, the seeds and the rule's sha256. A result is reused
   only if all of these match what the run needs; the mode it came from does not matter.
@@ -466,9 +469,10 @@ step says what to choose and links to the details.
    to change it).
    - In your first message, say how far to go and how much you can spend, for example: "C1 only, one test, at most
      1 hour on this machine". Without this, the agent plans a test for every claim.
-   - The agent writes the pass/fail rule in `L3_test.md` and waits. **Approve it yourself, in that session**: it
+   - The agent writes the pass/fail rule in `L3_rule.md` and waits. **Approve it yourself, in that session**: it
      does not accept an approval passed on from somewhere else. After that, changes to the rule are dated
-     amendments.
+     amendments. When the session ends, the script asks whether to record your approval (`[y/N]`), so a later run
+     with `--reuse` starts from the same rule.
    - It runs the test, applies the rule exactly as written, and gives each claim **holds**, **does not hold** or
      **inconclusive**. Type `/exit` when `L3_test.md` is written, as in step 4.
 6. **Check the result.** Compare the verdict table in `report.md` with `L2_reproduce.md` and `L3_test.md`: every
@@ -537,8 +541,9 @@ step says what to choose and links to the details.
 | `--status` | show what is done, what waits for your approval, and any question from a stopped run | none |
 
 Earlier levels that are done are kept and used as inputs. The level you ask for runs from its start (its earlier
-file and the later ones go to `logs/`), or with `--reuse` builds on the earlier work. To rebuild only the report, use `--report-only`. `--compute`, `--gpu` and `--host` are
-saved in `papers/<id>/compute.txt`, so a later `--level L3` uses the same machine unless you give new values.
+file and the later ones go to `logs/`), or with `--reuse` builds on the earlier work. To rebuild only the report,
+use `--report-only`. `--compute`, `--gpu` and `--host` are saved in `papers/<id>/compute.txt`, so a later
+`--level L3` uses the same machine unless you give new values.
 
 ### Examples, using the four test papers
 
@@ -659,6 +664,14 @@ test rule and settle it among themselves, run without asking, and stop with a qu
 ./audit.sh 2604.01342 --status                         #    at any point: what is done, what waits for you
 ```
 
+Or, taking the brief as the agent drafts it, one command from the paper to the report:
+
+```bash
+./docker-audit.sh 2604.01342 --level L3 --unattended --accept-defaults
+```
+
+### The brief
+
 **Every line of the brief is a working default.** The script detects the machine (CPU cores, memory, GPU or
 Apple GPU, free disk; inside Docker, the container's limits) and the agent fits the brief to it: it selects
 (`[x]`) only the claims that can run there, lists the others unselected (`[ ]`) with the reason, reduces the
@@ -667,40 +680,34 @@ clock per level run, and **free**: $0 of compute and $0 of agent spend, meaning 
 and the script refuses to start if the run would be billed to an `ANTHROPIC_API_KEY`. To allow API spending, set
 `agent cap (tokens): $<n>` in the brief and approve it. Colab is never a default: it needs your browser.
 
-**The rule is written before L2**, so it is fixed before any result is seen (a preregistration): the report says
-so. After L2, a **data check** (`levels/data_check.md`) confirms the rule can be applied to the data L2 produced:
-every quantity it names exists, every gate can be met with the number of units there are, and L2's statements
-about the code are right. It reads field names, shapes and counts, never the outcomes the rule judges. It ends
-`Data check: OK` or `Data check: PROBLEMS`; problems are fixed by dated amendments to the rule, which the data
-checker and the rule's author negotiate (below).
-
 **Defaults and the best match.** Each default is the safe, free choice. Where it differs from the paper's own
 setup (its GPU, full scale, seeds), the brief adds a `# best match:` comment with the setting closest to the paper,
 its time and cost, and how to choose it (for example `--compute runpod --gpu "A100 80GB"`, which runs
 interactively). Nothing is chosen for you: edit the line and approve the brief to use it.
 
-**Skip reading the brief** with `--accept-defaults`. One command then goes from the paper to the report, with no
-stop unless something needs you:
+**Skipping the review of the brief** (`--accept-defaults`). The approval is recorded as `auto` in
+`approvals/<id>.txt`, `--status` shows "as drafted, not reviewed", and the report says that the scope and scale
+were chosen by the agent and not reviewed by a person, and gives each claim's "cannot show" limit next to its
+verdict. `--accept-defaults` only takes a brief that was never approved. In Docker, the brief is drafted inside the
+container and approved by `docker-audit.sh` on your machine, which then starts the container again.
 
-```bash
-./docker-audit.sh 2604.01342 --level L3 --unattended --accept-defaults
-```
+### The test rule: written first, reviewed, negotiated
 
-The approval is recorded as `auto` in `approvals/<id>.txt`, `--status` shows "as drafted, not reviewed", and the
-report says that the scope and scale were chosen by the agent and not reviewed by a person, and gives each
-claim's "cannot show" limit next to its verdict. `--accept-defaults` only takes a brief that was never approved.
-(In Docker, the brief is drafted inside the container and approved by
-`docker-audit.sh` on your machine, which then starts the container again.)
+**The rule is written before L2**, so it is fixed before any result is seen (a preregistration): the report says
+so. A fresh L3 writes a new rule; a run with `--reuse` keeps the existing one, whichever mode wrote it (see
+[Running a level again](#running-a-level-again-and---reuse)).
 
-**The agents settle the rule.** After the rule is drafted, a fresh agent that sees the paper and the rule but not the drafting agent's log reviews
-it (`levels/rule_review.md`): the exact quote, that the rule judges only what the quote commits to (size words
-such as "remarkable" included), that every condition is a number the test writes and every branch can be reached,
-that any reference is itself checked, that units sharing a source are not counted as independent, and that the
-comparison is fair. It writes `papers/<id>/rule_review.md` with numbered findings, each **blocking** or
-**advisory**, ending `Verdict: ACCEPT` (no blocking finding open) or `Verdict: CHANGES NEEDED`.
+**An independent review.** A fresh agent that sees the paper and the rule, but not the drafting agent's log,
+reviews it (`levels/rule_review.md`): the exact quote, that the rule judges only what the quote commits to (size
+words such as "remarkable" included), that every condition is a number the test writes and every branch can be
+reached, that any reference is itself checked, that units sharing a source are not counted as independent, and
+that the comparison is fair. It writes `papers/<id>/rule_review.md` with numbered findings, each **blocking** or
+**advisory**, ending `Verdict: ACCEPT` (no blocking finding open) or `Verdict: CHANGES NEEDED`. `--review-model
+opus` (for example) runs the review on a different model from the drafting agent, so the two are less likely to
+share a blind spot.
 
-The two agents then **negotiate**, run by the script (`levels/negotiation.md`). The author does not simply
-apply every request, and the agent that raised a point has the final say:
+**The negotiation**, run by the script (`levels/negotiation.md`). The author does not simply apply every request,
+and the agent that raised a point has the final say:
 
 1. **The author answers each point** (`levels/rule_revise.md`, in `rule_response.md`): `accept` (and change the
    rule), `counter` (a different change, with its pros and cons), or `dispute` (change nothing, with evidence the
@@ -709,67 +716,53 @@ apply every request, and the agent that raised a point has the final say:
    sentence why, with evidence; once per point), or `ruling`: after a second disagreement it writes the exact text
    the rule must contain, and the author applies it (`ruled`). New blocking points are allowed only on text that
    changed; round 1 must cover everything.
-3. **A ledger, `papers/<id>/points.md`,** holds every point and its status. Only the raiser writes it; the script
+3. **The ledger, `papers/<id>/points.md`,** holds every point and its status. Only the raiser writes it; the script
    reads it, undoes any edit by the author, and overrides a verdict that says "settled" while the ledger still has
    blocking points open.
 4. **Progress** is measured from the ledger: a round makes progress if it closes at least one blocking point and
    reopens or drops none. A round without progress is followed by a **rulings round**: the raiser must concede or
-   rule on every open point, and the author applies the rulings. If that does not settle it, or after 6 rounds
+   rule on every open point, and the author applies the rulings.
+5. **Closing without agreement.** If the rulings round does not settle it, or after 6 rounds
    (`PAPER_AUDIT_REVIEW_HARD_ROUNDS`), the draft is closed with the **most conservative default** for each
    unsettled point (`levels/rule_close.md`: the change the reviewer asked for when it only makes the rule stricter,
-   otherwise the part becomes inconclusive or reported only, listed under "Unresolved review points"); after L2,
-   a person is asked instead.
-5. **The same negotiation runs after L2.** If the data check finds problems, the **data checker** (which can run
-   short checks on the code and the data, never on the outcomes) judges the author's amendments, so a wrong
-   amendment is caught in the same negotiation.
-6. **Limits.** Each negotiation (each approval starts a new one) has its own 6 rounds. The whole run has at most 4
-   negotiations and 24 rounds (`PAPER_AUDIT_NEGOTIATIONS`, `PAPER_AUDIT_NEGOTIATION_ROUNDS`); then it stops for
-   you, and only your approval of the rule renews them.
+   otherwise the part becomes inconclusive or reported only, listed under "Unresolved review points").
 
-Every round's judgement, answers, ledger and rule diff are kept in `logs/`. The settled rule is approved as
-`auto-reviewed` (settled) or `auto-closed` (no agreement); no person read it, so the report puts "rule reviewed by
-an agent, not a person: check the rule before citing" next to every **does not hold** verdict, and names every
-point the raiser **ruled over the author's objection**, with the objection, so you can see where the agents
-disagreed and who decided.
+**The data check after L2.** A separate agent (`levels/data_check.md`) confirms the rule can be applied to the data
+L2 produced: every quantity it names exists, every gate can be met with the number of units there are, and L2's
+statements about the code are right. It reads field names, shapes and counts, never the outcomes the rule judges,
+and ends `Data check: OK` or `Data check: PROBLEMS`. Problems are fixed by dated amendments, negotiated the same
+way, with the **data checker** as the judge (it can run short checks on the code and the data, never on the
+outcomes), so a wrong amendment is caught. If that negotiation ends without agreement, the run stops for a person.
 
-- `--review-model opus` (for example) runs the review on a different model from the drafting agent, so the two
-  are less likely to share a blind spot. In Docker, a settled rule is recorded by `docker-audit.sh` on your
-  machine, as for the brief.
-- **To decide the rule yourself,** run L3 interactively (`./audit.sh <id> --level L3`, or with `--reuse` to start
-  from the rule the agents settled). A rule you approved there is the starting point of a later unattended run
-  that builds on it; if the agents change it, the report says so. If the agent review of a version you approved
-  had open points, `--status` and the report say you approved over them and list them.
+**Limits.** Each negotiation has its own 6 rounds. The whole run has at most 4 negotiations and 24 rounds
+(`PAPER_AUDIT_NEGOTIATIONS`, `PAPER_AUDIT_NEGOTIATION_ROUNDS`); then it stops for you. A person's approval of the
+rule (`--approve rule`), or a fresh L3, renews them.
+
+**What the report says.** Every round's judgement, answers, ledger and rule diff are kept in `logs/`. The settled
+rule is recorded as `auto-reviewed` (settled) or `auto-closed` (no agreement); in Docker, `docker-audit.sh` records
+it on your machine and starts the container again. No person read the rule, so the report puts "rule reviewed by
+an agent, not a person: check the rule before citing" next to every **does not hold** verdict, names every point
+the raiser **ruled over the author's objection**, with the objection, and says when the agents changed a rule a
+person had approved.
+
+**To decide the rule yourself,** run L3 interactively (`./audit.sh <id> --level L3`, or with `--reuse` to start
+from the rule the agents settled). A rule you approve there is the starting point of a later unattended run with
+`--reuse`. If the agent review of a version you approved had open points, `--status` and the report say you
+approved over them and list them.
+
+### Caps, time and progress
 
 What the script enforces, not the agent:
 
 | Check | What happens |
 |---|---|
-| The brief is approved, and the rule settled | the run waits (exit code 3) until you `--approve` the brief; a brief edited after its approval needs a new one. The rule is approved only as the negotiation settled it (`auto-reviewed` or `auto-closed`) |
+| The brief is approved | the run waits (exit code 3) until you `--approve` it; a brief edited after its approval needs a new one |
+| The rule is settled | the rule is recorded only as the negotiation settled it (`auto-reviewed` or `auto-closed`), or as a person approved it |
 | Neither file changes during a run | if one does, the level file written in that run is moved to `logs/..._INVALID_...md` and does not count |
 | Agent spend | `agent cap (tokens)` in the brief. `$0` (the default) = free: Claude plan only, refused on an API key; the plan's own usage limits and the wall clock bound it. Above `$0`, passed to `claude -p --max-budget-usd` |
-| Wall clock | `wall clock` in the brief, per level run. At the cap the script stops the agent and every job it started, and writes `BLOCKED.md`. A person can add time to a run in progress with `--extend <hours>`: the script reads it from the approvals file, which the container sees read-only, so the agent cannot extend its own run |
+| Wall clock | `wall clock` in the brief, per level run. At the cap the script stops the agent and every job it started, and writes `BLOCKED.md` |
 | Paid compute | not allowed: the brief's `money cap (compute)` must be `$0`, and only `--compute local` or `ssh` are accepted |
 | Where it runs | in Docker by default; the approvals file is mounted read-only, so nothing in the container can approve itself |
-
-**Progress and memory.** The agent appends one line per step to `papers/<id>/status.md`, and the script adds a
-line when each step starts and ends; `--status` shows the last lines, the review round and the data check. Before
-running jobs side by side, the agent measures one job's peak memory and runs only as many at once as fit (by
-default one at a time); a job killed for memory (the container's `oom_kill` counter) is retried once with half the
-workers. In Docker Desktop the container gets only the memory set in Docker's settings, and `--status`'s machine
-line shows both that limit and the Mac's memory. `docker-audit.sh` records the host's clock for every container
-start and end in `logs/host_clock.txt`, since the container's clock can drift.
-
-**When the agent needs you**, it writes `papers/<id>/BLOCKED.md` (what it was doing, the question, the options)
-and stops; `--status` shows it. Answer in `brief.md` (or `L3_rule.md`), approve again and rerun with `--reuse` (the stop message prints the
-command): the agent gets the question back and continues from the files already written. To retry without
-changes, delete `BLOCKED.md`.
-
-**Outside Docker** you must add `--no-container`: the agent then runs commands nobody approves, with access to your
-user account's files, keys and credentials. **In Docker** you need an image with these files: build it from this
-repository (`docker build -t paper-audit .`), or pull the published `v0.6`. Older tags predate parts of this:
-`v0.5` has `--redo` and `--accept-rule` instead of fresh starts and `--reuse` for both modes; `v0.4` also has no
-negotiation of the rule and no `--extend` (with it, `--extend` is recorded but not applied, because the script inside the image
-enforces the cap).
 
 **More time for a run in progress.** If a level run looks likely to hit its wall clock, give it more from another
 terminal, without stopping it:
@@ -778,13 +771,47 @@ terminal, without stopping it:
 ./audit.sh 2604.01342 --extend 2     # 2 more hours for the run in progress; --status shows the new cap
 ```
 
-It applies to the level run in progress only (the next run uses the brief's cap again) and is recorded in
-`approvals/<id>.txt`, `status.md` and the report. Do not edit `brief.md` during a run: that makes the run invalid.
-Once the cap is reached, the run has stopped; raise `wall clock` in the brief, approve it and rerun with `--reuse` (finished
-results are kept).
+At most 24 h each time. The script reads it from the approvals file, which the container sees read-only, so the
+agent cannot extend its own run. It applies to the level run in progress only (the next run uses the brief's cap
+again) and is recorded in `approvals/<id>.txt`, `status.md` and the report. Do not edit `brief.md` during a run:
+that makes the run invalid.
 
-**To run the unattended test again**, run the same command: L3 starts fresh, with a new rule. Add `--reuse` to
-build on the earlier work, with the same rule. The interactive route is unchanged and stays the default.
+**Progress and memory.** The agent appends one line per step to `papers/<id>/status.md`, and the script adds a
+line when each step starts and ends; `--status` shows the last lines, the level runs in progress, the review round,
+the negotiation and the data check. Before running jobs side by side, the agent measures one job's peak memory and
+runs only as many at once as fit (by default one at a time); a job killed for memory (the container's `oom_kill`
+counter) is retried once with half the workers. In Docker Desktop the container gets only the memory set in
+Docker's settings, and `--status`'s machine line shows both that limit and the Mac's memory. `docker-audit.sh`
+records the host's clock for every container start and end in `logs/host_clock.txt`, since the container's clock
+can drift.
+
+### When a run stops
+
+A run stops (exit code 3, `[waiting]`) when it needs you, and with an error when something failed. Every stop after
+a level has started prints the command that continues it, which is the same command with `--reuse`; without
+`--reuse`, the level would start fresh (see [Running a level again](#running-a-level-again-and---reuse)).
+
+- **A question.** The agent writes `papers/<id>/BLOCKED.md` (what it was doing, the question, the options) and
+  stops; `--status` shows it. Answer in `brief.md` (or `L3_rule.md`), approve again and rerun with `--reuse`: the
+  agent gets the question back and continues from the files already written. To retry without changes, delete
+  `BLOCKED.md`.
+- **The wall clock.** Raise `wall clock` in the brief, approve it and rerun with `--reuse`; finished results are
+  kept.
+- **A failure** (usage limit, not signed in, spend cap): fix the cause and rerun with `--reuse`.
+- **A rule negotiation that needs a person** (no agreement after L2, or the run's negotiation limits): read
+  `points.md` and the judge's file, edit the rule, `--approve rule`, and rerun with `--reuse`.
+
+**To run the unattended test again** later, run the same command: L3 starts fresh, with a new rule. Add `--reuse`
+to build on the earlier work, with the same rule. The interactive route is unchanged and stays the default.
+
+### Docker or not
+
+**Outside Docker** you must add `--no-container`: the agent then runs commands nobody approves, with access to your
+user account's files, keys and credentials. **In Docker** you need an image with these files: build it from this
+repository (`docker build -t paper-audit .`), or pull the published `v0.6`. Older tags predate parts of this:
+`v0.5` has `--redo` and `--accept-rule` instead of fresh starts and `--reuse` for both modes; `v0.4` also has no
+negotiation of the rule and no `--extend` (with it, `--extend` is recorded but not applied, because the script
+inside the image enforces the cap).
 
 ## Compute for L2 and L3
 
@@ -939,12 +966,13 @@ run, including failures; report the settings where the claim holds too; every nu
 | `--code folder does not exist` | a typo in the folder path | check the path |
 | `L1_code failed` / `did not write ...` | the agent stopped: not signed in, usage limit reached, or it ran out of turns | the message shows the agent's last words and the log path; fix the cause and rerun (finished levels are kept) |
 | `report failed` | same causes as above, for the report step | fix and rerun with `--report-only`; the previous report is kept (`[warn] previous report kept`) |
-| `[waiting] ...` (exit code 3) | an unattended run needs you: a brief to approve, or a question in `BLOCKED.md` | do what the message says, then rerun the same command; `--status` shows the state |
+| `[waiting] ...` (exit code 3) | an unattended run needs you: a brief to approve, or a question in `BLOCKED.md` | do what the message says. For the brief, rerun the same command; once a level has started, rerun with `--reuse`, as the message prints. `--status` shows the state |
 | `--unattended runs L2/L3 commands nobody approves` | `--unattended` outside Docker | use `./docker-audit.sh`, or add `--no-container` knowing what it exposes |
-| `... was changed during the run` | the brief or the rule changed while the agent ran | check the change; approve again if you made it; rerun (the invalid level file is in `logs/`) |
+| `... was changed during the run` | the brief or the rule changed while the agent ran | check the change; approve again if you made it; rerun with `--reuse` (the invalid level file is in `logs/`) |
 | `[waiting] the data negotiation ended without agreement` | a rulings round did not settle the amendments after L2 | read `points.md` and `data_check.md`, amend the rule yourself, `--approve rule`, rerun with `--reuse` |
-| `[waiting] the agents used the run's negotiation allowance` | 4 negotiations or 24 rounds since a person last approved the rule | read `points.md`, edit the rule as needed, `--approve rule`, rerun with `--reuse` (that renews the allowance) |
+| `[waiting] the agents used the run's negotiation allowance` | 4 negotiations or 24 rounds since a person last approved the rule (or L3 last started fresh) | read `points.md`, edit the rule as needed, `--approve rule`, rerun with `--reuse` (that renews the allowance) |
 | `report.md: out of date` (in `--status`) | a level finished after the report was written | `./audit.sh <paper> --report-only` |
+| `[resume] ... resumes from what it made` | `docker-audit.sh` started the container again after recording the brief or the settled rule | nothing to fix: the run goes on where it was |
 | `[fresh] ... runs from its start` | you ran a level without `--reuse` | nothing to fix: it starts over. To build on the earlier work instead, stop (Ctrl-C) and add `--reuse` |
 | `--accept-rule is no longer needed` | an older command | nothing to fix: unattended runs settle the rule by agent negotiation; drop the option |
 | `no unattended run of ... is in progress` (from `--extend`) | the run ended, was stopped, or has not started | for the next run, raise `wall clock` in the brief and `--approve brief` |
