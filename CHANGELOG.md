@@ -11,6 +11,21 @@ The history was rewritten on 2026-12-15 to remove co-author lines from commit me
 files did not; the IDs below are the new ones. Images built before that date name the old commit in their build
 labels.
 
+## Unreleased
+
+- **Lor jobs through the guard.** `compute/lor-guard.sh <paper> job ...` starts a Lor job (`lor compute create`):
+  an image and a command that end on their own. The guard checks the same caps as for instances, sets
+  `--max-runtime-seconds` from `--hours` (Lor stops the job then) and `--estimated-runtime-seconds` from
+  `--estimate-hours`, and keeps jobs in `logs/lor_jobs.tsv`. `stop-all` cancels running jobs, and `spend`,
+  `committed` and the batch's total count them. The agent's `lor` wrapper now also passes `compute get|logs|stop`,
+  `compute exec` and `compute cp` (reading, cancelling and copying from a running job).
+- **Balance check.** The guard refuses a run whose worst case is more than the Lor compute balance.
+- **Fill the node** (`compute/lor.md`): how to pack several small runs per GPU, measured on a short trial first,
+  since a node bills for all its GPUs. LLQR's runs used about 20-100 % of each H100.
+- **Spending limit:** the `lor` command has none to set (`lor billing` only reads). The runbook says so, and names
+  the hard limit that does exist: with no card on file and automatic purchases off, Lor cannot spend past the
+  credit.
+
 ## v1.0 (2026-12-15, commit a3f92c7)
 
 Batch mode, notifications, clean stops at a usage limit, and enforced Lor spending (per paper and per batch).

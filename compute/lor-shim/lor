@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # paper-audit: the `lor` an unattended agent sees (audit.sh puts this folder first on its PATH).
-# Commands that only read, or that handle instances the paper already holds, pass through to the real lor.
-# Anything that starts, extends or approves paid work is refused: instances start through compute/lor-guard.sh,
+# Commands that only read, or that handle (or cancel) instances and jobs the paper already holds, pass through to the real lor.
+# Anything that starts, extends or approves paid work is refused: instances and jobs start through compute/lor-guard.sh,
 # which checks the brief's money cap. The real lor is $PAPER_AUDIT_LOR_REAL (set by audit.sh).
 real=${PAPER_AUDIT_LOR_REAL:-}
 [[ -n $real && -x $real ]] || { echo "[paper-audit] lor wrapper: PAPER_AUDIT_LOR_REAL is not set" >&2; exit 126; }
 for a in "$@"; do [[ $a == --help || $a == -h ]] && exec "$real" "$@"; done
 case "${1:-} ${2:-} ${3:-}" in
-  "compute clusters "*|"compute usage "*|"compute list "*|"compute get "*|"compute logs "*|"compute operation "*|\
+  "compute clusters "*|"compute usage "*|"compute list "*|"compute get "*|"compute logs "*|"compute operation "*|"compute stop "*|"compute exec "*|"compute cp "*|\
   "compute check "*|"compute instance get"|"compute instance list"|"compute instance ssh"|"compute instance cp"|\
   "compute instance stop"|"compute approval list"|"billing get "*)
     exec "$real" "$@" ;;
 esac
 echo "[paper-audit] 'lor ${1:-} ${2:-} ${3:-}' is not allowed in an unattended run. Start a GPU instance with" >&2
-echo "  compute/lor-guard.sh <paper folder> create ... (it checks the brief's money cap); anything else that starts," >&2
+echo "  compute/lor-guard.sh <paper folder> create|job ... (it checks the brief's money cap); anything else that starts," >&2
 echo "  extends or approves paid work is the human's to run. If the run cannot go on without it, write BLOCKED.md." >&2
 exit 126

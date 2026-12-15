@@ -111,7 +111,7 @@ notify() {  # $1 message: runs $PAPER_AUDIT_NOTIFY (if set), as audit.sh does
 lor_committed() {  # USD spent or still at risk on Lor by the batch's papers (asks Lor; only papers with machines)
   local total=0 id
   for id in "${IDS[@]}"; do
-    [[ -s papers/$id/logs/lor_instances.tsv ]] || continue
+    [[ -s papers/$id/logs/lor_instances.tsv || -s papers/$id/logs/lor_jobs.tsv ]] || continue
     total=$(awk -v t="$total" -v a="$(compute/lor-guard.sh "papers/$id" committed 2> /dev/null || echo 0)" 'BEGIN{print t + a}')
   done
   printf '%.2f' "$total"

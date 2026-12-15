@@ -498,7 +498,7 @@ What the script enforces, not the agent:
 | Neither file changes during a run | if one does, the level file written in that run is moved to `logs/..._INVALID_...md` and does not count |
 | Agent spend | `agent cap (tokens)` in the brief. `$0` (the default) = free: Claude plan only, refused on an API key; the plan's own usage limits and the wall clock bound it. Above `$0`, passed to `claude -p --max-budget-usd` |
 | Wall clock | `wall clock` in the brief, per level run. At the cap the script stops the agent and every job it started, and writes `BLOCKED.md` |
-| Paid compute | only on Lor: machines start through `compute/lor-guard.sh`, which checks the brief's money cap and sets each machine's expiry; `audit.sh` stops any left running when a level ends. Lor shows no approval card for these machines, so the cap and expiry are the limits; the agent's `lor` is a wrapper that refuses to start, extend or approve paid work, and commands naming the real `lor` are denied. Used for the [LLQR](papers/2605.04230/report.md) audit. Other paid targets: not allowed (money cap `$0`, `--compute local` or `ssh`) |
+| Paid compute | only on Lor: machines and jobs start through `compute/lor-guard.sh`, which checks the brief's money cap and the Lor balance and sets each run's time limit; `audit.sh` stops any left running when a level ends. Lor shows no approval card for these machines, so the cap and expiry are the limits; the agent's `lor` is a wrapper that refuses to start, extend or approve paid work, and commands naming the real `lor` are denied. Used for the [LLQR](papers/2605.04230/report.md) audit. Other paid targets: not allowed (money cap `$0`, `--compute local` or `ssh`) |
 | Batch spend on Lor | `batch.sh --money-cap <usd>`, required when an L2/L3 paper of a batch may use Lor: the guard checks every new machine against the batch's total as well as the paper's brief, under a lock, and the batch starts no further Lor paper once it is used up. See [A batch of papers](#a-batch-of-papers) |
 | Claude usage limit | when the plan's usage limit (or credits) runs out, the script stops the run cleanly: `BLOCKED.md` with the agent's message (when it resets), exit code 3, and the command to continue; the rerun needs no approval. A batch starts no further papers. See [When a run stops](#when-a-run-stops) |
 | Where it runs | in Docker by default; the approvals file is mounted read-only, so nothing in the container can approve itself |
@@ -591,10 +591,13 @@ inside). That puts a signed-in `lor` within reach of an agent nobody watches, an
 runs started from your own sign-in: a machine the agent created directly would start, and bill, at once. So in these
 runs:
 - the agent's `lor` is a wrapper, [`compute/lor-shim/lor`](compute/lor-shim/lor), first on its PATH. It passes
-  reads and handling of the paper's instances (`clusters`, `usage`, `billing get`, `instance get|list|ssh|cp|stop`)
-  to the real `lor`, and refuses anything that starts, extends or approves paid work;
-- machines start only through [`compute/lor-guard.sh`](compute/lor-guard.sh), which checks the brief's money cap
-  (whole nodes x node price x hours, plus what the paper already spent) and sets each machine's expiry time;
+  reads and handling of the paper's instances and jobs (`clusters`, `usage`, `billing get`, `get`, `logs`,
+  `instance get|list|ssh|cp|stop`, `exec`, `cp`, a job's `stop`) to the real `lor`, and refuses anything that
+  starts, extends or approves paid work;
+- machines and jobs start only through [`compute/lor-guard.sh`](compute/lor-guard.sh) (`create` for an instance,
+  `job` for a job that ends on its own), which checks the brief's money cap (whole nodes x node price x hours, plus
+  what the paper already spent) and the Lor balance, and sets each run's time limit (an instance's expiry, a job's
+  maximum runtime);
 - commands that name the real `lor` binary are denied (`--disallowedTools`), and `audit.sh` stops any machine left
   running when a level ends.
 

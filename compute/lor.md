@@ -19,6 +19,28 @@ each command: the tool changes, and its help is the reference.
   - if the work cannot use most of a node, say so and offer a cheaper target (RunPod, one GPU).
 - **Tier:** preemptible is half price but can be stopped when the cluster is busy. Make `run.sh` resume from saved
   results (skip finished cells), or use nonpreemptible for short runs that must finish.
+- **Spending limit:** the `lor` command has no way to set one (checked 2026-12-15: `lor billing` only reads, with
+  `get`, `tier list`, `auto-purchase get` and `usage list`; `--max-price` only bounds the spot price of a preemptible
+  run on dynamic-spot clusters). The hard limit is the credit itself: with no card on file and automatic purchases
+  off (`lor billing get` shows `card_on_file`, `lor billing auto-purchase get` shows `enabled`), Lor cannot spend
+  more than `compute_balance_usd`. Keep it that way for unattended runs, and add credit by hand when needed.
+
+## Fill the node
+
+A node bills for all its GPUs whether the work uses them or not, so the cost of a level is node-hours, and packing
+more work into each node-hour is the main saving.
+
+- **One process per GPU, at least.** Split the level into independent runs (seeds, configurations, claims) and start
+  them in waves of one per GPU with `CUDA_VISIBLE_DEVICES=<i>`. Plan the number of runs as a multiple of the GPUs.
+- **More than one per GPU when each run is small.** A small model leaves an H100 mostly idle (LLQR's ResNet-18 runs
+  used about 20-100 %, waiting on the input pipeline), and 2-4 such runs on one GPU often finish in about the same
+  time as one. Measure before the full wave: run 1, 2 and 3 copies on one GPU for a minute or two, compare runs
+  finished per minute, and pick the best. Watch memory (`nvidia-smi`) and the CPU: Lor gives 4 CPUs and 16 GB per
+  GPU unless the spec asks for more, and data loading usually runs out of CPU first (set `num_workers` to fit).
+- **Check while it runs:** `lor compute check list` shows utilization per run; `nvidia-smi` on the node shows it per
+  GPU. A node far below 100 % with runs still queued is money left on the table.
+- **Several small jobs at once share a node** (same tier, same organization), so start them together rather than one
+  after another. Say in the brief how many runs share each node and why.
 
 ## Job or GPU instance
 
@@ -27,8 +49,13 @@ each command: the tool changes, and its help is the reference.
   `--expires-at` (your time estimate plus a margin; without it the instance lives 1 day), and stop it when the work is
   done: `lor compute instance stop`. It bills until stopped or expired.
 - **Job** (`lor compute create`): an image and a command that end on their own, output in `lor compute logs`. Lor
-  messages the session when a job ends, so do not poll. Pass `--max-runtime-seconds` and the estimated runtime. The
-  job's disk ends with it: print results to the log or copy them out before it ends.
+  stops it at `--max-runtime-seconds`, so nothing is left running if the agent forgets it. It suits a level that is
+  one command: code that comes from a public repository or PyPI (the package hosts are open), and results small
+  enough to print to the log between markers (for example a CSV or JSON block after `===RESULTS===`), which the agent
+  then copies into `{{P}}/results/` from `lor compute logs`. The job's disk ends with it. For results that are too
+  big for the log, `lor compute cp <job-id>:<path> <local>` works while the job runs, so end `run.sh` with a short
+  wait for a `/tmp/copied` file that the agent creates (`lor compute exec <job-id> -- touch /tmp/copied`) after
+  the copy, or use an instance. Local code (the audit's `work/`) is easier with an instance.
 
 ## Image, network, files
 
@@ -70,26 +97,34 @@ small for an H100: the input pipeline and dispatch keep it waiting). The report 
 
 ## Unattended runs (`--unattended --no-container`)
 
-- The brief's `money cap (compute)` is the limit. Start instances only with the guard, from the paper-audit folder:
-  `compute/lor-guard.sh {{P}} create --cluster <name> --tier preemptible --hours <h> --name <name> --resources '<json>'
-  --spec '<json>' [--egress-allow <host> ...]`. It refuses when the worst case (whole nodes x node price x hours)
-  plus what earlier instances cost would pass the cap, sets `--expires-at` to now + hours (Lor releases the machine
-  then, whatever happens to the run), and records the instance in `{{P}}/logs/lor_instances.tsv`. Exit 3 = refused
-  by the cap: block, do not retry with fewer hours to squeeze under it unless the brief allows that scale.
+- The brief's `money cap (compute)` is the limit. Start instances and jobs only with the guard, from the
+  paper-audit folder:
+  - instance: `compute/lor-guard.sh {{P}} create --cluster <name> --tier preemptible --hours <h> --name <name>
+    --resources '<json>' --spec '<json>' [--egress-allow <host> ...]`; the guard sets `--expires-at` to now + hours;
+  - job: `compute/lor-guard.sh {{P}} job --cluster <name> --tier preemptible --hours <max h> [--estimate-hours <h>]
+    --name <name> --resources '<json>' --spec '<json>' [...]`; the guard sets `--max-runtime-seconds` to the hours
+    and `--estimated-runtime-seconds` to the estimate (the hours if not given).
+
+  Either way it refuses when the worst case (whole nodes x node price x hours) plus what earlier instances and jobs
+  cost would pass the cap, or when the worst case is more than the Lor balance, and it records the run in
+  `{{P}}/logs/lor_instances.tsv` or `lor_jobs.tsv`. Lor ends the run at the time limit whatever happens to the
+  agent. Exit 3 = refused by the cap or the balance: block, do not retry with fewer hours to squeeze under it unless
+  the brief allows that scale.
 - No approval card appears for these instances (see the top of this file), so nothing waits for the human: the
   guard's cap check and the expiry time are the limits. Ask for one instance for the whole level where you can (a
   node holds 8 GPUs), not one per job. Leave room in the cap for one blocked attempt: the guard counts what earlier
   instances cost, so a $48 retry after a $2.93 failure needs a cap of $51 or more.
-- `compute/lor-guard.sh {{P}} stop-all` stops every instance the paper started; `spend` prints their cost so far.
-  `audit.sh` runs both when each L2/L3 run ends, so a machine the agent forgot is stopped.
+- `compute/lor-guard.sh {{P}} stop-all` stops every instance and cancels every job the paper started that still
+  runs; `spend` prints their cost so far. `audit.sh` runs both when each L2/L3 run ends, so a machine the agent
+  forgot is stopped.
 - **In a batch** (`batch.sh --money-cap <usd>`), the guard also checks the batch's total: every new machine's
   worst case plus what all the batch's papers have committed must fit. It reads the cap from the batch folder
   (`PAPER_AUDIT_BATCH`) and holds a lock until the new machine is in the ledger, so two papers cannot both pass.
   Tested with a stand-in `lor`: of two papers asking at once under a cap that fits one, one started and one was
   refused. The agent may not name the batch folder's cap or edit `batches/` (`--disallowedTools`).
 - **Enforced, not just agreed** (2026-12-15). In unattended runs `audit.sh` puts `compute/lor-shim/` first on the
-  agent's PATH: its `lor` passes reads (`clusters`, `usage`, `billing get`, `instance get|list|ssh|cp|stop`,
-  `approval list`, `--help`) to the real `lor` and refuses everything else: `create`, `instance extend`,
+  agent's PATH: its `lor` passes reads (`clusters`, `usage`, `billing get`, `get`, `logs`, `list`, `check`,
+  `instance get|list|ssh|cp|stop`, `exec`, `cp`, `stop` of a job, `approval list`, `--help`) to the real `lor` and refuses everything else: `create`, `instance extend`,
   `approval approve`, `api-key`, `booking`, `session`, and so on (exit 126). The guard calls the real `lor` itself.
   The agent's commands that name the real binary's path, its `.lor/bin` folder or `PAPER_AUDIT_LOR_REAL` are denied
   by `--disallowedTools`. Tested: a direct `lor compute instance create` was refused by the wrapper, and commands

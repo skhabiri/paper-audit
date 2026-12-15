@@ -207,7 +207,7 @@ approved brief.
 |---|---|---|
 | `local` | yes | no money; wall clock only |
 | `ssh` (a machine the human started) | yes | no money spent by the agent |
-| `lor` | yes, outside Docker (2026-12-15) | `compute/lor-guard.sh` checks the cap and sets the expiry; no Lor approval card for runs from the human's own sign-in. Used for the LLQR audit (2605.04230), $34.80 |
+| `lor` | yes, outside Docker (2026-12-15) | `compute/lor-guard.sh` checks the cap and sets the expiry (instances) or the maximum runtime (jobs); no Lor approval card for runs from the human's own sign-in. Used for the LLQR audit (2605.04230), $34.80 |
 | `runpod`, `aws`, `azure`, `gcp` | yes, with a cap and a TTL | they have command line tools and APIs; this is Docker phase 3 |
 | `colab` | no | needs the human's browser and Google sign-in |
 

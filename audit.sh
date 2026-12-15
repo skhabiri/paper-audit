@@ -365,7 +365,7 @@ if (( UNATTENDED )) && [[ $LEVEL == L2 || $LEVEL == L3 ]] && (( ! REPORT_ONLY ))
       "Use: ./audit.sh $SRC --level $LEVEL --compute lor --unattended --no-container"
     command -v lor > /dev/null || die "the lor command was not found. Install it and sign in (lor login) first."
     # The agent's lor is a wrapper (compute/lor-shim/lor): it reads and handles instances, but anything that starts,
-    # extends or approves paid work is refused, so instances start only through compute/lor-guard.sh (the cap check).
+    # extends or approves paid work is refused, so instances and jobs start only through compute/lor-guard.sh (the cap check).
     # Lor shows no approval card for runs from this sign-in, so this is enforced here, not left to the instructions.
     PAPER_AUDIT_LOR_REAL=$(command -v lor); export PAPER_AUDIT_LOR_REAL
     export PATH="$PWD/compute/lor-shim:$PATH"
@@ -705,10 +705,10 @@ instructions on earlier work allow (fresh or reuse)."
   kill -TERM -- -"$pid" 2> /dev/null || true   # background jobs the agent left running
   kill -TERM -- -"$dog" 2> /dev/null || true
   wait "$dog" 2> /dev/null || true
-  if [[ $COMPUTE == lor && -s $P/logs/lor_instances.tsv ]]; then  # machines the run left running, and their cost
+  if [[ $COMPUTE == lor && ( -s $P/logs/lor_instances.tsv || -s $P/logs/lor_jobs.tsv ) ]]; then  # machines and jobs the run left running, and their cost
     compute/lor-guard.sh "$P" stop-all 2>&1 | sed 's/^/        /' || true
     local usd; usd=$(compute/lor-guard.sh "$P" spend 2> /dev/null || echo "?")
-    note "$name${ROUND:+ round $ROUND}: Lor compute spent so far \$$usd of the \$$MONEY money cap ($P/logs/lor_instances.tsv)"
+    note "$name${ROUND:+ round $ROUND}: Lor compute spent so far \$$usd of the \$$MONEY money cap ($P/logs/lor_instances.tsv, lor_jobs.tsv)"
     echo "[lor] spent so far: \$$usd of \$$MONEY"
   fi
   rm -f "$P/.run_active"
