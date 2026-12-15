@@ -12,23 +12,32 @@ tests the claims, then writes a report in a fixed format.**
 [![Changelog](https://img.shields.io/badge/changelog-v0.7-8250df)](CHANGELOG.md)
 [![Example audits](https://img.shields.io/badge/example%20audits-6-bf8700)](papers/README.md)
 
-[Quick start](#audit-a-new-paper-step-by-step) ·
-[How it works](#how-it-works-script-agent-instructions) ·
-[What's tested](#what-has-been-tested) ·
-[Unattended runs](#run-l2-and-l3-unattended) ·
+[Features](#features-at-a-glance) ·
+[Quick start](#quick-start) ·
+[In depth](#in-depth) ·
 [Examples](#examples) ·
-[Usage](#usage) ·
+[Reference](#reference) ·
 [Troubleshooting](#when-something-goes-wrong)
 
 </div>
 
-You give it a paper. An AI agent reads the paper, audits the authors' code, and, if you ask, reruns their
-experiments and tests the claims. Every step writes a file you can read, and the final report always has the same
-sections.
+You give it a paper. An AI agent reads it, audits the authors' code, and, as far as you ask, reruns their
+experiments and tests each claim. You get the same report every time, with every number traced to a file.
 
-```bash
-./audit.sh 2604.01342          # read the paper and audit its code, then write papers/2604.01342/report.md
-```
+## Features at a glance
+
+| Feature | What it gives you |
+|---|---|
+| 🎚️ **Choose how deep** | Four levels, from reading the paper (minutes) to testing each claim (hours). Stop at any level: each leaves a file you can read. |
+| 🤖 **Hands-off when you want a quick review** | Unattended mode takes a paper from reading to a tested report with one command, within limits you set. |
+| 👤 **Full control when you want to steer** | Interactive mode: you approve the plan, the hardware, the cost and the pass/fail rule, in a session with the agent. |
+| 📝 **A brief with a free default and a best match** | Before an unattended run, a short brief lists what will run. The default is the simple, no-cost option; next to it, the brief names the setting closest to the paper (its GPU, its full scale) with its time and cost, for you to choose. |
+| 🤝 **Agents that check each other** | The pass/fail rule is written before any result exists. A second agent reviews it and they settle every point in a ledger; a third checks it against the data. |
+| ♻️ **Continue, or start from a clean slate** | Resume interrupted or unfinished work and reuse matching results (`--reuse`), or redo a level from scratch with earlier files kept aside. |
+| ☁️ **Your choice of compute, with the cost up front** | Your machine, Colab, RunPod, Lor, AWS, Azure, GCP or your own server. The agent estimates time and cost before anything is spent. |
+| ⏱️ **Caps you set** | Wall clock and spending caps for unattended runs; `--extend` gives a running audit more time. |
+| 🐳 **Docker first** | A published image with pinned tools: the same setup on any machine (amd64, arm64), and the authors' code sees only its paper's folder. For lower-level control, run [`./audit.sh`](audit.sh) directly. |
+| 📋 **A report you can check** | A verdict per claim, each concern with its page or `file:line`, and how to rerun everything. [Six example audits](papers/README.md). |
 
 ```mermaid
 flowchart LR
@@ -51,23 +60,55 @@ flowchart LR
     class R rep
 ```
 
-Stop at any level: each one leaves a file you can read, and the report says how far the audit went. Verdicts:
-🟢 **holds** · 🔴 **does not hold** · 🟡 **inconclusive** · ⚪ **not tested** (no L3 test yet).
+Verdicts: 🟢 **holds** · 🔴 **does not hold** · 🟡 **inconclusive** · ⚪ **not tested** (no L3 test yet).
 
 > [!IMPORTANT]
 > **Read reports as leads, not verdicts.** An AI agent writes them. Until a claim has an L3 test it is "not tested",
 > and its concerns are warning signs to check against the cited page or `file:line`. The agent can be wrong. Contact a
 > paper's authors before citing a concern publicly.
 
-**Contents.** *About:* [which papers](#which-papers-it-is-for) · [what you get](#what-you-get) ·
-[what has been tested](#what-has-been-tested). *How it works:* [script, agent, instructions](#how-it-works-script-agent-instructions) ·
+## Quick start
+
+You need Docker, git and a Claude subscription (or an Anthropic API key).
+
+```bash
+git clone https://github.com/skhabiri/paper-audit.git
+cd paper-audit
+docker pull ghcr.io/skhabiri/paper-audit:v0.7
+export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.7
+```
+
+Load your credential: run `claude setup-token` in a terminal and copy the token it prints. Then, on a Mac:
+
+```bash
+export CLAUDE_CODE_OAUTH_TOKEN=$(pbpaste | tr -d '[:space:]') && pbcopy </dev/null
+```
+
+Audit a paper:
+
+```bash
+./docker-audit.sh 2604.01342                                             # read it, audit the code
+./docker-audit.sh 2604.01342 --level L3 --unattended --accept-defaults   # on to tested claims
+```
+
+The report is in `papers/2604.01342/report.md`. More in [Examples](#examples). Linux, an API key and other ways to
+load the credential: [Run in Docker](#run-in-docker).
+
+---
+
+## In depth
+
+The sections below explain each feature in detail, for when you want to know exactly what happens. Commands are
+written with `./audit.sh`; `./docker-audit.sh` takes the same arguments.
+
+[Which papers](#which-papers-it-is-for) · [the levels](#what-you-get) ·
 [interactive or unattended](#interactive-or-unattended-what-applies-in-each) ·
 [unattended runs](#run-l2-and-l3-unattended) (the brief, the rule's negotiation, caps and `--extend`) ·
-[`--reuse`](#running-a-level-again-and---reuse) · [compute](#compute-for-l2-and-l3) · [results](#where-the-results-go) ·
-[the report](#the-report) · [design reasons](#why-it-is-built-this-way). *Get started:* [requirements](#requirements) ·
-[AI assistant](#start-from-an-ai-assistant) · [Docker](#run-in-docker). *Use it:* [usage](#usage) ·
-[step by step](#audit-a-new-paper-step-by-step) · [examples](#examples). *Reference:*
-[troubleshooting](#when-something-goes-wrong) · [limits](#limits) · [files](#what-is-in-this-repository).
+[`--reuse` or a clean slate](#running-a-level-again-and---reuse) · [compute](#compute-for-l2-and-l3) ·
+[Docker](#run-in-docker) · [`audit.sh` directly](#run-auditsh-directly) · [AI assistant](#start-from-an-ai-assistant) ·
+[step by step](#audit-a-new-paper-step-by-step) · [how it works](#how-it-works-script-agent-instructions) ·
+[results](#where-the-results-go) · [the report](#the-report) · [design reasons](#why-it-is-built-this-way) ·
+[what has been tested](#what-has-been-tested)
 
 ## Which papers it is for
 
@@ -110,79 +151,6 @@ code, so you stay in control (to run them without a session, see [Run L2 and L3 
 At the end, **`report.md`** gives, for each claim: a verdict (🟢 **holds**, 🔴 **does not hold**, 🟡 **inconclusive** or
 ⚪ **not tested**), the concerns found, the evidence (paper vs measured, with source files), where the claim does
 hold, and how to rerun everything.
-
-## What has been tested
-
-Everything below ran with real papers and a real agent (Claude Code), not only with stand-ins. The audits are in
-[`papers/`](papers/README.md); the version history is in [`CHANGELOG.md`](CHANGELOG.md).
-
-| Part | Status | Evidence |
-|---|---|---|
-| **The agent: Claude Code, interactive L0–L3** | ✅ tested | five audits. Three reached L3 with experiments: [Hawkes](papers/2604.01342/report.md) (Colab T4 and CPU), [DC](papers/2604.17560/report.md) (CPU), [bilevel](papers/2605.09209/report.md) (RunPod H100); two stopped at L1 ([ASTRA](papers/2609.33993/report.md), [HRF-Res](papers/2610.37906/report.md)) |
-| **Unattended L2/L3** | ✅ tested at reduced scale | the [GPASV](papers/2605.15018/report.md) audit (L2–L3, in Docker); two DC reruns; end-to-end tests of the `v0.6` and `v0.7` images (the brief, the rule settled by agents, the Docker restart that resumes, a fresh start, a wall-clock stop continued with `--reuse`) |
-| **Docker** (macOS, Apple Silicon) | ✅ tested | L0–L3 and the report in the container, interactive (L2) and unattended; `gpu-check` on an NVIDIA GPU (RunPod) |
-| **Compute targets** | ✅ `local`, `colab`, `runpod` | each ran an audit end to end (see the table above) |
-| **Platforms** | ✅ macOS; Linux in Docker | `audit.sh` runs on Linux inside the image; L2/L3 also ran on Linux machines (RunPod, Colab) |
-
-Not tested yet:
-
-| Part | Status | What is missing |
-|---|---|---|
-| Unattended runs **at full scale**, compared with an interactive audit of the same paper | 🟡 planned | the comparison in [docs/autonomy-design.md](docs/autonomy-design.md) (section 8); the runs so far were reduced in scale |
-| Compute targets `ssh`, `lor`, `aws`, `azure`, `gcp` | 🟡 runbooks only | an audit run on each |
-| An audit on a GPU **inside Docker** | 🟡 | the image found and used a GPU (`gpu-check`), but no audit ran there |
-| Linux outside Docker; Windows (WSL, Git Bash) | 🟡 | a run of `audit.sh` directly on those systems |
-| **Agents other than Claude Code** | ⛔ not supported | see [Which agent and model](#which-agent-and-model) |
-
-## How it works: script, agent, instructions
-
-The work is split three ways. Each part does what it is good at.
-
-```mermaid
-flowchart TB
-    you(["👤 <b>You</b>"]) -->|"./audit.sh ‹paper›<br/>--level L3"| S
-    S["⚙️ <b>audit.sh</b><br/><i>the mechanics</i><br/>gets the paper<br/>makes folders<br/>picks the levels<br/>checks each file"]
-    S -->|"one level<br/>at a time"| A{{"🤖 <b>Agent</b><br/>Claude Code<br/><i>the judgment</i>"}}
-    I["📝 <b>Instructions</b><br/><i>plain Markdown</i><br/>levels/*.md<br/>CLAUDE.md<br/>checklist.md<br/>report template"] -.->|"read by"| A
-    A <-->|"reads, runs"| PC[("📄 paper<br/>💻 code<br/>🖥 compute")]
-    A -->|writes| F["📁 <b>papers/‹id›/</b><br/>L0_read.md<br/>L1_code.md<br/>L2_reproduce.md<br/>L3_test.md"]
-    F -->|"summarized into"| R[["📋 <b>report.md</b>"]]
-    classDef you fill:#bf8700,stroke:#9a6700,color:#fff
-    classDef script fill:#0969da,stroke:#0550ae,color:#fff
-    classDef agent fill:#D97757,stroke:#b35d3f,color:#fff
-    classDef text fill:#1a7f37,stroke:#116329,color:#fff
-    classDef out fill:#8250df,stroke:#6639ba,color:#fff
-    classDef ext fill:#6e7781,stroke:#57606a,color:#fff
-    class you you
-    class S script
-    class A agent
-    class I text
-    class F,R out
-    class PC ext
-```
-
-| Part | What it does | What it never does |
-|---|---|---|
-| **The script** ([`audit.sh`](audit.sh)) | The mechanical, repeatable steps: downloads the paper, creates `papers/<id>/`, copies or clones the code, decides which levels to run and skips those already done, limits what the agent may do in unattended levels, saves the agent's full log, checks that each level wrote its file, and stops with a clear message if anything fails. | Judge the paper. It has no knowledge of any paper. |
-| **The agent** (Claude Code) | The judgment: reads the paper, picks the claims, finds the code online, maps paper settings to `file:line`, decides which warning signs are real, plans and runs experiments (L2/L3, with your approval), writes the level files and the report. | Decide the report's layout, change the rules, or edit the authors' code. |
-| **The instructions** (plain text) | Tell the agent what each level must do and the exact shape of its file (`levels/`), the warning signs ([`levels/checklist.md`](levels/checklist.md)), the standing rules ([`CLAUDE.md`](CLAUDE.md)) and the report layout ([`template/report.md`](template/report.md)). | Nothing on their own: they are read by the agent. |
-
-Each level reads the files of the levels before it, so the work builds up: L1 checks L0's claims in the code, L2
-uses L1's notes on the environment, L3 tests what L1 flagged, and the report only summarizes the level files.
-Because each level is a file, you can read, correct or delete one and rerun from there.
-
-### Which agent and model
-
-- **Claude Code is the supported agent,** and every audit so far ran on it (see
-  [What has been tested](#what-has-been-tested)). [`audit.sh`](audit.sh) calls the `claude` command. Claude Code also
-  reads [`CLAUDE.md`](CLAUDE.md) automatically, which is how the standing rules reach the agent.
-- **Any model Claude Code offers** can be used with `--model` (for example `--model sonnet` for a cheaper L0/L1
-  pass). Without it, your Claude Code default is used.
-- **Other agents are not supported.** The instructions are plain Markdown and do not depend on Claude, so another
-  coding agent that can read files, search the web, run shell commands and write files could in principle run them
-  (the calls are in the functions `unattended` and `interactive` in [`audit.sh`](audit.sh)), but none has been tried.
-- **A plain chat model without tools will not work.** The levels need to open files, clone repositories and run
-  code.
 
 ## Interactive or unattended: what applies in each
 
@@ -294,7 +262,7 @@ same negotiation as the review.
    `--status` shows where it is at any point.
 
 With `--accept-defaults` the brief is taken as drafted, so one command goes from the paper to the report. The
-commands are in [Examples](#unattended-from-the-paper-to-the-report).
+commands are in [Examples](#hands-off-from-the-paper-to-a-tested-report).
 
 ### The brief
 
@@ -627,6 +595,279 @@ Colab disconnects idle sessions and ends long ones after some hours (sooner on t
 work into runs that fit, with checkpoints, so a disconnect loses at most one part: rerun the notebook and it
 resumes.
 
+## Run in Docker
+
+The recommended way to run an audit. The image holds every tool at a pinned version, so you install only Docker,
+and the run is the same on any machine. The authors' code runs inside the container and sees only its paper's
+folder. Inside, the image runs the unchanged [`audit.sh`](audit.sh), so the levels, rules, report and
+`papers/<id>/` are the same as without Docker. Design and reasons: [`docs/docker-design.md`](docs/docker-design.md).
+
+```bash
+docker build -t paper-audit .                  # once, from this folder; or use the published image:
+# docker pull ghcr.io/skhabiri/paper-audit:v0.7 && export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.7
+# your credential (the image has none): see "Load your credential safely" below
+export CLAUDE_CODE_OAUTH_TOKEN=$(pbpaste | tr -d '[:space:]') && pbcopy </dev/null   # Claude plan token, from the clipboard
+./docker-audit.sh 2604.01342                   # same arguments as ./audit.sh
+./docker-audit.sh 2604.01342 --level L2        # L2/L3: the container sees only papers/2604.01342/
+```
+
+- **The image.** Build it yourself from this folder, or pull the published one,
+  [`ghcr.io/skhabiri/paper-audit`](https://github.com/users/skhabiri/packages/container/package/paper-audit)
+  (tag `v0.7`, for linux/amd64 and linux/arm64). It holds this repository's public files and pinned tools
+  (Claude Code 2.1.346, uv 0.13.10), and no credentials. [`docker-audit.sh`](docker-audit.sh) uses `paper-audit` unless
+  `PAPER_AUDIT_IMAGE` names another image.
+- **What it isolates.** The container sees only `papers/` (L0, L1, `--report-only`) or only the paper's own folder
+  (L2, L3, where the authors' code runs), plus a local PDF or `--code` folder you pass, read-only. It cannot see
+  your home folder, SSH keys or other credentials. The network stays on, and your credential is inside the
+  container, where the authors' code could read it: an API key with a spending limit is the safest choice.
+- **Needs:** Docker, and your own credential: either your Claude subscription, through a long-lived token that
+  `claude setup-token` prints (export it as `CLAUDE_CODE_OAUTH_TOKEN`; usage counts against your plan's limits), or
+  an API key in `ANTHROPIC_API_KEY` (billed per token). If both are set, the subscription token is used. Each user
+  passes their own; publishing the repo or the image shares none. Keep the token out of files and chat, and revoke
+  it from your Claude account settings if it leaks.
+- **Load your credential safely.** Typing `export CLAUDE_CODE_OAUTH_TOKEN=<token>` saves the token in your shell
+  history. Instead:
+  1. Run `claude setup-token` **in a terminal** (not through an AI assistant's command input, which may record its
+     output), and copy the token it prints. It may be wrapped over two lines; copy both.
+  2. In the terminal where you will run [`docker-audit.sh`](docker-audit.sh), load it from the clipboard and clear the clipboard. On a
+     Mac: `export CLAUDE_CODE_OAUTH_TOKEN=$(pbpaste | tr -d '[:space:]') && pbcopy </dev/null`. On Linux or WSL:
+     `read -rs CLAUDE_CODE_OAUTH_TOKEN && export CLAUDE_CODE_OAUTH_TOKEN`, then paste at the hidden prompt (the
+     token must be on one line). For an API key, the same with `ANTHROPIC_API_KEY`.
+  3. The variable lives only in that terminal tab: run [`docker-audit.sh`](docker-audit.sh) there, and close the tab (or
+     `unset CLAUDE_CODE_OAUTH_TOKEN`) when you are done.
+  4. Or, to start runs from any terminal tab, keep the token in a file only you can read:
+     `mkdir -p ~/.config/paper-audit && pbpaste > ~/.config/paper-audit/token && chmod 600 ~/.config/paper-audit/token && pbcopy </dev/null`.
+     [`docker-audit.sh`](docker-audit.sh) reads it when neither variable is set (another path: `--token-file <path>` or
+     `PAPER_AUDIT_TOKEN_FILE`), and refuses a file other users can read. Delete the file to stop using it.
+  Never run `claude setup-token` through a chat window's command input (such as a `!` prompt): the token is then
+  shown in the chat. If that happens, revoke it in your Claude account settings and make a new one.
+- **What stays on your disk:** everything under `papers/`, as without Docker. Claude Code's settings and session
+  history, the uv download cache and each paper's Python environment are kept in Docker volumes
+  (`paper-audit-claude`, `paper-audit-uv-cache`, `paper-audit-venvs`), so a later run reuses them.
+- **Clean up.** Remove the volumes with
+  `docker volume rm paper-audit-claude paper-audit-uv-cache paper-audit-venvs` (this also forgets the
+  container's Claude settings), and the image with `docker image rm paper-audit` or
+  `docker image rm ghcr.io/skhabiri/paper-audit:v0.7`. One paper's environment alone:
+  `docker run --rm -v paper-audit-venvs:/v --entrypoint rm paper-audit -rf /v/<id>`.
+- **Update.** If you pulled the image, pull the newer tag and point `PAPER_AUDIT_IMAGE` at it; tags are listed on the
+  package page. If you built it, run `git pull` and then `docker build -t paper-audit .` again: the image holds a
+  copy of [`audit.sh`](audit.sh) and the prompts, so it does not change when the repository does.
+- **Run other commands in the image.** The entry point runs [`audit.sh`](audit.sh), unless the first argument is a program:
+  `docker run --rm -it paper-audit bash` opens a shell in the image (no folders mounted), and
+  `docker run --rm paper-audit gpu-check` runs the GPU check.
+- **Limits of this first version:**
+  - CPU only. On a Mac, Docker cannot use the Apple GPU, so for MPS [run `./audit.sh` directly](#run-auditsh-directly).
+    NVIDIA GPU support is the next step.
+  - `--compute local` and `colab` only. For `ssh`, `runpod` and the other cloud targets, run `./audit.sh` directly.
+  - The first interactive session may ask once whether to use the credential and whether to trust the folder;
+    the answers are kept in the `paper-audit-claude` volume.
+- **Tested so far:** see [What has been tested](#what-has-been-tested). One finding from the Docker L2 test: Docker's
+  64 MB `/dev/shm` is too small for PyTorch data loaders, so [`docker-audit.sh`](docker-audit.sh) passes
+  `--shm-size=2g`.
+- **Check a GPU.** `gpu-check` in the image prints the GPU and whether PyTorch can use it, e.g.
+  `docker run --rm --gpus all ghcr.io/skhabiri/paper-audit:v0.7 gpu-check` on a Linux machine with an NVIDIA GPU,
+  or `gpu-check --wait` as a cloud pod's start command (it then stays up so you can read the logs; remove the pod
+  after). [`docker-audit.sh`](docker-audit.sh) does not pass `--gpus` yet.
+
+## Run audit.sh directly
+
+The lower-level route: the same audit without a container, with [`./audit.sh`](audit.sh) in place of
+`./docker-audit.sh` (same arguments). Use it for what Docker does not do yet: an Apple GPU, cloud GPU targets
+(`runpod`, `lor`, `aws`, `azure`, `gcp`) and `ssh` servers, or to work on the scripts themselves. You then
+install the tools yourself:
+
+- **Platform:** macOS is tested, and Linux inside the Docker image, where [`audit.sh`](audit.sh) runs on every Docker
+  audit. Linux outside Docker should work as is (plain bash with standard tools) but has not been run there. On
+  Windows, use [WSL](https://learn.microsoft.com/windows/wsl/) (not tested yet, nor Git Bash). See
+  [What has been tested](#what-has-been-tested). On a Mac, `--compute local` has no CUDA
+  (CPU or Apple GPU only), so papers that need an NVIDIA GPU need another target for L2/L3.
+- [Claude Code](https://claude.com/claude-code) installed (`claude` on your PATH) and signed in (run `claude` once)
+- `git` and `curl`
+- For L2/L3 only: [`uv`](https://docs.astral.sh/uv/) for Python environments, and the hardware the paper needs: your own machine, or a cloud account and its command line tool (see [Compute for L2 and L3](#compute-for-l2-and-l3))
+
+**Python environments.** [`audit.sh`](audit.sh) uses no Python, and L0/L1 need none. For L2/L3 the agent builds one uv project
+per paper in `papers/<id>/work/`, with the Python and package versions L1 found (uv downloads that Python, so you
+do not need it installed), and runs everything with `uv run`, never with your system Python. Where the authors pin
+no versions, the agent picks them and lists them as deviations. The project's `uv.lock` is committed, so
+`uv sync --frozen` rebuilds the same environment on another machine (cloud and Colab runs ship it in their bundle).
+Each paper has its own `work/.venv/` (not committed), so papers with conflicting versions do not clash.
+
+This isolates Python packages only. It is not a sandbox: the authors' code runs as your user, with access to your
+files and the network. What protects you is that L1 reads the code before anything runs, nothing runs without your
+approval, and the authors' code is never edited; for stronger separation, use [Docker](#run-in-docker) or run
+L2/L3 on a cloud machine. System
+parts (GPU driver, CUDA, compilers for C++/CUDA extensions) and non-pip tools (conda-only packages, R, Julia) are not
+managed by uv: the agent records them, and proposes another setup in its plan if the paper needs one.
+
+## Start from an AI assistant
+
+`skills/paper-audit/SKILL.md` is a skill for an AI assistant. It does the setup for you and then asks what you want:
+
+- clones this repository (or updates your clone without touching your audits);
+- checks Claude Code, Docker, the image and the credential file, without ever reading the credential;
+- asks which paper, how deep, interactive or unattended (and then whether you review the brief yourself), fresh
+  or `--reuse` for a paper already audited, and which compute;
+- shows the exact commands and runs the ones you say go for.
+
+It starts no level on its own and never approves for you. Interactive and unattended L2/L3 runs are commands it
+gives you to run in your own terminal.
+
+To install it in Claude Code:
+
+```bash
+mkdir -p ~/.claude/skills/paper-audit && curl -fsSL https://raw.githubusercontent.com/skhabiri/paper-audit/main/skills/paper-audit/SKILL.md -o ~/.claude/skills/paper-audit/SKILL.md
+```
+
+Then ask Claude to "audit arXiv 2604.01342" (or any paper). The file is plain instructions in the `SKILL.md`
+format, so an assistant that reads skills from another folder can use the same file there; one that does not can
+be given its text as instructions. Whichever assistant runs the skill, the audit itself runs on Claude Code:
+[`audit.sh`](audit.sh) calls `claude`.
+
+## Audit a new paper, step by step
+
+The whole path for a paper you have not audited before. It works with whatever agent and hardware you have; each
+step says what to choose and links to the details.
+
+1. **Set up once.**
+   - `git clone https://github.com/skhabiri/paper-audit.git && cd paper-audit`, then follow
+     [Run in Docker](#run-in-docker) (pull the image, load your credential). Use `./docker-audit.sh` in place of
+     `./audit.sh` in every command below.
+   - **Or without Docker,** for an Apple GPU, cloud GPUs or `ssh` servers: install the tools in
+     [Run audit.sh directly](#run-auditsh-directly) and use `./audit.sh` as written.
+   - **The agent.** [`audit.sh`](audit.sh) calls Claude Code (`claude`), the supported agent. Run `claude`
+     once to sign in. Any model it offers works: add `--model <name>` to every command below (for example
+     `--model sonnet` for a cheaper L0/L1 pass); without it, your Claude Code default is used.
+   - Other agents are not supported; see [Which agent and model](#which-agent-and-model).
+2. **Read and audit the code (L0 + L1).** Point to the paper in one of three ways:
+   ```bash
+   ./audit.sh 2604.01342                             # an arXiv ID
+   ./audit.sh https://arxiv.org/abs/2604.01342       # an arXiv link (abs/ or pdf/)
+   ./audit.sh ~/Downloads/my_paper.pdf               # a PDF on your disk
+   ```
+   - **arXiv ID or link:** the script downloads the PDF and, when arXiv has it, the LaTeX source, which the agent
+     quotes from. A version suffix (`v2`) is dropped and arXiv's current version is fetched; to audit one specific
+     version, download that PDF and pass its path.
+   - **Other links do not work** (OpenReview, a journal or conference page): download the PDF in a browser and pass
+     its path.
+   - **A local PDF:** it must be one PDF file, not a folder. The audit folder is named after the file
+     (`papers/my_paper/`), so give it a meaningful name first. There is no LaTeX source and no arXiv ID to search
+     with, so add `--code` if you know where the code is.
+   - The code is not linked from the paper (for example, it is only in an OpenReview supplementary)? Download it
+     yourself and add `--code <folder or git URL>`.
+   - You care about a claim in an appendix, or a specific table? Add `--claim "<text or Table 3>"`. Repeat for
+     several.
+   - This needs no GPU and asks no questions. It runs on any computer, usually in under an hour, and ends by writing
+     `papers/<id>/report.md`. If it stops, the `[error]` line says why; see
+     [When something goes wrong](#when-something-goes-wrong).
+3. **Read the report, then decide whether to go on.** Every claim is "not tested" at this point, and the concerns are
+   leads to check against the cited page or `file:line`. Stopping here is a complete audit at L1. To go deeper, read
+   the "For L2" section at the end of `L1_code.md` (what the authors' runs need: GPU type and memory, data, hours)
+   and compare it with what you have in step 4.
+4. **Reproduce (L2) on the hardware you have.** Pick the row that matches you
+   ([Compute for L2 and L3](#compute-for-l2-and-l3) has every target):
+
+   | What you have | Add to the command |
+   |---|---|
+   | only this computer (CPU or Apple GPU, no NVIDIA GPU) | nothing: `local` is the default (in Docker: CPU only) |
+   | an NVIDIA GPU in this computer | nothing, or `--gpu "<its name>"` as a note |
+   | a lab server, cluster or VM you can SSH into | `--compute ssh --host <name in ~/.ssh/config>` |
+   | a Google account (Colab; free T4, paid larger GPUs) | `--compute colab --gpu <T4, A100, ...>` |
+   | credit or an account with RunPod, AWS, Azure, GCP or Lor | `--compute runpod` (or `aws`, `azure`, `gcp`, `lor`) |
+
+   ```bash
+   ./audit.sh <id> --level L2 [what the table says]
+   ```
+   - `--gpu` is optional everywhere. Give the GPU you have or want in plain words (`T4`, `RTX 4090`,
+     `"2x A100 80GB"`); without it, the agent proposes one from L1's needs and waits for your OK.
+   - **The paper needs more than you have?** The agent says so in its plan, before running anything. Your choices:
+     a smaller part of the paper (one claim, fewer seeds, a smaller model or dataset), another target from the table,
+     or stopping at L1. A result on other hardware still counts, but the report names the hardware, and a claim
+     about speed or a time budget may not carry over.
+   - This opens an interactive session. Answer yes to the folder trust question, then read the agent's plan
+     (which results, which hardware, how long, what it costs) and approve it, or narrow it in your reply.
+   - **Machines the agent cannot start itself** (a cloud pod you start in a console, Colab): start it when the agent
+     asks, and paste back what it asks for, usually the SSH command and the price per hour. Each target's runbook in
+     [`compute/`](compute/) says what to paste (for example [`compute/runpod.md`](compute/runpod.md)); for Colab,
+     follow [Running on Colab](#running-on-colab).
+   - When the agent says `L2_reproduce.md` is written, type `/exit`. The script then rebuilds `report.md`
+     (one more short agent run). `/exit` does not close a session while a background job is still running (the
+     footer shows "1 shell" or similar, and you land on a screen saying "session still running"): ask the agent to
+     stop its background jobs and type `/exit` again, or press Ctrl-X on that screen to stop the session. If you close the session another way (for example Ctrl-C twice), there is no
+     rebuild; run `./audit.sh <id> --report-only` later.
+5. **Test (L3).** `./audit.sh <id> --level L3` (the target from L2 is reused, from `compute.txt`; add `--compute`
+   to change it).
+   - In your first message, say how far to go and how much you can spend, for example: "C1 only, one test, at most
+     1 hour on this machine". Without this, the agent plans a test for every claim.
+   - The agent writes the pass/fail rule in `L3_rule.md` and waits. **Approve it yourself, in that session**: it
+     does not accept an approval passed on from somewhere else. After that, changes to the rule are dated
+     amendments. When the session ends, the script asks whether to record your approval (`[y/N]`), so a later run
+     with `--reuse` starts from the same rule.
+   - It runs the test, applies the rule exactly as written, and gives each claim **holds**, **does not hold** or
+     **inconclusive**. Type `/exit` when `L3_test.md` is written, as in step 4.
+6. **Check the result.** Compare the verdict table in `report.md` with `L2_reproduce.md` and `L3_test.md`: every
+   number should come from a file in `results/`. If you used a paid machine, check in the provider's console that it
+   is removed (not only stopped) and what it cost. Every rebuild (`/exit` after L2/L3, or `--report-only`) replaces
+   `report.md`; the old one is kept only if the rebuild fails. Commit or copy a report you have checked or edited
+   before running anything that rebuilds it.
+
+   If something fails, see [During a level run](#during-a-level-run).
+7. **Before you share or commit.** `paper/`, `code/`, `logs/`, downloaded data and environments are not committed
+   ([Where the results go](#where-the-results-go)). Still check the rest:
+   - search the files for your home folder path, user name and email (`grep -rn "/Users/\|/home/" papers/<id>`);
+   - commit under the identity you want to publish, and look at the size of `results/` before you push;
+   - read the report's "About this report" note before quoting a concern, and contact the authors before citing one
+     publicly.
+
+## How it works: script, agent, instructions
+
+The work is split three ways. Each part does what it is good at.
+
+```mermaid
+flowchart TB
+    you(["👤 <b>You</b>"]) -->|"./audit.sh ‹paper›<br/>--level L3"| S
+    S["⚙️ <b>audit.sh</b><br/><i>the mechanics</i><br/>gets the paper<br/>makes folders<br/>picks the levels<br/>checks each file"]
+    S -->|"one level<br/>at a time"| A{{"🤖 <b>Agent</b><br/>Claude Code<br/><i>the judgment</i>"}}
+    I["📝 <b>Instructions</b><br/><i>plain Markdown</i><br/>levels/*.md<br/>CLAUDE.md<br/>checklist.md<br/>report template"] -.->|"read by"| A
+    A <-->|"reads, runs"| PC[("📄 paper<br/>💻 code<br/>🖥 compute")]
+    A -->|writes| F["📁 <b>papers/‹id›/</b><br/>L0_read.md<br/>L1_code.md<br/>L2_reproduce.md<br/>L3_test.md"]
+    F -->|"summarized into"| R[["📋 <b>report.md</b>"]]
+    classDef you fill:#bf8700,stroke:#9a6700,color:#fff
+    classDef script fill:#0969da,stroke:#0550ae,color:#fff
+    classDef agent fill:#D97757,stroke:#b35d3f,color:#fff
+    classDef text fill:#1a7f37,stroke:#116329,color:#fff
+    classDef out fill:#8250df,stroke:#6639ba,color:#fff
+    classDef ext fill:#6e7781,stroke:#57606a,color:#fff
+    class you you
+    class S script
+    class A agent
+    class I text
+    class F,R out
+    class PC ext
+```
+
+| Part | What it does | What it never does |
+|---|---|---|
+| **The script** ([`audit.sh`](audit.sh)) | The mechanical, repeatable steps: downloads the paper, creates `papers/<id>/`, copies or clones the code, decides which levels to run and skips those already done, limits what the agent may do in unattended levels, saves the agent's full log, checks that each level wrote its file, and stops with a clear message if anything fails. | Judge the paper. It has no knowledge of any paper. |
+| **The agent** (Claude Code) | The judgment: reads the paper, picks the claims, finds the code online, maps paper settings to `file:line`, decides which warning signs are real, plans and runs experiments (L2/L3, with your approval), writes the level files and the report. | Decide the report's layout, change the rules, or edit the authors' code. |
+| **The instructions** (plain text) | Tell the agent what each level must do and the exact shape of its file (`levels/`), the warning signs ([`levels/checklist.md`](levels/checklist.md)), the standing rules ([`CLAUDE.md`](CLAUDE.md)) and the report layout ([`template/report.md`](template/report.md)). | Nothing on their own: they are read by the agent. |
+
+Each level reads the files of the levels before it, so the work builds up: L1 checks L0's claims in the code, L2
+uses L1's notes on the environment, L3 tests what L1 flagged, and the report only summarizes the level files.
+Because each level is a file, you can read, correct or delete one and rerun from there.
+
+### Which agent and model
+
+- **Claude Code is the supported agent,** and every audit so far ran on it (see
+  [What has been tested](#what-has-been-tested)). [`audit.sh`](audit.sh) calls the `claude` command. Claude Code also
+  reads [`CLAUDE.md`](CLAUDE.md) automatically, which is how the standing rules reach the agent.
+- **Any model Claude Code offers** can be used with `--model` (for example `--model sonnet` for a cheaper L0/L1
+  pass). Without it, your Claude Code default is used.
+- **Other agents are not supported.** The instructions are plain Markdown and do not depend on Claude, so another
+  coding agent that can read files, search the web, run shell commands and write files could in principle run them
+  (the calls are in the functions `unattended` and `interactive` in [`audit.sh`](audit.sh)), but none has been tried.
+- **A plain chat model without tools will not work.** The levels need to open files, clone repositories and run
+  code.
+
 ## Where the results go
 
 ```
@@ -725,127 +966,103 @@ The goal is an audit you can trust as far as it goes, and whose limits are clear
 The rules behind these choices are in [`CLAUDE.md`](CLAUDE.md), summarized in
 [The rules the agent follows](#the-rules-the-agent-follows).
 
-## Requirements
+## What has been tested
 
-- **Platform:** macOS is tested, and Linux inside the Docker image, where [`audit.sh`](audit.sh) runs on every Docker
-  audit. Linux outside Docker should work as is (plain bash with standard tools) but has not been run there. On
-  Windows, use [WSL](https://learn.microsoft.com/windows/wsl/) (not tested yet, nor Git Bash). See
-  [What has been tested](#what-has-been-tested). On a Mac, `--compute local` has no CUDA
-  (CPU or Apple GPU only), so papers that need an NVIDIA GPU need another target for L2/L3.
-- [Claude Code](https://claude.com/claude-code) installed (`claude` on your PATH) and signed in (run `claude` once)
-- `git` and `curl`
-- For L2/L3 only: [`uv`](https://docs.astral.sh/uv/) for Python environments, and the hardware the paper needs: your own machine, or a cloud account and its command line tool (see [Compute for L2 and L3](#compute-for-l2-and-l3))
+Everything below ran with real papers and a real agent (Claude Code), not only with stand-ins. The audits are in
+[`papers/`](papers/README.md); the version history is in [`CHANGELOG.md`](CHANGELOG.md).
 
-**Python environments.** [`audit.sh`](audit.sh) uses no Python, and L0/L1 need none. For L2/L3 the agent builds one uv project
-per paper in `papers/<id>/work/`, with the Python and package versions L1 found (uv downloads that Python, so you
-do not need it installed), and runs everything with `uv run`, never with your system Python. Where the authors pin
-no versions, the agent picks them and lists them as deviations. The project's `uv.lock` is committed, so
-`uv sync --frozen` rebuilds the same environment on another machine (cloud and Colab runs ship it in their bundle).
-Each paper has its own `work/.venv/` (not committed), so papers with conflicting versions do not clash.
+| Part | Status | Evidence |
+|---|---|---|
+| **The agent: Claude Code, interactive L0–L3** | ✅ tested | five audits. Three reached L3 with experiments: [Hawkes](papers/2604.01342/report.md) (Colab T4 and CPU), [DC](papers/2604.17560/report.md) (CPU), [bilevel](papers/2605.09209/report.md) (RunPod H100); two stopped at L1 ([ASTRA](papers/2609.33993/report.md), [HRF-Res](papers/2610.37906/report.md)) |
+| **Unattended L2/L3** | ✅ tested at reduced scale | the [GPASV](papers/2605.15018/report.md) audit (L2–L3, in Docker); two DC reruns; end-to-end tests of the `v0.6` and `v0.7` images (the brief, the rule settled by agents, the Docker restart that resumes, a fresh start, a wall-clock stop continued with `--reuse`) |
+| **Docker** (macOS, Apple Silicon) | ✅ tested | L0–L3 and the report in the container, interactive (L2) and unattended; `gpu-check` on an NVIDIA GPU (RunPod) |
+| **Compute targets** | ✅ `local`, `colab`, `runpod` | each ran an audit end to end (see the table above) |
+| **Platforms** | ✅ macOS; Linux in Docker | `audit.sh` runs on Linux inside the image; L2/L3 also ran on Linux machines (RunPod, Colab) |
 
-This isolates Python packages only. It is not a sandbox: the authors' code runs as your user, with access to your
-files and the network. What protects you is that L1 reads the code before anything runs, nothing runs without your
-approval, and the authors' code is never edited; for stronger separation, use [Docker](#run-in-docker) or run
-L2/L3 on a cloud machine. System
-parts (GPU driver, CUDA, compilers for C++/CUDA extensions) and non-pip tools (conda-only packages, R, Julia) are not
-managed by uv: the agent records them, and proposes another setup in its plan if the paper needs one.
+Not tested yet:
 
-## Start from an AI assistant
+| Part | Status | What is missing |
+|---|---|---|
+| Unattended runs **at full scale**, compared with an interactive audit of the same paper | 🟡 planned | the comparison in [docs/autonomy-design.md](docs/autonomy-design.md) (section 8); the runs so far were reduced in scale |
+| Compute targets `ssh`, `lor`, `aws`, `azure`, `gcp` | 🟡 runbooks only | an audit run on each |
+| An audit on a GPU **inside Docker** | 🟡 | the image found and used a GPU (`gpu-check`), but no audit ran there |
+| Linux outside Docker; Windows (WSL, Git Bash) | 🟡 | a run of `audit.sh` directly on those systems |
+| **Agents other than Claude Code** | ⛔ not supported | see [Which agent and model](#which-agent-and-model) |
 
-`skills/paper-audit/SKILL.md` is a skill for an AI assistant. It does the setup for you and then asks what you want:
+---
 
-- clones this repository (or updates your clone without touching your audits);
-- checks Claude Code, Docker, the image and the credential file, without ever reading the credential;
-- asks which paper, how deep, interactive or unattended (and then whether you review the brief yourself), fresh
-  or `--reuse` for a paper already audited, and which compute;
-- shows the exact commands and runs the ones you say go for.
+## Examples
 
-It starts no level on its own and never approves for you. Interactive and unattended L2/L3 runs are commands it
-gives you to run in your own terminal.
+Each one is a single command, run from the `paper-audit` folder. Finished audits to look at are in
+[`papers/`](papers/README.md).
 
-To install it in Claude Code:
+### Read a paper and audit its code
 
 ```bash
-mkdir -p ~/.claude/skills/paper-audit && curl -fsSL https://raw.githubusercontent.com/skhabiri/paper-audit/main/skills/paper-audit/SKILL.md -o ~/.claude/skills/paper-audit/SKILL.md
+./docker-audit.sh 2604.01342                           # an arXiv ID
+./docker-audit.sh https://arxiv.org/abs/2604.01342     # or its link
+./docker-audit.sh ~/Downloads/my_paper.pdf             # or a PDF on your disk
 ```
 
-Then ask Claude to "audit arXiv 2604.01342" (or any paper). The file is plain instructions in the `SKILL.md`
-format, so an assistant that reads skills from another folder can use the same file there; one that does not can
-be given its text as instructions. Whichever assistant runs the skill, the audit itself runs on Claude Code:
-[`audit.sh`](audit.sh) calls `claude`.
-
-## Run in Docker
-
-An optional second way to run the same audit, inside a container. It runs the unchanged [`audit.sh`](audit.sh), so the levels,
-rules, report and `papers/<id>/` are the same as without Docker. Design and reasons:
-[`docs/docker-design.md`](docs/docker-design.md).
+### Point it at the code, or at a claim
 
 ```bash
-docker build -t paper-audit .                  # once, from this folder; or use the published image:
-# docker pull ghcr.io/skhabiri/paper-audit:v0.7 && export PAPER_AUDIT_IMAGE=ghcr.io/skhabiri/paper-audit:v0.7
-# your credential (the image has none): see "Load your credential safely" below
-export CLAUDE_CODE_OAUTH_TOKEN=$(pbpaste | tr -d '[:space:]') && pbcopy </dev/null   # Claude plan token, from the clipboard
-./docker-audit.sh 2604.01342                   # same arguments as ./audit.sh
-./docker-audit.sh 2604.01342 --level L2        # L2/L3: the container sees only papers/2604.01342/
+./docker-audit.sh 2604.17560 --code ~/Downloads/dc_supplementary
+./docker-audit.sh 2605.09209 --claim "MNIST hyper-cleaning, 60 s budget"
+./docker-audit.sh 2610.37906 --model sonnet            # a cheaper model
 ```
 
-- **The image.** Build it yourself from this folder, or pull the published one,
-  [`ghcr.io/skhabiri/paper-audit`](https://github.com/users/skhabiri/packages/container/package/paper-audit)
-  (tag `v0.7`, for linux/amd64 and linux/arm64). It holds this repository's public files and pinned tools
-  (Claude Code 2.1.346, uv 0.13.10), and no credentials. [`docker-audit.sh`](docker-audit.sh) uses `paper-audit` unless
-  `PAPER_AUDIT_IMAGE` names another image.
-- **What it isolates.** The container sees only `papers/` (L0, L1, `--report-only`) or only the paper's own folder
-  (L2, L3, where the authors' code runs), plus a local PDF or `--code` folder you pass, read-only. It cannot see
-  your home folder, SSH keys or other credentials. The network stays on, and your credential is inside the
-  container, where the authors' code could read it: an API key with a spending limit is the safest choice.
-- **Needs:** Docker, and your own credential: either your Claude subscription, through a long-lived token that
-  `claude setup-token` prints (export it as `CLAUDE_CODE_OAUTH_TOKEN`; usage counts against your plan's limits), or
-  an API key in `ANTHROPIC_API_KEY` (billed per token). If both are set, the subscription token is used. Each user
-  passes their own; publishing the repo or the image shares none. Keep the token out of files and chat, and revoke
-  it from your Claude account settings if it leaks.
-- **Load your credential safely.** Typing `export CLAUDE_CODE_OAUTH_TOKEN=<token>` saves the token in your shell
-  history. Instead:
-  1. Run `claude setup-token` **in a terminal** (not through an AI assistant's command input, which may record its
-     output), and copy the token it prints. It may be wrapped over two lines; copy both.
-  2. In the terminal where you will run [`docker-audit.sh`](docker-audit.sh), load it from the clipboard and clear the clipboard. On a
-     Mac: `export CLAUDE_CODE_OAUTH_TOKEN=$(pbpaste | tr -d '[:space:]') && pbcopy </dev/null`. On Linux or WSL:
-     `read -rs CLAUDE_CODE_OAUTH_TOKEN && export CLAUDE_CODE_OAUTH_TOKEN`, then paste at the hidden prompt (the
-     token must be on one line). For an API key, the same with `ANTHROPIC_API_KEY`.
-  3. The variable lives only in that terminal tab: run [`docker-audit.sh`](docker-audit.sh) there, and close the tab (or
-     `unset CLAUDE_CODE_OAUTH_TOKEN`) when you are done.
-  4. Or, to start runs from any terminal tab, keep the token in a file only you can read:
-     `mkdir -p ~/.config/paper-audit && pbpaste > ~/.config/paper-audit/token && chmod 600 ~/.config/paper-audit/token && pbcopy </dev/null`.
-     [`docker-audit.sh`](docker-audit.sh) reads it when neither variable is set (another path: `--token-file <path>` or
-     `PAPER_AUDIT_TOKEN_FILE`), and refuses a file other users can read. Delete the file to stop using it.
-  Never run `claude setup-token` through a chat window's command input (such as a `!` prompt): the token is then
-  shown in the chat. If that happens, revoke it in your Claude account settings and make a new one.
-- **What stays on your disk:** everything under `papers/`, as without Docker. Claude Code's settings and session
-  history, the uv download cache and each paper's Python environment are kept in Docker volumes
-  (`paper-audit-claude`, `paper-audit-uv-cache`, `paper-audit-venvs`), so a later run reuses them.
-- **Clean up.** Remove the volumes with
-  `docker volume rm paper-audit-claude paper-audit-uv-cache paper-audit-venvs` (this also forgets the
-  container's Claude settings), and the image with `docker image rm paper-audit` or
-  `docker image rm ghcr.io/skhabiri/paper-audit:v0.7`. One paper's environment alone:
-  `docker run --rm -v paper-audit-venvs:/v --entrypoint rm paper-audit -rf /v/<id>`.
-- **Update.** If you pulled the image, pull the newer tag and point `PAPER_AUDIT_IMAGE` at it; tags are listed on the
-  package page. If you built it, run `git pull` and then `docker build -t paper-audit .` again: the image holds a
-  copy of [`audit.sh`](audit.sh) and the prompts, so it does not change when the repository does.
-- **Run other commands in the image.** The entry point runs [`audit.sh`](audit.sh), unless the first argument is a program:
-  `docker run --rm -it paper-audit bash` opens a shell in the image (no folders mounted), and
-  `docker run --rm paper-audit gpu-check` runs the GPU check.
-- **Limits of this first version:**
-  - CPU only. On a Mac, Docker cannot use the Apple GPU, so for MPS use `./audit.sh` directly. NVIDIA GPU support
-    is the next step.
-  - `--compute local` and `colab` only. For `ssh`, `runpod` and the other cloud targets, use `./audit.sh`.
-  - The first interactive session may ask once whether to use the credential and whether to trust the folder;
-    the answers are kept in the `paper-audit-claude` volume.
-- **Tested so far:** see [What has been tested](#what-has-been-tested). One finding from the Docker L2 test: Docker's
-  64 MB `/dev/shm` is too small for PyTorch data loaders, so [`docker-audit.sh`](docker-audit.sh) passes
-  `--shm-size=2g`.
-- **Check a GPU.** `gpu-check` in the image prints the GPU and whether PyTorch can use it, e.g.
-  `docker run --rm --gpus all ghcr.io/skhabiri/paper-audit:v0.7 gpu-check` on a Linux machine with an NVIDIA GPU,
-  or `gpu-check --wait` as a cloud pod's start command (it then stays up so you can read the logs; remove the pod
-  after). [`docker-audit.sh`](docker-audit.sh) does not pass `--gpus` yet.
+### Hands-off: from the paper to a tested report
+
+```bash
+./docker-audit.sh 2604.01342 --level L3 --unattended --accept-defaults
+```
+
+Or read the brief first:
+
+```bash
+./docker-audit.sh 2604.01342 --level L3 --unattended   # writes brief.md, then stops
+./docker-audit.sh 2604.01342 --approve brief           # once you have read it
+./docker-audit.sh 2604.01342 --level L3 --unattended   # runs to the report
+```
+
+Check on it, or give it more time:
+
+```bash
+./docker-audit.sh 2604.01342 --status
+./docker-audit.sh 2604.01342 --extend 2
+```
+
+### Steer it yourself
+
+```bash
+./docker-audit.sh 2604.17560 --level L2                # you approve the plan
+./docker-audit.sh 2604.17560 --level L3                # you approve the pass/fail rule
+```
+
+### Pick up where you left off, or start clean
+
+```bash
+./docker-audit.sh 2604.01342 --level L3 --unattended --reuse   # continue
+./docker-audit.sh 2604.01342 --level L3                        # start L3 again
+./docker-audit.sh 2604.01342 --report-only                     # rebuild the report
+```
+
+### On a GPU
+
+```bash
+./docker-audit.sh 2604.01342 --level L2 --compute colab --gpu A100
+./audit.sh 2605.09209 --level L2 --compute runpod --gpu "H100 80GB"
+./audit.sh 2610.37906 --level L3 --compute ssh --host gpu-box
+```
+
+Cloud GPUs and your own servers run with [`./audit.sh`](audit.sh) for now, outside Docker.
+
+---
+
+## Reference
+
+The options, the error messages and what to do about them, the limits, and the files in this repository.
 
 ## Usage
 
@@ -856,6 +1073,8 @@ export CLAUDE_CODE_OAUTH_TOKEN=$(pbpaste | tr -d '[:space:]') && pbcopy </dev/nu
                    [--unattended [--no-container] [--accept-defaults] [--review-model <name>]]
                    [--reuse] [--approve brief|rule] [--extend <hours>] [--status]
 ```
+
+[`docker-audit.sh`](docker-audit.sh) takes the same arguments as [`audit.sh`](audit.sh).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -881,174 +1100,6 @@ Earlier levels that are done are kept and used as inputs. The level you ask for 
 file and the later ones go to `logs/`), or with `--reuse` builds on the earlier work. To rebuild only the report,
 use `--report-only`. `--compute`, `--gpu` and `--host` are saved in `papers/<id>/compute.txt`, so a later
 `--level L3` uses the same machine unless you give new values.
-
-## Audit a new paper, step by step
-
-The whole path for a paper you have not audited before. It works with whatever agent and hardware you have; each
-step says what to choose and links to the details.
-
-1. **Set up once.**
-   - Install the other [requirements](#requirements), then `git clone https://github.com/skhabiri/paper-audit.git &&
-     cd paper-audit`.
-   - **Or use Docker** instead of installing the tools: build the image and use `./docker-audit.sh` in place of
-     `./audit.sh` in every command below ([Run in Docker](#run-in-docker); CPU only, `local` and `colab` targets).
-   - **The agent.** [`audit.sh`](audit.sh) calls Claude Code (`claude`), the supported agent. Run `claude`
-     once to sign in. Any model it offers works: add `--model <name>` to every command below (for example
-     `--model sonnet` for a cheaper L0/L1 pass); without it, your Claude Code default is used.
-   - Other agents are not supported; see [Which agent and model](#which-agent-and-model).
-2. **Read and audit the code (L0 + L1).** Point to the paper in one of three ways:
-   ```bash
-   ./audit.sh 2604.01342                             # an arXiv ID
-   ./audit.sh https://arxiv.org/abs/2604.01342       # an arXiv link (abs/ or pdf/)
-   ./audit.sh ~/Downloads/my_paper.pdf               # a PDF on your disk
-   ```
-   - **arXiv ID or link:** the script downloads the PDF and, when arXiv has it, the LaTeX source, which the agent
-     quotes from. A version suffix (`v2`) is dropped and arXiv's current version is fetched; to audit one specific
-     version, download that PDF and pass its path.
-   - **Other links do not work** (OpenReview, a journal or conference page): download the PDF in a browser and pass
-     its path.
-   - **A local PDF:** it must be one PDF file, not a folder. The audit folder is named after the file
-     (`papers/my_paper/`), so give it a meaningful name first. There is no LaTeX source and no arXiv ID to search
-     with, so add `--code` if you know where the code is.
-   - The code is not linked from the paper (for example, it is only in an OpenReview supplementary)? Download it
-     yourself and add `--code <folder or git URL>`.
-   - You care about a claim in an appendix, or a specific table? Add `--claim "<text or Table 3>"`. Repeat for
-     several.
-   - This needs no GPU and asks no questions. It runs on any computer, usually in under an hour, and ends by writing
-     `papers/<id>/report.md`. If it stops, the `[error]` line says why; see
-     [When something goes wrong](#when-something-goes-wrong).
-3. **Read the report, then decide whether to go on.** Every claim is "not tested" at this point, and the concerns are
-   leads to check against the cited page or `file:line`. Stopping here is a complete audit at L1. To go deeper, read
-   the "For L2" section at the end of `L1_code.md` (what the authors' runs need: GPU type and memory, data, hours)
-   and compare it with what you have in step 4.
-4. **Reproduce (L2) on the hardware you have.** Pick the row that matches you
-   ([Compute for L2 and L3](#compute-for-l2-and-l3) has every target):
-
-   | What you have | Add to the command |
-   |---|---|
-   | only this computer (CPU or Apple GPU, no NVIDIA GPU) | nothing: `local` is the default (in Docker: CPU only) |
-   | an NVIDIA GPU in this computer | nothing, or `--gpu "<its name>"` as a note |
-   | a lab server, cluster or VM you can SSH into | `--compute ssh --host <name in ~/.ssh/config>` |
-   | a Google account (Colab; free T4, paid larger GPUs) | `--compute colab --gpu <T4, A100, ...>` |
-   | credit or an account with RunPod, AWS, Azure, GCP or Lor | `--compute runpod` (or `aws`, `azure`, `gcp`, `lor`) |
-
-   ```bash
-   ./audit.sh <id> --level L2 [what the table says]
-   ```
-   - `--gpu` is optional everywhere. Give the GPU you have or want in plain words (`T4`, `RTX 4090`,
-     `"2x A100 80GB"`); without it, the agent proposes one from L1's needs and waits for your OK.
-   - **The paper needs more than you have?** The agent says so in its plan, before running anything. Your choices:
-     a smaller part of the paper (one claim, fewer seeds, a smaller model or dataset), another target from the table,
-     or stopping at L1. A result on other hardware still counts, but the report names the hardware, and a claim
-     about speed or a time budget may not carry over.
-   - This opens an interactive session. Answer yes to the folder trust question, then read the agent's plan
-     (which results, which hardware, how long, what it costs) and approve it, or narrow it in your reply.
-   - **Machines the agent cannot start itself** (a cloud pod you start in a console, Colab): start it when the agent
-     asks, and paste back what it asks for, usually the SSH command and the price per hour. Each target's runbook in
-     [`compute/`](compute/) says what to paste (for example [`compute/runpod.md`](compute/runpod.md)); for Colab,
-     follow [Running on Colab](#running-on-colab).
-   - When the agent says `L2_reproduce.md` is written, type `/exit`. The script then rebuilds `report.md`
-     (one more short agent run). `/exit` does not close a session while a background job is still running (the
-     footer shows "1 shell" or similar, and you land on a screen saying "session still running"): ask the agent to
-     stop its background jobs and type `/exit` again, or press Ctrl-X on that screen to stop the session. If you close the session another way (for example Ctrl-C twice), there is no
-     rebuild; run `./audit.sh <id> --report-only` later.
-5. **Test (L3).** `./audit.sh <id> --level L3` (the target from L2 is reused, from `compute.txt`; add `--compute`
-   to change it).
-   - In your first message, say how far to go and how much you can spend, for example: "C1 only, one test, at most
-     1 hour on this machine". Without this, the agent plans a test for every claim.
-   - The agent writes the pass/fail rule in `L3_rule.md` and waits. **Approve it yourself, in that session**: it
-     does not accept an approval passed on from somewhere else. After that, changes to the rule are dated
-     amendments. When the session ends, the script asks whether to record your approval (`[y/N]`), so a later run
-     with `--reuse` starts from the same rule.
-   - It runs the test, applies the rule exactly as written, and gives each claim **holds**, **does not hold** or
-     **inconclusive**. Type `/exit` when `L3_test.md` is written, as in step 4.
-6. **Check the result.** Compare the verdict table in `report.md` with `L2_reproduce.md` and `L3_test.md`: every
-   number should come from a file in `results/`. If you used a paid machine, check in the provider's console that it
-   is removed (not only stopped) and what it cost. Every rebuild (`/exit` after L2/L3, or `--report-only`) replaces
-   `report.md`; the old one is kept only if the rebuild fails. Commit or copy a report you have checked or edited
-   before running anything that rebuilds it.
-
-   If something fails, see [During a level run](#during-a-level-run).
-7. **Before you share or commit.** `paper/`, `code/`, `logs/`, downloaded data and environments are not committed
-   ([Where the results go](#where-the-results-go)). Still check the rest:
-   - search the files for your home folder path, user name and email (`grep -rn "/Users/\|/home/" papers/<id>`);
-   - commit under the identity you want to publish, and look at the size of `results/` before you push;
-   - read the report's "About this report" note before quoting a concern, and contact the authors before citing one
-     publicly.
-
-## Examples
-
-Each example is one command; what it found is in the linked report. The features behind them are explained above.
-
-### Read a paper and audit its code (L0 + L1)
-
-```bash
-# the paper links its code, so L1 finds it
-./audit.sh 2604.01342
-# the code is only in the OpenReview supplementary: download it, pass the folder
-./audit.sh 2604.17560 --code ~/Downloads/dc_supplementary
-# a claim in an appendix, in your own words
-./audit.sh 2605.09209 --claim "MNIST hyper-cleaning, 60 s budget: HG-MS beats HG-BASELINE"
-# code by URL, and a cheaper model for reading
-./audit.sh 2610.37906 --code https://github.com/AuroraMicheli/HRF-Res --model sonnet
-# a local PDF: the folder is named after the file
-./audit.sh ~/Downloads/hrf_res_camera_ready.pdf --code https://github.com/AuroraMicheli/HRF-Res
-```
-
-### Reproduce and test, interactively (L2, L3)
-
-```bash
-./audit.sh 2604.17560 --level L2     # you approve the plan
-./audit.sh 2604.17560 --level L3     # you approve the rule
-```
-
-The DC paper went through every level on a laptop CPU, at $0: L2 reproduced the CIFAR10 means within 0.32 points;
-L3 found C4 **holds** against tuned SGD at equal epochs ([report](papers/2604.17560/report.md)).
-
-### On a cloud GPU, Colab or your own server
-
-```bash
-./audit.sh 2605.09209 --level L2 --compute runpod --gpu "H100 80GB"   # bilevel: about 45 min, about $2.20
-./audit.sh 2605.09209 --level L2 --compute lor --gpu H100            # the same on Mirendil's Lor Compute
-./audit.sh 2604.01342 --level L2 --compute colab --gpu A100          # you run the notebook in the browser
-./audit.sh 2610.37906 --level L3 --compute ssh --host gpu-box        # a machine in ~/.ssh/config
-```
-
-The RunPod run reproduced all eight MNIST accuracies, and a short L3 found C1 **holds** at matched outer steps
-([report](papers/2605.09209/report.md)).
-
-### Unattended, from the paper to the report
-
-```bash
-./docker-audit.sh 2604.01342 --level L3 --unattended                   # drafts brief.md, then stops
-./audit.sh 2604.01342 --approve brief                                  # after you read and edit it
-./docker-audit.sh 2604.01342 --level L3 --unattended                   # rule, L2, data check, L3, report
-./docker-audit.sh 2604.01342 --level L3 --unattended --accept-defaults # or all of it in one command
-```
-
-While it runs, from another terminal:
-
-```bash
-./audit.sh 2604.01342 --status        # what is done, the negotiation, the last progress lines
-./audit.sh 2604.01342 --extend 2      # 2 more hours for the level run in progress
-```
-
-The [GPASV audit](papers/2605.15018/report.md) ran this way, in Docker on a CPU, at $0.
-
-### Continue, or start over
-
-```bash
-# continue an unattended run that stopped (the stop message prints this line)
-./docker-audit.sh 2604.01342 --level L3 --unattended --reuse
-# L3 again from its start, interactive: you decide the rule
-./audit.sh 2604.01342 --level L3
-# or continue it interactively, building on the unattended results
-./audit.sh 2604.01342 --level L3 --reuse
-# L1 again, for example after editing levels/checklist.md
-./audit.sh 2610.37906
-# rebuild only the report, for example after editing template/report.md
-./audit.sh 2604.01342 --report-only
-```
 
 ## When something goes wrong
 
