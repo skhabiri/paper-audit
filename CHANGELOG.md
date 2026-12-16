@@ -3,7 +3,7 @@
 Each version is a git tag on the commit the Docker image `ghcr.io/skhabiri/paper-audit:<version>` was built from
 (linux/amd64 and linux/arm64). Pull a version with `docker pull ghcr.io/skhabiri/paper-audit:<version>`; `latest`
 is the newest. The image's scripts and the repository's should match: `git describe --tags` in your clone names
-the version it is at (`v1.0`), or the version it builds on (`v1.0-3-g…`, three commits later: the documentation may
+the version it is at (`v1.1`), or the version it builds on (`v1.1-3-g…`, three commits later: the documentation may
 be newer than that image, or build the image from the clone). Design notes: [docs/autonomy-design.md](docs/autonomy-design.md),
 [docs/docker-design.md](docs/docker-design.md).
 
@@ -11,7 +11,10 @@ The history was rewritten on 2026-12-15 to remove co-author lines from commit me
 files did not; the IDs below are the new ones. Images built before that date name the old commit in their build
 labels.
 
-## Unreleased
+## v1.1 (2026-12-15, commit d2e5587)
+
+Lor jobs through the guard, a balance check, queue time kept out of an instance's hours, and `xz` in the
+image. Only `xz` changes the image itself: the guard, the Lor wrapper and `batch.sh` run on your machine.
 
 - **Lor jobs through the guard.** `compute/lor-guard.sh <paper> job ...` starts a Lor job (`lor compute create`):
   an image and a command that end on their own. The guard checks the same caps as for instances, sets

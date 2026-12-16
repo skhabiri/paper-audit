@@ -71,7 +71,7 @@ more work into each node-hour is the main saving.
   `--internet` only when the hosts cannot be listed.
 - **Files:** `lor compute instance cp <local> <id>:<path>` and back. Bundle `work/` and the code as one archive, check
   its sha256 on both sides, and copy results back into `{{P}}/results/` before stopping the instance. Pack with
-  `tar -czf` (gzip): images up to v1.0 have no `xz` (`tar -cJf` fails on the node; seen 2026-12-15), later ones do.
+  `tar -czf` (gzip): images up to v1.0 have no `xz` (`tar -cJf` fails on the node; seen 2026-12-15), v1.1 and later do.
 - **Data:** do not download datasets on a running node if you can avoid it, and do not send them as one large file.
   Seen 2026-12-15: CIFAR-100 (161 MB) from cs.toronto.edu to asia-south-1 took 34 min at about 85 KB/s (the node
   billed all along; `www.cs.toronto.edu` also redirects to `cave.cs.toronto.edu`, which must be allowed too), and one
