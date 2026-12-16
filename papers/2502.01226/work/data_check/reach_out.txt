@@ -1,0 +1,4 @@
+units in L2 file: 59 seeds; outcome values pooled: 118
+N=300: branches reachable: [3, 4, 5, 6] | strong reachable for 4: False for 5: False | weak reachable for 4: True for 5: True
+N=500: branches reachable: [3, 4, 5, 6] | strong reachable for 4: True for 5: True | weak reachable for 4: False for 5: False
+N=1000: branches reachable: [4, 5, 6] | strong reachable for 4: True for 5: True | weak reachable for 4: False for 5: False

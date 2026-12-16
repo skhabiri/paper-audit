@@ -1,0 +1,85 @@
+{
+ "level": "L3_test",
+ "run": "run: L3_test, unattended, reuse, 2026-12-15T23:56:28Z",
+ "env_lines": [
+  "run: L3_test, unattended, reuse, 2026-12-15T23:56:28Z",
+  "where: this machine, no container (Darwin arm64)",
+  "code: git cea169f1dc19b1ba4a06bfd736d5543a3506c606",
+  "compute: lor, GPU none, host none"
+ ],
+ "env_file": "logs/env_20261215T234957Z_L3_test.txt",
+ "packages_node": {
+  "python": "3.11.18",
+  "torch": "2.12.0+cu130",
+  "gpytorch": "1.15.2",
+  "botorch": "0.18.1",
+  "linear_operator": "0.6.1",
+  "numpy": "2.4.6",
+  "polars": "1.41.2",
+  "torch_cuda_build": "13.0",
+  "cuda_available_unrestricted": "True",
+  "cpu_model": "Intel(R) Xeon(R) Platinum 8481C CPU @ 2.70GHz"
+ },
+ "packages_source": "results/20261216T002509Z_quick/setup/hardware_lor_20261216T002643Z.txt",
+ "analysis_env": "Mac: work/code_cea169f/.venv_arm64 (numpy, scipy, polars from the authors' uv.lock)",
+ "command": "bash papers/2502.01226/work/run_l3.sh quick",
+ "mode": "quick",
+ "instance": "43f3e637-0eb5-4f4d-8d42-ffa6ed2acea1",
+ "started_utc": "2026-12-16T00:25:09Z",
+ "ended_utc": "2026-12-16T00:36:50Z",
+ "clock": "Mac (host) clock, date -u",
+ "settings": "subspace dim16_subdim4_overlaps3_P{5,16}; HP-GP-TS (--algorithm hpts) and Oracle GP-TS (--algorithm pets --delta 0.05 --oracle); --num_arms 500 --num_dims 16 --sigma_y 0.25 --horizon 500 --true_prior_index -1; OMP/MKL/OPENBLAS threads 1, TQDM_DISABLE=1; work/run_one_linux.sh",
+ "seeds": "1001 (smoke and hashes)",
+ "l3_rule_sha256": "d91e51dc4aad12a78f4de62b10aefa6facb93201433b6cc0466e042e19c33245",
+ "code": "git cea169f1dc19b1ba4a06bfd736d5543a3506c606 (git archive of papers/2502.01226/code)",
+ "smoke": {
+  "T_a_wall_incl_probe_s": 106.444,
+  "a_exit_wall_s": 105,
+  "c_node_s": 0.013125,
+  "T_b1_s": 13.8564,
+  "cpu": {
+   "32": {
+    "Tb": 32.2356,
+    "done": 32,
+    "runs_per_min_T100": 59.56147861370659,
+    "load_factor": 2.3264051268727806,
+    "full_runs_per_s": 0.12922407905611777
+   },
+   "64": {
+    "Tb": 49.3938,
+    "done": 64,
+    "runs_per_min_T100": 77.74255068449887,
+    "load_factor": 3.564692127825409,
+    "full_runs_per_s": 0.16866957888728504
+   },
+   "128": {
+    "Tb": 89.1007,
+    "done": 128,
+    "runs_per_min_T100": 86.19460902102901,
+    "load_factor": 6.43029213937242,
+    "full_runs_per_s": 0.1870070930002296
+   }
+  },
+  "peak_rss_kb": 1220600,
+  "memory_max": "549755813888",
+  "memory_bytes_used_for_80pct": 549755813888,
+  "fits_80pct": {
+   "32": true,
+   "64": true,
+   "128": true
+  },
+  "K_best_cpu": 128,
+  "cpu_full_runs_per_s_at_K": 0.1870070930002296,
+  "cuda": {
+   "wall_s": 149.762,
+   "timeout_s": 202,
+   "done": 32,
+   "full_runs_per_s": 0.213672360144763,
+   "finished_before_timeout": true
+  },
+  "path": "cuda",
+  "K": 32,
+  "c_node_for_step_rule_s": 0.01872025,
+  "nproc": 208
+ }
+}

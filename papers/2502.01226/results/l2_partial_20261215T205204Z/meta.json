@@ -1,0 +1,30 @@
+{
+ "level": "L2_reproduce",
+ "run": "run: L2_reproduce, unattended, fresh, 2026-12-15T19:47:14Z",
+ "env_lines": [
+  "run: L2_reproduce, unattended, fresh, 2026-12-15T19:47:14Z",
+  "where: this machine, no container (Darwin arm64)",
+  "code: git cea169f1dc19b1ba4a06bfd736d5543a3506c606",
+  "compute: lor, GPU none, host none"
+ ],
+ "packages": {
+  "python": "3.11.18",
+  "torch": "2.12.0",
+  "gpytorch": "1.15.2",
+  "botorch": "0.18.1",
+  "linear_operator": "0.6.1",
+  "numpy": "2.4.6",
+  "polars": "1.41.2",
+  "cuda": "none (CPU, Apple M1 Pro)"
+ },
+ "command": "bash work/run.sh full 200 6 (stopped early at usage limit); python work/analyze_l2.py experiment_output <this dir> 200",
+ "settings": "subspace dim16_subdim4_overlaps3_P{5,8,12,16}, HP-GP-TS (hpts) + Oracle GP-TS (pets --delta 0.05 --oracle), 500 arms, sigma_y 0.25, T 500, true_prior_index -1, OMP/MKL/OPENBLAS threads 1",
+ "seeds": [
+  1,
+  59
+ ],
+ "n_seeds": 59,
+ "l3_rule_sha256": "134bb01d05900310e82798186b3e7c866d10cda8de503fdbe32b18589f2f4a60",
+ "wall_time": "wave 2026-12-15T19:50:20Z to ~20:52Z (container-free Mac clock)",
+ "partial": true
+}

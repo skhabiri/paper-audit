@@ -20,3 +20,6 @@ papers/*/results/**/*.tgz
 papers/*/results/**/hashes_train45k.csv
 papers/*/work/code_*/
 batches/*/logs/
+papers/*/results/**/experiment_output*/
+papers/*/results/**/node_files/
+papers/*/results/**/.packs/

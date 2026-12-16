@@ -1,0 +1,79 @@
+Wed Dec 16 00:33:50 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.196.07             Driver Version: 580.196.07     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA H100 80GB HBM3          Off |   00000000:04:00.0 Off |                    0 |
+| N/A   36C    P0            129W /  700W |    3618MiB /  81559MiB |     99%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+|   1  NVIDIA H100 80GB HBM3          Off |   00000000:05:00.0 Off |                    0 |
+| N/A   34C    P0            128W /  700W |    3610MiB /  81559MiB |     99%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+|   2  NVIDIA H100 80GB HBM3          Off |   00000000:0A:00.0 Off |                    0 |
+| N/A   37C    P0            129W /  700W |    3620MiB /  81559MiB |     99%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+|   3  NVIDIA H100 80GB HBM3          Off |   00000000:0B:00.0 Off |                    0 |
+| N/A   35C    P0            135W /  700W |    3610MiB /  81559MiB |     99%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+|   4  NVIDIA H100 80GB HBM3          Off |   00000000:84:00.0 Off |                    0 |
+| N/A   35C    P0            131W /  700W |    3610MiB /  81559MiB |     99%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+|   5  NVIDIA H100 80GB HBM3          Off |   00000000:85:00.0 Off |                    0 |
+| N/A   33C    P0            127W /  700W |    3610MiB /  81559MiB |     99%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+|   6  NVIDIA H100 80GB HBM3          Off |   00000000:8A:00.0 Off |                    0 |
+| N/A   36C    P0            127W /  700W |    3610MiB /  81559MiB |     99%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+|   7  NVIDIA H100 80GB HBM3          Off |   00000000:8B:00.0 Off |                    0 |
+| N/A   33C    P0            129W /  700W |    3614MiB /  81559MiB |     99%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|    0   N/A  N/A            6357      C   ...ea169f/.venv_linux/bin/python        904MiB |
+|    0   N/A  N/A            6379      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    0   N/A  N/A            6405      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    0   N/A  N/A            6411      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    1   N/A  N/A            6384      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    1   N/A  N/A            6417      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    1   N/A  N/A            6426      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    1   N/A  N/A            6452      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    2   N/A  N/A            6354      C   ...ea169f/.venv_linux/bin/python        906MiB |
+|    2   N/A  N/A            6374      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    2   N/A  N/A            6402      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    2   N/A  N/A            6440      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    3   N/A  N/A            6377      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    3   N/A  N/A            6387      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    3   N/A  N/A            6390      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    3   N/A  N/A            6443      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    4   N/A  N/A            6414      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    4   N/A  N/A            6424      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    4   N/A  N/A            6429      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    4   N/A  N/A            6435      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    5   N/A  N/A            6363      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    5   N/A  N/A            6370      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    5   N/A  N/A            6399      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    5   N/A  N/A            6432      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    6   N/A  N/A            6366      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    6   N/A  N/A            6393      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    6   N/A  N/A            6420      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    6   N/A  N/A            6446      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    7   N/A  N/A            6381      C   ...ea169f/.venv_linux/bin/python        898MiB |
+|    7   N/A  N/A            6396      C   ...ea169f/.venv_linux/bin/python        898MiB |
+|    7   N/A  N/A            6408      C   ...ea169f/.venv_linux/bin/python        896MiB |
+|    7   N/A  N/A            6449      C   ...ea169f/.venv_linux/bin/python        896MiB |
++-----------------------------------------------------------------------------------------+

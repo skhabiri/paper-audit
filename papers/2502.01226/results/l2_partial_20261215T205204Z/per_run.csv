@@ -1,0 +1,486 @@
+seed,P,alg,total_regret,true_prior_index,rows,done,exit,python_error,min_step_regret,accuracy,setup_ok,spec_ok,wall_s,peak_rss_bytes,status,log
+1,5,HP-GP-TS,75.935038,0,500,True,0,False,0.0,0.962,True,True,46,523829248,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-1.log
+1,5,Oracle GP-TS,82.10873,0,500,True,0,False,0.0,,True,True,16,473186304,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-1.log
+1,8,HP-GP-TS,102.75082900000001,0,500,True,0,False,0.0,0.98,True,True,65,576143360,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-1.log
+1,8,Oracle GP-TS,98.481305,0,500,True,0,False,0.0,,True,True,16,461897728,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-1.log
+1,12,HP-GP-TS,87.408174,0,500,True,0,False,0.0,0.962,True,True,91,572538880,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-1.log
+1,12,Oracle GP-TS,88.38071299999999,0,500,True,0,False,0.0,,True,True,17,498270208,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-1.log
+1,16,HP-GP-TS,67.298211,0,500,True,0,False,0.0,0.972,True,True,101,675463168,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-1.log
+1,16,Oracle GP-TS,84.20121,0,500,True,0,False,0.0,,True,True,12,481263616,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-1.log
+2,5,HP-GP-TS,70.56770900000001,1,500,True,0,False,0.0,0.97,True,True,46,503021568,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-2.log
+2,5,Oracle GP-TS,92.547089,1,500,True,0,False,0.0,,True,True,14,473808896,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-2.log
+2,8,HP-GP-TS,51.89945,1,500,True,0,False,0.0,0.944,True,True,64,509902848,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-2.log
+2,8,Oracle GP-TS,63.77300299999999,1,500,True,0,False,0.0,,True,True,16,501497856,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-2.log
+2,12,HP-GP-TS,114.374499,10,500,True,0,False,0.0,0.898,True,True,90,543916032,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-2.log
+2,12,Oracle GP-TS,82.546716,10,500,True,0,False,0.0,,True,True,15,484196352,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-2.log
+2,16,HP-GP-TS,85.72591299999999,10,500,True,0,False,0.0,0.974,True,True,116,603340800,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-2.log
+2,16,Oracle GP-TS,76.53562399999998,10,500,True,0,False,0.0,,True,True,15,492109824,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-2.log
+3,5,HP-GP-TS,98.668463,0,500,True,0,False,0.0,0.96,True,True,46,531136512,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-3.log
+3,5,Oracle GP-TS,86.829253,0,500,True,0,False,0.0,,True,True,16,532332544,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-3.log
+3,8,HP-GP-TS,115.134731,0,500,True,0,False,0.0,0.954,True,True,66,489914368,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-3.log
+3,8,Oracle GP-TS,89.683007,0,500,True,0,False,0.0,,True,True,16,495599616,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-3.log
+3,12,HP-GP-TS,72.55759900000001,0,500,True,0,False,0.0,0.976,True,True,91,587595776,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-3.log
+3,12,Oracle GP-TS,73.293802,0,500,True,0,False,0.0,,True,True,16,500285440,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-3.log
+3,16,HP-GP-TS,103.910652,0,500,True,0,False,0.0,0.962,True,True,114,614432768,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-3.log
+3,16,Oracle GP-TS,93.06960400000001,0,500,True,0,False,0.0,,True,True,15,497876992,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-3.log
+4,5,HP-GP-TS,76.41182599999999,2,500,True,0,False,0.0,0.9,True,True,45,520552448,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-4.log
+4,5,Oracle GP-TS,80.620834,2,500,True,0,False,0.0,,True,True,15,477118464,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-4.log
+4,8,HP-GP-TS,87.32457600000001,2,500,True,0,False,0.0,0.974,True,True,63,519176192,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-4.log
+4,8,Oracle GP-TS,124.36115099999998,2,500,True,0,False,0.0,,True,True,15,476020736,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-4.log
+4,12,HP-GP-TS,60.046588,2,500,True,0,False,0.0,0.966,True,True,87,535412736,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-4.log
+4,12,Oracle GP-TS,106.74071700000005,2,500,True,0,False,0.0,,True,True,15,507674624,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-4.log
+4,16,HP-GP-TS,87.85675400000001,13,500,True,0,False,0.0,0.958,True,True,112,631046144,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-4.log
+4,16,Oracle GP-TS,86.40450200000001,13,500,True,0,False,0.0,,True,True,15,486146048,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-4.log
+5,5,HP-GP-TS,78.22486500000001,1,500,True,0,False,0.0,0.968,True,True,44,546308096,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-5.log
+5,5,Oracle GP-TS,76.50493900000001,1,500,True,0,False,0.0,,True,True,14,466419712,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-5.log
+5,8,HP-GP-TS,73.353041,1,500,True,0,False,0.0,0.962,True,True,63,544915456,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-5.log
+5,8,Oracle GP-TS,45.97134400000001,1,500,True,0,False,0.0,,True,True,15,492961792,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-5.log
+5,12,HP-GP-TS,72.31317700000001,1,500,True,0,False,0.0,0.982,True,True,89,614236160,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-5.log
+5,12,Oracle GP-TS,60.326654000000005,1,500,True,0,False,0.0,,True,True,15,465813504,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-5.log
+5,16,HP-GP-TS,109.82407899999998,14,500,True,0,False,0.0,0.952,True,True,114,643825664,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-5.log
+5,16,Oracle GP-TS,89.58122999999998,14,500,True,0,False,0.0,,True,True,14,492126208,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-5.log
+6,5,HP-GP-TS,109.70879800000002,3,500,True,0,False,0.0,0.964,True,True,46,544751616,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-6.log
+6,5,Oracle GP-TS,86.31616799999999,3,500,True,0,False,0.0,,True,True,14,487178240,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-6.log
+6,8,HP-GP-TS,128.492171,6,500,True,0,False,0.039718,0.968,True,True,64,541310976,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-6.log
+6,8,Oracle GP-TS,105.08744300000001,6,500,True,0,False,0.0,,True,True,16,484032512,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-6.log
+6,12,HP-GP-TS,115.58928200000001,6,500,True,0,False,0.0,0.964,True,True,90,530792448,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-6.log
+6,12,Oracle GP-TS,66.50305399999999,6,500,True,0,False,0.0,,True,True,14,458293248,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-6.log
+6,16,HP-GP-TS,110.53666000000001,6,500,True,0,False,0.0,0.948,True,True,113,624705536,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-6.log
+6,16,Oracle GP-TS,118.94729899999997,6,500,True,0,False,0.0,,True,True,15,462733312,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-6.log
+7,5,HP-GP-TS,89.918539,1,500,True,0,False,0.0,0.972,True,True,45,492650496,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-7.log
+7,5,Oracle GP-TS,70.262863,1,500,True,0,False,0.0,,True,True,14,533037056,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-7.log
+7,8,HP-GP-TS,93.04801900000001,1,500,True,0,False,0.0,0.966,True,True,65,485261312,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-7.log
+7,8,Oracle GP-TS,90.786414,1,500,True,0,False,0.0,,True,True,15,490995712,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-7.log
+7,12,HP-GP-TS,101.673011,11,500,True,0,False,0.0,0.944,True,True,90,566132736,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-7.log
+7,12,Oracle GP-TS,86.94782099999999,11,500,True,0,False,0.0,,True,True,14,478806016,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-7.log
+7,16,HP-GP-TS,93.22207399999999,13,500,True,0,False,0.0,0.958,True,True,112,624934912,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-7.log
+7,16,Oracle GP-TS,88.53365699999999,13,500,True,0,False,0.0,,True,True,16,495042560,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-7.log
+8,5,HP-GP-TS,77.737718,2,500,True,0,False,0.0,0.97,True,True,45,488423424,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-8.log
+8,5,Oracle GP-TS,82.382209,2,500,True,0,False,0.0,,True,True,14,468303872,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-8.log
+8,8,HP-GP-TS,89.88609400000001,7,500,True,0,False,0.0,0.96,True,True,63,512770048,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-8.log
+8,8,Oracle GP-TS,80.504198,7,500,True,0,False,0.0,,True,True,16,531644416,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-8.log
+8,12,HP-GP-TS,86.255772,7,500,True,0,False,0.0,0.962,True,True,89,566722560,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-8.log
+8,12,Oracle GP-TS,77.928145,7,500,True,0,False,0.0,,True,True,14,474677248,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-8.log
+8,16,HP-GP-TS,63.866568,7,500,True,0,False,0.0,0.976,True,True,114,629653504,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-8.log
+8,16,Oracle GP-TS,88.74783400000001,7,500,True,0,False,0.0,,True,True,15,472940544,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-8.log
+9,5,HP-GP-TS,95.70411500000002,4,500,True,0,False,0.0,0.966,True,True,45,536903680,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-9.log
+9,5,Oracle GP-TS,90.116301,4,500,True,0,False,0.0,,True,True,14,537591808,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-9.log
+9,8,HP-GP-TS,89.10385799999999,4,500,True,0,False,0.0,0.976,True,True,64,482770944,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-9.log
+9,8,Oracle GP-TS,108.79901800000002,4,500,True,0,False,0.046622,,True,True,15,456441856,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-9.log
+9,12,HP-GP-TS,120.539828,4,500,True,0,False,0.0,0.92,True,True,88,576946176,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-9.log
+9,12,Oracle GP-TS,74.586414,4,500,True,0,False,0.0,,True,True,14,485457920,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-9.log
+9,16,HP-GP-TS,76.517701,15,500,True,0,False,0.0,0.952,True,True,112,606486528,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-9.log
+9,16,Oracle GP-TS,50.256727000000005,15,500,True,0,False,0.0,,True,True,15,461848576,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-9.log
+10,5,HP-GP-TS,81.03175600000002,1,500,True,0,False,0.0,0.972,True,True,44,503808000,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-10.log
+10,5,Oracle GP-TS,63.300904,1,500,True,0,False,0.0,,True,True,15,467025920,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-10.log
+10,8,HP-GP-TS,54.74147599999999,5,500,True,0,False,0.0,0.954,True,True,63,531808256,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-10.log
+10,8,Oracle GP-TS,48.445477999999994,5,500,True,0,False,0.0,,True,True,15,456474624,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-10.log
+10,12,HP-GP-TS,96.15948900000001,8,500,True,0,False,0.0,0.974,True,True,88,547307520,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-10.log
+10,12,Oracle GP-TS,103.30235900000001,8,500,True,0,False,0.0,,True,True,14,492814336,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-10.log
+10,16,HP-GP-TS,104.577796,12,500,True,0,False,0.0,0.97,True,True,111,602292224,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-10.log
+10,16,Oracle GP-TS,95.99853800000001,12,500,True,0,False,0.0,,True,True,14,468140032,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-10.log
+11,5,HP-GP-TS,80.32604800000001,0,500,True,0,False,0.0,0.95,True,True,44,550486016,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-11.log
+11,5,Oracle GP-TS,73.691576,0,500,True,0,False,0.0,,True,True,15,440745984,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-11.log
+11,8,HP-GP-TS,63.353562,7,500,True,0,False,0.0,0.982,True,True,64,510803968,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-11.log
+11,8,Oracle GP-TS,66.392509,7,500,True,0,False,0.0,,True,True,15,469630976,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-11.log
+11,12,HP-GP-TS,69.11456900000002,7,500,True,0,False,0.0,0.974,True,True,89,616366080,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-11.log
+11,12,Oracle GP-TS,53.444101,7,500,True,0,False,0.0,,True,True,15,498499584,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-11.log
+11,16,HP-GP-TS,53.178922,15,500,True,0,False,0.0,0.982,True,True,113,619249664,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-11.log
+11,16,Oracle GP-TS,64.764091,15,500,True,0,False,0.0,,True,True,15,481083392,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-11.log
+12,5,HP-GP-TS,79.51561699999999,3,500,True,0,False,0.0,0.982,True,True,45,516751360,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-12.log
+12,5,Oracle GP-TS,89.45523,3,500,True,0,False,0.0,,True,True,15,493928448,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-12.log
+12,8,HP-GP-TS,95.32824,3,500,True,0,False,0.0,0.966,True,True,65,509231104,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-12.log
+12,8,Oracle GP-TS,86.38061499999999,3,500,True,0,False,0.0,,True,True,14,505954304,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-12.log
+12,12,HP-GP-TS,83.24280700000001,9,500,True,0,False,0.0,0.968,True,True,89,566460416,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-12.log
+12,12,Oracle GP-TS,82.464133,9,500,True,0,False,0.0,,True,True,15,491569152,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-12.log
+12,16,HP-GP-TS,102.16926099999998,9,500,True,0,False,0.0,0.97,True,True,112,570425344,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-12.log
+12,16,Oracle GP-TS,94.80325299999998,9,500,True,0,False,0.0,,True,True,16,451346432,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-12.log
+13,5,HP-GP-TS,67.760651,2,500,True,0,False,0.0,0.978,True,True,44,543096832,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-13.log
+13,5,Oracle GP-TS,63.084236000000004,2,500,True,0,False,0.0,,True,True,14,495370240,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-13.log
+13,8,HP-GP-TS,102.29681100000002,2,500,True,0,False,0.0,0.97,True,True,63,512901120,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-13.log
+13,8,Oracle GP-TS,102.37218100000001,2,500,True,0,False,0.0,,True,True,14,473874432,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-13.log
+13,12,HP-GP-TS,131.101568,8,500,True,0,False,0.0,0.964,True,True,87,590446592,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-13.log
+13,12,Oracle GP-TS,112.80331899999999,8,500,True,0,False,0.0,,True,True,14,461324288,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-13.log
+13,16,HP-GP-TS,95.39468699999998,8,500,True,0,False,0.0,0.948,True,True,120,596262912,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-13.log
+13,16,Oracle GP-TS,75.065067,8,500,True,0,False,0.0,,True,True,14,500219904,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-13.log
+14,5,HP-GP-TS,85.141986,4,500,True,0,False,0.0,0.956,True,True,45,540065792,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-14.log
+14,5,Oracle GP-TS,80.26599300000001,4,500,True,0,False,0.0,,True,True,15,488046592,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-14.log
+14,8,HP-GP-TS,288.986779,5,500,True,0,False,0.0,0.638,True,True,67,503660544,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-14.log
+14,8,Oracle GP-TS,145.65276400000002,5,500,True,0,False,0.0,,True,True,15,474644480,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-14.log
+14,12,HP-GP-TS,94.943309,9,500,True,0,False,0.0,0.932,True,True,100,518504448,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-14.log
+14,12,Oracle GP-TS,72.500462,9,500,True,0,False,0.0,,True,True,15,482230272,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-14.log
+14,16,HP-GP-TS,96.476934,13,500,True,0,False,0.0,0.97,True,True,130,603045888,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-14.log
+14,16,Oracle GP-TS,99.64374500000002,13,500,True,0,False,0.0,,True,True,16,453246976,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-14.log
+15,5,HP-GP-TS,90.808831,4,500,True,0,False,0.0,0.968,True,True,53,473284608,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-15.log
+15,5,Oracle GP-TS,102.735429,4,500,True,0,False,0.0,,True,True,17,469729280,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-15.log
+15,8,HP-GP-TS,78.349283,4,500,True,0,False,0.0,0.97,True,True,76,501170176,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-15.log
+15,8,Oracle GP-TS,68.18203199999999,4,500,True,0,False,0.0,,True,True,20,444104704,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-15.log
+15,12,HP-GP-TS,74.51793300000001,4,500,True,0,False,0.0,0.962,True,True,100,520421376,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-15.log
+15,12,Oracle GP-TS,65.84450200000002,4,500,True,0,False,0.0,,True,True,16,446627840,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-15.log
+15,16,HP-GP-TS,62.856209,12,500,True,0,False,0.0,0.976,True,True,125,561889280,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-15.log
+15,16,Oracle GP-TS,128.14754600000003,12,500,True,0,False,0.0,,True,True,17,467501056,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-15.log
+16,5,HP-GP-TS,80.721629,0,500,True,0,False,0.0,0.93,True,True,51,506986496,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-16.log
+16,5,Oracle GP-TS,85.710159,0,500,True,0,False,0.0,,True,True,18,454787072,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-16.log
+16,8,HP-GP-TS,112.80076599999998,0,500,True,0,False,0.0,0.918,True,True,71,510754816,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-16.log
+16,8,Oracle GP-TS,93.07405600000001,0,500,True,0,False,0.0,,True,True,18,500187136,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-16.log
+16,12,HP-GP-TS,112.91153899999999,8,500,True,0,False,0.0,0.966,True,True,94,541507584,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-16.log
+16,12,Oracle GP-TS,183.27704699999995,8,500,True,0,False,0.0,,True,True,15,457211904,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-16.log
+16,16,HP-GP-TS,82.107322,8,500,True,0,False,0.0,0.968,True,True,116,612958208,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-16.log
+16,16,Oracle GP-TS,85.91482500000002,8,500,True,0,False,0.0,,True,True,16,473923584,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-16.log
+17,5,HP-GP-TS,68.045269,3,500,True,0,False,0.0,0.952,True,True,48,481378304,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-17.log
+17,5,Oracle GP-TS,108.72998200000002,3,500,True,0,False,0.0,,True,True,17,443465728,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-17.log
+17,8,HP-GP-TS,134.76945,3,500,True,0,False,0.0,0.976,True,True,65,505675776,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-17.log
+17,8,Oracle GP-TS,83.378857,3,500,True,0,False,0.0,,True,True,15,451362816,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-17.log
+17,12,HP-GP-TS,108.513903,8,500,True,0,False,0.0,0.966,True,True,88,537083904,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-17.log
+17,12,Oracle GP-TS,84.65975299999998,8,500,True,0,False,0.0,,True,True,15,504004608,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-17.log
+17,16,HP-GP-TS,88.10151899999998,8,500,True,0,False,0.0,0.972,True,True,113,613482496,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-17.log
+17,16,Oracle GP-TS,81.96123199999997,8,500,True,0,False,0.0,,True,True,15,471482368,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-17.log
+18,5,HP-GP-TS,115.98646,1,500,True,0,False,0.0,0.972,True,True,44,529924096,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-18.log
+18,5,Oracle GP-TS,96.59582399999998,1,500,True,0,False,0.0,,True,True,14,490291200,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-18.log
+18,8,HP-GP-TS,149.72655500000002,1,500,True,0,False,0.0,0.94,True,True,64,577110016,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-18.log
+18,8,Oracle GP-TS,119.588871,1,500,True,0,False,0.0,,True,True,14,481099776,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-18.log
+18,12,HP-GP-TS,75.370156,1,500,True,0,False,0.0,0.964,True,True,87,576651264,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-18.log
+18,12,Oracle GP-TS,66.82970600000002,1,500,True,0,False,0.0,,True,True,15,488521728,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-18.log
+18,16,HP-GP-TS,82.493966,1,500,True,0,False,0.0,0.974,True,True,109,578355200,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-18.log
+18,16,Oracle GP-TS,55.80964499999999,1,500,True,0,False,0.0,,True,True,14,514146304,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-18.log
+19,5,HP-GP-TS,156.069512,1,500,True,0,False,0.0,0.978,True,True,43,573210624,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-19.log
+19,5,Oracle GP-TS,141.348166,1,500,True,0,False,0.0,,True,True,15,487866368,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-19.log
+19,8,HP-GP-TS,108.306592,1,500,True,0,False,0.0,0.966,True,True,63,529154048,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-19.log
+19,8,Oracle GP-TS,199.27250299999997,1,500,True,0,False,0.0,,True,True,14,531382272,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-19.log
+19,12,HP-GP-TS,93.352195,1,500,True,0,False,0.0,0.982,True,True,88,591167488,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-19.log
+19,12,Oracle GP-TS,105.26009800000001,1,500,True,0,False,0.0,,True,True,15,495845376,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-19.log
+19,16,HP-GP-TS,105.731111,1,500,True,0,False,0.0,0.942,True,True,112,576438272,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-19.log
+19,16,Oracle GP-TS,87.596806,1,500,True,0,False,0.0,,True,True,15,503250944,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-19.log
+20,5,HP-GP-TS,97.46312,0,500,True,0,False,0.0,0.956,True,True,45,542867456,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-20.log
+20,5,Oracle GP-TS,85.616277,0,500,True,0,False,0.0,,True,True,14,495927296,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-20.log
+20,8,HP-GP-TS,111.045243,0,500,True,0,False,0.0,0.944,True,True,65,579076096,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-20.log
+20,8,Oracle GP-TS,94.7794,0,500,True,0,False,0.0,,True,True,14,494387200,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-20.log
+20,12,HP-GP-TS,85.989503,9,500,True,0,False,0.0,0.972,True,True,90,520486912,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-20.log
+20,12,Oracle GP-TS,141.42252000000002,9,500,True,0,False,0.0,,True,True,15,444678144,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-20.log
+20,16,HP-GP-TS,75.17132799999999,9,500,True,0,False,0.0,0.972,True,True,113,614727680,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-20.log
+20,16,Oracle GP-TS,82.41951100000001,9,500,True,0,False,0.0,,True,True,15,451477504,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-20.log
+21,5,HP-GP-TS,64.509045,1,500,True,0,False,0.0,0.978,True,True,44,479133696,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-21.log
+21,5,Oracle GP-TS,63.77625600000001,1,500,True,0,False,0.0,,True,True,15,470843392,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-21.log
+21,8,HP-GP-TS,62.682821999999994,6,500,True,0,False,0.0,0.97,True,True,65,541163520,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-21.log
+21,8,Oracle GP-TS,59.596765000000005,6,500,True,0,False,0.0,,True,True,14,487948288,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-21.log
+21,12,HP-GP-TS,63.602671,8,500,True,0,False,0.0,0.972,True,True,89,562380800,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-21.log
+21,12,Oracle GP-TS,69.82496,8,500,True,0,False,0.0,,True,True,15,474431488,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-21.log
+21,16,HP-GP-TS,95.72095200000001,8,500,True,0,False,0.0,0.964,True,True,112,595705856,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-21.log
+21,16,Oracle GP-TS,99.632801,8,500,True,0,False,0.0,,True,True,15,466518016,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-21.log
+22,5,HP-GP-TS,123.08408199999997,2,500,True,0,False,0.0,0.948,True,True,45,522813440,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-22.log
+22,5,Oracle GP-TS,99.66584999999999,2,500,True,0,False,0.0,,True,True,15,474873856,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-22.log
+22,8,HP-GP-TS,93.576676,6,500,True,0,False,0.0,0.984,True,True,63,557350912,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-22.log
+22,8,Oracle GP-TS,89.93726699999999,6,500,True,0,False,0.0,,True,True,14,478461952,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-22.log
+22,12,HP-GP-TS,92.80898800000001,6,500,True,0,False,0.0,0.978,True,True,88,554582016,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-22.log
+22,12,Oracle GP-TS,83.085811,6,500,True,0,False,0.0,,True,True,15,466911232,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-22.log
+22,16,HP-GP-TS,92.084799,6,500,True,0,False,0.0,0.958,True,True,112,583696384,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-22.log
+22,16,Oracle GP-TS,92.532086,6,500,True,0,False,0.0,,True,True,14,498794496,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-22.log
+23,5,HP-GP-TS,91.044463,3,500,True,0,False,0.0,0.95,True,True,44,559120384,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-23.log
+23,5,Oracle GP-TS,90.10843700000001,3,500,True,0,False,0.0,,True,True,16,455507968,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-23.log
+23,8,HP-GP-TS,64.637599,6,500,True,0,False,0.0,0.974,True,True,64,505511936,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-23.log
+23,8,Oracle GP-TS,73.871386,6,500,True,0,False,0.0,,True,True,15,501039104,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-23.log
+23,12,HP-GP-TS,91.41510199999999,10,500,True,0,False,0.0,0.972,True,True,90,537575424,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-23.log
+23,12,Oracle GP-TS,72.192482,10,500,True,0,False,0.0,,True,True,15,471564288,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-23.log
+23,16,HP-GP-TS,84.67873599999999,10,500,True,0,False,0.0,0.962,True,True,115,591282176,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-23.log
+23,16,Oracle GP-TS,89.19783900000002,10,500,True,0,False,0.0,,True,True,15,495042560,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-23.log
+24,5,HP-GP-TS,94.982827,0,500,True,0,False,0.0,0.962,True,True,47,542261248,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-24.log
+24,5,Oracle GP-TS,94.33690499999999,0,500,True,0,False,0.0,,True,True,15,471105536,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-24.log
+24,8,HP-GP-TS,48.85385899999999,0,500,True,0,False,0.0,0.982,True,True,67,506167296,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-24.log
+24,8,Oracle GP-TS,55.312251999999994,0,500,True,0,False,0.0,,True,True,14,487112704,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-24.log
+24,12,HP-GP-TS,82.601186,0,500,True,0,False,0.0,0.982,True,True,90,529809408,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-24.log
+24,12,Oracle GP-TS,84.076672,0,500,True,0,False,0.0,,True,True,17,473645056,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-24.log
+24,16,HP-GP-TS,80.140189,0,500,True,0,False,0.0,0.966,True,True,114,580665344,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-24.log
+24,16,Oracle GP-TS,92.31406099999998,0,500,True,0,False,0.0,,True,True,14,485703680,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-24.log
+25,5,HP-GP-TS,86.76915499999998,0,500,True,0,False,0.0,0.946,True,True,46,501874688,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-25.log
+25,5,Oracle GP-TS,88.27218599999999,0,500,True,0,False,0.0,,True,True,15,452886528,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-25.log
+25,8,HP-GP-TS,79.378261,0,500,True,0,False,0.0,0.962,True,True,65,611565568,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-25.log
+25,8,Oracle GP-TS,80.18666099999999,0,500,True,0,False,0.0,,True,True,14,495435776,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-25.log
+25,12,HP-GP-TS,109.33879900000001,0,500,True,0,False,0.0,0.968,True,True,89,570867712,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-25.log
+25,12,Oracle GP-TS,130.17555600000003,0,500,True,0,False,0.0,,True,True,15,499941376,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-25.log
+25,16,HP-GP-TS,92.82373999999999,0,500,True,0,False,0.0,0.948,True,True,114,594853888,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-25.log
+25,16,Oracle GP-TS,105.900263,0,500,True,0,False,0.0,,True,True,15,446644224,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-25.log
+26,5,HP-GP-TS,102.586554,3,500,True,0,False,0.0,0.956,True,True,47,485048320,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-26.log
+26,5,Oracle GP-TS,104.151244,3,500,True,0,False,0.0,,True,True,17,448249856,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-26.log
+26,8,HP-GP-TS,100.25047000000002,7,500,True,0,False,0.0,0.914,True,True,64,526319616,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-26.log
+26,8,Oracle GP-TS,122.04224400000001,7,500,True,0,False,0.0,,True,True,15,499580928,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-26.log
+26,12,HP-GP-TS,175.210772,10,500,True,0,False,0.137843,0.968,True,True,87,588709888,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-26.log
+26,12,Oracle GP-TS,129.09245099999998,10,500,True,0,False,0.0,,True,True,15,489193472,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-26.log
+26,16,HP-GP-TS,52.06123,12,500,True,0,False,0.0,0.986,True,True,110,592379904,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-26.log
+26,16,Oracle GP-TS,57.918885,12,500,True,0,False,0.0,,True,True,14,474824704,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-26.log
+27,5,HP-GP-TS,77.800569,2,500,True,0,False,0.0,0.986,True,True,45,510476288,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-27.log
+27,5,Oracle GP-TS,90.86460299999999,2,500,True,0,False,0.0,,True,True,16,471662592,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-27.log
+27,8,HP-GP-TS,116.461542,2,500,True,0,False,0.0,0.968,True,True,62,542031872,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-27.log
+27,8,Oracle GP-TS,73.188299,2,500,True,0,False,0.0,,True,True,15,460816384,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-27.log
+27,12,HP-GP-TS,84.016851,2,500,True,0,False,0.0,0.972,True,True,86,576503808,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-27.log
+27,12,Oracle GP-TS,96.71060100000001,2,500,True,0,False,0.0,,True,True,14,488931328,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-27.log
+27,16,HP-GP-TS,101.72536099999998,13,500,True,0,False,0.0,0.946,True,True,109,587595776,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-27.log
+27,16,Oracle GP-TS,75.755316,13,500,True,0,False,0.0,,True,True,15,484048896,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-27.log
+28,5,HP-GP-TS,68.526816,0,500,True,0,False,0.0,0.956,True,True,44,531742720,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-28.log
+28,5,Oracle GP-TS,70.475052,0,500,True,0,False,0.0,,True,True,14,492994560,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-28.log
+28,8,HP-GP-TS,88.294806,0,500,True,0,False,0.0,0.968,True,True,63,577503232,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-28.log
+28,8,Oracle GP-TS,86.913168,0,500,True,0,False,0.0,,True,True,14,490455040,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-28.log
+28,12,HP-GP-TS,84.09642300000002,0,500,True,0,False,0.0,0.976,True,True,89,539377664,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-28.log
+28,12,Oracle GP-TS,76.759945,0,500,True,0,False,0.0,,True,True,15,471875584,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-28.log
+28,16,HP-GP-TS,73.872326,0,500,True,0,False,0.0,0.962,True,True,112,603357184,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-28.log
+28,16,Oracle GP-TS,76.004604,0,500,True,0,False,0.0,,True,True,14,459980800,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-28.log
+29,5,HP-GP-TS,73.48195599999998,2,500,True,0,False,0.0,0.966,True,True,44,518520832,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-29.log
+29,5,Oracle GP-TS,64.47037999999999,2,500,True,0,False,0.0,,True,True,15,450232320,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-29.log
+29,8,HP-GP-TS,91.055207,2,500,True,0,False,0.0,0.982,True,True,63,591200256,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-29.log
+29,8,Oracle GP-TS,83.213241,2,500,True,0,False,0.0,,True,True,15,490520576,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-29.log
+29,12,HP-GP-TS,91.724014,2,500,True,0,False,0.0,0.984,True,True,89,578846720,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-29.log
+29,12,Oracle GP-TS,88.36857400000001,2,500,True,0,False,0.0,,True,True,15,450281472,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-29.log
+29,16,HP-GP-TS,129.21688199999997,13,500,True,0,False,0.071992,0.95,True,True,114,581894144,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-29.log
+29,16,Oracle GP-TS,87.999006,13,500,True,0,False,0.0,,True,True,15,481198080,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-29.log
+30,5,HP-GP-TS,63.567896,3,500,True,0,False,0.0,0.98,True,True,45,538738688,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-30.log
+30,5,Oracle GP-TS,74.434358,3,500,True,0,False,0.0,,True,True,15,470728704,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-30.log
+30,8,HP-GP-TS,105.96986899999999,6,500,True,0,False,0.0,0.932,True,True,64,524648448,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-30.log
+30,8,Oracle GP-TS,114.93352199999998,6,500,True,0,False,0.0,,True,True,15,460750848,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-30.log
+30,12,HP-GP-TS,96.20041399999998,10,500,True,0,False,0.0,0.94,True,True,89,507838464,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-30.log
+30,12,Oracle GP-TS,107.850624,10,500,True,0,False,0.0,,True,True,15,465027072,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-30.log
+30,16,HP-GP-TS,111.50888,10,500,True,0,False,0.0,0.962,True,True,115,592756736,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-30.log
+30,16,Oracle GP-TS,108.24843100000001,10,500,True,0,False,0.0,,True,True,15,484524032,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-30.log
+31,5,HP-GP-TS,89.177183,3,500,True,0,False,0.0,0.982,True,True,44,511705088,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-31.log
+31,5,Oracle GP-TS,83.44583300000001,3,500,True,0,False,0.0,,True,True,15,509444096,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-31.log
+31,8,HP-GP-TS,86.59628199999999,3,500,True,0,False,0.0,0.968,True,True,68,433700864,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-31.log
+31,8,Oracle GP-TS,64.650993,3,500,True,0,False,0.0,,True,True,14,538296320,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-31.log
+31,12,HP-GP-TS,101.382597,10,500,True,0,False,0.0,0.94,True,True,94,566591488,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-31.log
+31,12,Oracle GP-TS,78.680018,10,500,True,0,False,0.0,,True,True,15,492240896,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-31.log
+31,16,HP-GP-TS,81.82748500000001,14,500,True,0,False,0.0,0.962,True,True,120,593559552,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-31.log
+31,16,Oracle GP-TS,93.11404499999999,14,500,True,0,False,0.0,,True,True,16,452870144,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-31.log
+32,5,HP-GP-TS,96.20130499999999,0,500,True,0,False,0.0,0.954,True,True,51,478478336,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-32.log
+32,5,Oracle GP-TS,59.261188,0,500,True,0,False,0.0,,True,True,20,440467456,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-32.log
+32,8,HP-GP-TS,83.853259,0,500,True,0,False,0.0,0.976,True,True,67,529793024,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-32.log
+32,8,Oracle GP-TS,90.14295299999999,0,500,True,0,False,0.0,,True,True,16,456015872,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-32.log
+32,12,HP-GP-TS,92.80718299999998,0,500,True,0,False,0.0,0.96,True,True,93,530726912,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-32.log
+32,12,Oracle GP-TS,92.107611,0,500,True,0,False,0.0,,True,True,16,471465984,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-32.log
+32,16,HP-GP-TS,107.24324100000001,0,500,True,0,False,0.0,0.954,True,True,112,607862784,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-32.log
+32,16,Oracle GP-TS,77.63212399999999,0,500,True,0,False,0.0,,True,True,15,462798848,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-32.log
+33,5,HP-GP-TS,84.17213299999999,3,500,True,0,False,0.0,0.972,True,True,43,567508992,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-33.log
+33,5,Oracle GP-TS,97.00668900000001,3,500,True,0,False,0.0,,True,True,15,487047168,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-33.log
+33,8,HP-GP-TS,85.593776,3,500,True,0,False,0.0,0.874,True,True,63,559104000,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-33.log
+33,8,Oracle GP-TS,65.59983,3,500,True,0,False,0.0,,True,True,15,504643584,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-33.log
+33,12,HP-GP-TS,112.867157,3,500,True,0,False,0.0,0.972,True,True,88,588922880,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-33.log
+33,12,Oracle GP-TS,98.12813,3,500,True,0,False,0.0,,True,True,16,474103808,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-33.log
+33,16,HP-GP-TS,72.121151,3,500,True,0,False,0.0,0.968,True,True,114,576847872,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-33.log
+33,16,Oracle GP-TS,69.845737,3,500,True,0,False,0.0,,True,True,15,483655680,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-33.log
+34,5,HP-GP-TS,97.22379499999998,3,500,True,0,False,0.0,0.946,True,True,45,515145728,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-34.log
+34,5,Oracle GP-TS,79.534966,3,500,True,0,False,0.0,,True,True,15,462307328,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-34.log
+34,8,HP-GP-TS,86.024518,3,500,True,0,False,0.0,0.962,True,True,65,559431680,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-34.log
+34,8,Oracle GP-TS,92.757946,3,500,True,0,False,0.0,,True,True,14,501022720,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-34.log
+34,12,HP-GP-TS,85.97295,8,500,True,0,False,0.0,0.97,True,True,90,582942720,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-34.log
+34,12,Oracle GP-TS,94.596298,8,500,True,0,False,0.0,,True,True,15,459489280,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-34.log
+34,16,HP-GP-TS,80.02848,8,500,True,0,False,0.0,0.972,True,True,114,618151936,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-34.log
+34,16,Oracle GP-TS,43.905586,8,500,True,0,False,0.0,,True,True,15,470269952,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-34.log
+35,5,HP-GP-TS,100.06196300000002,2,500,True,0,False,0.0,0.97,True,True,46,476741632,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-35.log
+35,5,Oracle GP-TS,94.212493,2,500,True,0,False,0.0,,True,True,17,447250432,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-35.log
+35,8,HP-GP-TS,103.285741,5,500,True,0,False,0.0,0.954,True,True,65,530546688,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-35.log
+35,8,Oracle GP-TS,72.764002,5,500,True,0,False,0.0,,True,True,14,463060992,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-35.log
+35,12,HP-GP-TS,95.044597,5,500,True,0,False,0.0,0.97,True,True,88,550420480,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-35.log
+35,12,Oracle GP-TS,85.433777,5,500,True,0,False,0.0,,True,True,15,460144640,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-35.log
+35,16,HP-GP-TS,93.835753,12,500,True,0,False,0.0,0.97,True,True,113,597278720,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-35.log
+35,16,Oracle GP-TS,92.82649,12,500,True,0,False,0.0,,True,True,15,453246976,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-35.log
+36,5,HP-GP-TS,110.900633,2,500,True,0,False,0.0,0.966,True,True,45,479363072,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-36.log
+36,5,Oracle GP-TS,102.266058,2,500,True,0,False,0.0,,True,True,15,462651392,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-36.log
+36,8,HP-GP-TS,112.66917800000002,2,500,True,0,False,0.0,0.96,True,True,64,539000832,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-36.log
+36,8,Oracle GP-TS,93.94816599999999,2,500,True,0,False,0.0,,True,True,14,477741056,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-36.log
+36,12,HP-GP-TS,91.66175000000001,11,500,True,0,False,0.0,0.95,True,True,86,555958272,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-36.log
+36,12,Oracle GP-TS,86.467227,11,500,True,0,False,0.0,,True,True,15,456605696,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-36.log
+36,16,HP-GP-TS,101.45664400000001,11,500,True,0,False,0.0,0.956,True,True,112,603979776,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-36.log
+36,16,Oracle GP-TS,85.18956999999999,11,500,True,0,False,0.0,,True,True,15,494714880,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-36.log
+37,5,HP-GP-TS,97.49890800000001,0,500,True,0,False,0.0,0.946,True,True,44,564576256,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-37.log
+37,5,Oracle GP-TS,80.77529100000001,0,500,True,0,False,0.0,,True,True,16,483491840,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-37.log
+37,8,HP-GP-TS,90.06645699999999,5,500,True,0,False,0.0,0.956,True,True,61,548192256,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-37.log
+37,8,Oracle GP-TS,69.639586,5,500,True,0,False,0.0,,True,True,14,500629504,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-37.log
+37,12,HP-GP-TS,102.434977,9,500,True,0,False,0.0,0.968,True,True,87,580304896,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-37.log
+37,12,Oracle GP-TS,47.816299,9,500,True,0,False,0.0,,True,True,15,466452480,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-37.log
+37,16,HP-GP-TS,70.31448400000001,9,500,True,0,False,0.0,0.97,True,True,111,569556992,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-37.log
+37,16,Oracle GP-TS,76.33345,9,500,True,0,False,0.0,,True,True,15,512737280,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-37.log
+38,5,HP-GP-TS,53.627466999999996,0,500,True,0,False,0.0,0.986,True,True,45,529465344,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-38.log
+38,5,Oracle GP-TS,49.715737999999995,0,500,True,0,False,0.0,,True,True,15,474497024,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-38.log
+38,8,HP-GP-TS,99.713739,5,500,True,0,False,0.0,0.978,True,True,63,540082176,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-38.log
+38,8,Oracle GP-TS,53.152535,5,500,True,0,False,0.0,,True,True,15,466157568,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-38.log
+38,12,HP-GP-TS,75.53464100000001,5,500,True,0,False,0.0,0.96,True,True,87,607158272,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-38.log
+38,12,Oracle GP-TS,102.15303200000001,5,500,True,0,False,0.0,,True,True,14,493305856,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-38.log
+38,16,HP-GP-TS,66.457947,5,500,True,0,False,0.0,0.972,True,True,112,606224384,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-38.log
+38,16,Oracle GP-TS,75.31026100000001,5,500,True,0,False,0.0,,True,True,15,461111296,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-38.log
+39,5,HP-GP-TS,93.570923,0,500,True,0,False,0.0,0.958,True,True,44,495304704,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-39.log
+39,5,Oracle GP-TS,184.76559199999997,0,500,True,0,False,0.0,,True,True,16,465895424,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-39.log
+39,8,HP-GP-TS,103.00564,0,500,True,0,False,0.0,0.942,True,True,63,590462976,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-39.log
+39,8,Oracle GP-TS,102.20447899999999,0,500,True,0,False,0.0,,True,True,14,486965248,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-39.log
+39,12,HP-GP-TS,96.731546,0,500,True,0,False,0.0,0.972,True,True,88,584663040,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-39.log
+39,12,Oracle GP-TS,98.45486200000002,0,500,True,0,False,0.0,,True,True,15,460800000,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-39.log
+39,16,HP-GP-TS,65.08202000000001,0,500,True,0,False,0.0,0.954,True,True,113,603275264,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-39.log
+39,16,Oracle GP-TS,60.334865,0,500,True,0,False,0.0,,True,True,16,451641344,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-39.log
+40,5,HP-GP-TS,102.588565,4,500,True,0,False,0.0,0.98,True,True,45,512065536,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-40.log
+40,5,Oracle GP-TS,97.085793,4,500,True,0,False,0.0,,True,True,15,458194944,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-40.log
+40,8,HP-GP-TS,47.335275,6,500,True,0,False,0.0,0.986,True,True,64,501645312,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-40.log
+40,8,Oracle GP-TS,57.97090400000001,6,500,True,0,False,0.0,,True,True,14,466042880,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-40.log
+40,12,HP-GP-TS,61.87932599999999,6,500,True,0,False,0.0,0.932,True,True,89,537903104,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-40.log
+40,12,Oracle GP-TS,68.793629,6,500,True,0,False,0.0,,True,True,15,456507392,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-40.log
+40,16,HP-GP-TS,77.82534,12,500,True,0,False,0.0,0.984,True,True,113,587055104,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-40.log
+40,16,Oracle GP-TS,112.70606299999999,12,500,True,0,False,0.0,,True,True,16,473743360,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-40.log
+41,5,HP-GP-TS,96.06027099999999,3,500,True,0,False,0.0,0.954,True,True,46,506642432,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-41.log
+41,5,Oracle GP-TS,83.66561200000001,3,500,True,0,False,0.0,,True,True,15,466468864,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-41.log
+41,8,HP-GP-TS,91.152281,3,500,True,0,False,0.0,0.976,True,True,64,526811136,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-41.log
+41,8,Oracle GP-TS,89.63524899999999,3,500,True,0,False,0.0,,True,True,16,469991424,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-41.log
+41,12,HP-GP-TS,87.62734199999998,3,500,True,0,False,0.0,0.964,True,True,89,565854208,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-41.log
+41,12,Oracle GP-TS,59.481156999999996,3,500,True,0,False,0.0,,True,True,15,458407936,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-41.log
+41,16,HP-GP-TS,94.19856200000001,3,500,True,0,False,0.0,0.96,True,True,111,599654400,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-41.log
+41,16,Oracle GP-TS,61.724881,3,500,True,0,False,0.0,,True,True,15,499548160,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-41.log
+42,5,HP-GP-TS,95.33507399999999,3,500,True,0,False,0.0,0.97,True,True,45,506691584,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-42.log
+42,5,Oracle GP-TS,95.202445,3,500,True,0,False,0.0,,True,True,15,474857472,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-42.log
+42,8,HP-GP-TS,109.03986200000001,3,500,True,0,False,0.0,0.944,True,True,62,586448896,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-42.log
+42,8,Oracle GP-TS,102.123108,3,500,True,0,False,0.0,,True,True,16,452100096,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-42.log
+42,12,HP-GP-TS,94.40647700000001,3,500,True,0,False,0.0,0.966,True,True,87,517554176,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-42.log
+42,12,Oracle GP-TS,137.031268,3,500,True,0,False,0.0,,True,True,14,493764608,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-42.log
+42,16,HP-GP-TS,106.879303,3,500,True,0,False,0.0,0.962,True,True,113,604225536,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-42.log
+42,16,Oracle GP-TS,78.00614699999998,3,500,True,0,False,0.0,,True,True,15,477020160,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-42.log
+43,5,HP-GP-TS,97.99791199999999,2,500,True,0,False,0.0,0.982,True,True,44,500432896,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-43.log
+43,5,Oracle GP-TS,85.173419,2,500,True,0,False,0.0,,True,True,15,484311040,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-43.log
+43,8,HP-GP-TS,73.736181,6,500,True,0,False,0.0,0.97,True,True,62,545587200,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-43.log
+43,8,Oracle GP-TS,43.35808899999999,6,500,True,0,False,0.0,,True,True,15,533757952,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-43.log
+43,12,HP-GP-TS,92.78046400000001,6,500,True,0,False,0.0,0.956,True,True,88,548306944,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-43.log
+43,12,Oracle GP-TS,75.580393,6,500,True,0,False,0.0,,True,True,15,489127936,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-43.log
+43,16,HP-GP-TS,84.642432,12,500,True,0,False,0.0,0.978,True,True,111,588218368,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-43.log
+43,16,Oracle GP-TS,96.251115,12,500,True,0,False,0.0,,True,True,15,475725824,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-43.log
+44,5,HP-GP-TS,77.825628,2,500,True,0,False,0.0,0.97,True,True,46,514113536,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-44.log
+44,5,Oracle GP-TS,110.505286,2,500,True,0,False,0.0,,True,True,15,503758848,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-44.log
+44,8,HP-GP-TS,82.67535600000001,2,500,True,0,False,0.0,0.9,True,True,63,580976640,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-44.log
+44,8,Oracle GP-TS,90.007555,2,500,True,0,False,0.0,,True,True,15,475430912,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-44.log
+44,12,HP-GP-TS,98.35611800000001,2,500,True,0,False,0.0,0.958,True,True,88,634191872,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-44.log
+44,12,Oracle GP-TS,104.484542,2,500,True,0,False,0.0,,True,True,15,521814016,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-44.log
+44,16,HP-GP-TS,109.49417299999999,2,500,True,0,False,0.0,0.954,True,True,112,600391680,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-44.log
+44,16,Oracle GP-TS,91.196389,2,500,True,0,False,0.0,,True,True,15,466108416,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-44.log
+45,5,HP-GP-TS,90.51119800000001,4,500,True,0,False,0.0,0.962,True,True,44,485146624,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-45.log
+45,5,Oracle GP-TS,87.01110700000001,4,500,True,0,False,0.0,,True,True,15,501170176,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-45.log
+45,8,HP-GP-TS,90.022588,4,500,True,0,False,0.0,0.966,True,True,64,520830976,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-45.log
+45,8,Oracle GP-TS,85.60761899999999,4,500,True,0,False,0.0,,True,True,15,505085952,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-45.log
+45,12,HP-GP-TS,100.90678000000001,4,500,True,0,False,0.0,0.958,True,True,86,545849344,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-45.log
+45,12,Oracle GP-TS,108.36431300000002,4,500,True,0,False,0.0,,True,True,15,470728704,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-45.log
+45,16,HP-GP-TS,105.470876,14,500,True,0,False,0.0,0.95,True,True,112,576552960,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-45.log
+45,16,Oracle GP-TS,73.830766,14,500,True,0,False,0.0,,True,True,16,465862656,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-45.log
+46,5,HP-GP-TS,72.17261400000001,2,500,True,0,False,0.0,0.982,True,True,44,537952256,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-46.log
+46,5,Oracle GP-TS,60.219774,2,500,True,0,False,0.0,,True,True,15,501022720,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-46.log
+46,8,HP-GP-TS,86.25510299999999,2,500,True,0,False,0.0,0.968,True,True,63,526581760,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-46.log
+46,8,Oracle GP-TS,89.21657800000001,2,500,True,0,False,0.0,,True,True,14,461094912,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-46.log
+46,12,HP-GP-TS,93.61189599999999,2,500,True,0,False,0.0,0.942,True,True,86,544931840,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-46.log
+46,12,Oracle GP-TS,83.139905,2,500,True,0,False,0.0,,True,True,15,534052864,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-46.log
+46,16,HP-GP-TS,110.982563,2,500,True,0,False,0.0,0.958,True,True,110,596443136,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-46.log
+46,16,Oracle GP-TS,63.981393000000004,2,500,True,0,False,0.0,,True,True,15,464338944,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-46.log
+47,5,HP-GP-TS,83.03336699999998,4,500,True,0,False,0.0,0.918,True,True,44,480296960,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-47.log
+47,5,Oracle GP-TS,90.216616,4,500,True,0,False,0.0,,True,True,15,497401856,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-47.log
+47,8,HP-GP-TS,106.09174100000001,7,500,True,0,False,0.0,0.932,True,True,63,508690432,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-47.log
+47,8,Oracle GP-TS,91.387968,7,500,True,0,False,0.0,,True,True,14,486326272,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-47.log
+47,12,HP-GP-TS,85.38733099999999,7,500,True,0,False,0.0,0.966,True,True,85,566591488,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-47.log
+47,12,Oracle GP-TS,84.06599899999999,7,500,True,0,False,0.0,,True,True,14,508346368,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-47.log
+47,16,HP-GP-TS,96.41498099999998,7,500,True,0,False,0.0,0.942,True,True,110,597770240,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-47.log
+47,16,Oracle GP-TS,83.636611,7,500,True,0,False,0.0,,True,True,16,458948608,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-47.log
+48,5,HP-GP-TS,102.835655,4,500,True,0,False,0.0,0.954,True,True,45,506200064,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-48.log
+48,5,Oracle GP-TS,96.942774,4,500,True,0,False,0.0,,True,True,15,504020992,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-48.log
+48,8,HP-GP-TS,92.90289200000001,4,500,True,0,False,0.0,0.942,True,True,62,529252352,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-48.log
+48,8,Oracle GP-TS,64.585548,4,500,True,0,False,0.0,,True,True,14,465436672,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-48.log
+48,12,HP-GP-TS,81.36591599999998,10,500,True,0,False,0.0,0.966,True,True,88,589627392,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-48.log
+48,12,Oracle GP-TS,81.84641099999999,10,500,True,0,False,0.0,,True,True,14,504709120,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-48.log
+48,16,HP-GP-TS,91.373753,10,500,True,0,False,0.0,0.96,True,True,118,593920000,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-48.log
+48,16,Oracle GP-TS,88.240643,10,500,True,0,False,0.0,,True,True,15,471531520,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-48.log
+49,5,HP-GP-TS,89.71834899999999,3,500,True,0,False,0.0,0.968,True,True,44,512540672,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-49.log
+49,5,Oracle GP-TS,83.58086700000001,3,500,True,0,False,0.0,,True,True,15,467419136,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-49.log
+49,8,HP-GP-TS,82.856074,3,500,True,0,False,0.0,0.968,True,True,70,543129600,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-49.log
+49,8,Oracle GP-TS,75.237315,3,500,True,0,False,0.0,,True,True,14,497205248,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-49.log
+49,12,HP-GP-TS,82.64217699999999,3,500,True,0,False,0.0,0.976,True,True,95,615071744,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-49.log
+49,12,Oracle GP-TS,100.81305299999997,3,500,True,0,False,0.0,,True,True,14,500531200,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-49.log
+49,16,HP-GP-TS,80.712158,3,500,True,0,False,0.0,0.958,True,True,119,617332736,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-49.log
+49,16,Oracle GP-TS,67.02031,3,500,True,0,False,0.0,,True,True,19,430211072,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-49.log
+50,5,HP-GP-TS,81.30976100000001,1,500,True,0,False,0.0,0.976,True,True,50,525828096,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-50.log
+50,5,Oracle GP-TS,80.552028,1,500,True,0,False,0.0,,True,True,19,481017856,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-50.log
+50,8,HP-GP-TS,77.578287,1,500,True,0,False,0.0,0.976,True,True,64,569671680,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-50.log
+50,8,Oracle GP-TS,73.468553,1,500,True,0,False,0.0,,True,True,15,525549568,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-50.log
+50,12,HP-GP-TS,73.281973,1,500,True,0,False,0.0,0.968,True,True,86,651198464,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-50.log
+50,12,Oracle GP-TS,78.705803,1,500,True,0,False,0.0,,True,True,14,514949120,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-50.log
+50,16,HP-GP-TS,174.67417599999996,13,500,True,0,False,0.0,0.97,True,True,108,599064576,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-50.log
+50,16,Oracle GP-TS,81.790319,13,500,True,0,False,0.0,,True,True,15,522977280,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-50.log
+51,5,HP-GP-TS,73.54601600000001,4,500,True,0,False,0.0,0.96,True,True,44,585449472,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-51.log
+51,5,Oracle GP-TS,65.118793,4,500,True,0,False,0.0,,True,True,16,495927296,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-51.log
+51,8,HP-GP-TS,53.980334000000006,4,500,True,0,False,0.0,0.984,True,True,61,538181632,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-51.log
+51,8,Oracle GP-TS,82.92312799999999,4,500,True,0,False,0.0,,True,True,15,502792192,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-51.log
+51,12,HP-GP-TS,51.713719999999995,9,500,True,0,False,0.0,0.926,True,True,84,609714176,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-51.log
+51,12,Oracle GP-TS,59.530222,9,500,True,0,False,0.0,,True,True,15,500580352,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-51.log
+51,16,HP-GP-TS,87.88459200000001,9,500,True,0,False,0.0,0.95,True,True,107,592281600,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-51.log
+51,16,Oracle GP-TS,77.880128,9,500,True,0,False,0.0,,True,True,14,515817472,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-51.log
+52,5,HP-GP-TS,123.43198100000001,4,500,True,0,False,0.0,0.97,True,True,42,557105152,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-52.log
+52,5,Oracle GP-TS,118.89828699999998,4,500,True,0,False,0.0,,True,True,15,507641856,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-52.log
+52,8,HP-GP-TS,80.25319300000001,5,500,True,0,False,0.0,0.978,True,True,61,600735744,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-52.log
+52,8,Oracle GP-TS,59.66167500000001,5,500,True,0,False,0.0,,True,True,14,508444672,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-52.log
+52,12,HP-GP-TS,95.39008399999999,5,500,True,0,False,0.0,0.946,True,True,86,580616192,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-52.log
+52,12,Oracle GP-TS,70.424385,5,500,True,0,False,0.0,,True,True,15,502169600,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-52.log
+52,16,HP-GP-TS,137.01490900000002,5,500,True,0,False,0.0,0.968,True,True,108,594264064,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-52.log
+52,16,Oracle GP-TS,87.60434900000001,5,500,True,0,False,0.0,,True,True,15,514015232,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-52.log
+53,5,HP-GP-TS,77.336472,3,500,True,0,False,0.0,0.964,True,True,42,566706176,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-53.log
+53,5,Oracle GP-TS,52.498374999999996,3,500,True,0,False,0.0,,True,True,15,514899968,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-53.log
+53,8,HP-GP-TS,85.31777600000002,5,500,True,0,False,0.0,0.966,True,True,61,563249152,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-53.log
+53,8,Oracle GP-TS,73.23999300000001,5,500,True,0,False,0.0,,True,True,14,502366208,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-53.log
+53,12,HP-GP-TS,100.42949,5,500,True,0,False,0.0,0.958,True,True,85,595755008,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-53.log
+53,12,Oracle GP-TS,82.78499299999999,5,500,True,0,False,0.0,,True,True,15,485638144,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-53.log
+53,16,HP-GP-TS,107.27617699999999,14,500,True,0,False,0.0,0.976,True,True,109,607846400,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-53.log
+53,16,Oracle GP-TS,85.821178,14,500,True,0,False,0.0,,True,True,15,512606208,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-53.log
+54,5,HP-GP-TS,92.92096899999999,3,500,True,0,False,0.0,0.964,True,True,42,567951360,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-54.log
+54,5,Oracle GP-TS,89.10903100000002,3,500,True,0,False,0.0,,True,True,14,512737280,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-54.log
+54,8,HP-GP-TS,89.55165400000001,6,500,True,0,False,0.0,0.974,True,True,62,623050752,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-54.log
+54,8,Oracle GP-TS,76.34111300000002,6,500,True,0,False,0.0,,True,True,14,497549312,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-54.log
+54,12,HP-GP-TS,98.883492,11,500,True,0,False,0.0,0.98,True,True,87,604913664,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-54.log
+54,12,Oracle GP-TS,79.271651,11,500,True,0,False,0.0,,True,True,15,514621440,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-54.log
+54,16,HP-GP-TS,65.881508,15,500,True,0,False,0.0,0.978,True,True,112,623443968,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-54.log
+54,16,Oracle GP-TS,59.233190999999984,15,500,True,0,False,0.0,,True,True,15,505626624,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-54.log
+55,5,HP-GP-TS,78.89800500000001,0,500,True,0,False,0.0,0.984,True,True,44,550764544,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-55.log
+55,5,Oracle GP-TS,69.55844900000001,0,500,True,0,False,0.0,,True,True,15,494862336,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-55.log
+55,8,HP-GP-TS,86.768878,7,500,True,0,False,0.0,0.958,True,True,63,527613952,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-55.log
+55,8,Oracle GP-TS,77.23205300000001,7,500,True,0,False,0.0,,True,True,15,510164992,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-55.log
+55,12,HP-GP-TS,71.94180600000001,9,500,True,0,False,0.0,0.974,True,True,86,560676864,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-55.log
+55,12,Oracle GP-TS,68.893371,9,500,True,0,False,0.0,,True,True,15,467271680,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-55.log
+55,16,HP-GP-TS,145.48901099999995,9,500,True,0,False,0.0,0.948,True,True,110,603930624,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-55.log
+55,16,Oracle GP-TS,101.84313099999999,9,500,True,0,False,0.0,,True,True,15,469598208,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-55.log
+56,5,HP-GP-TS,41.90718,3,500,True,0,False,0.0,0.96,True,True,44,492945408,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-56.log
+56,5,Oracle GP-TS,45.034283,3,500,True,0,False,0.0,,True,True,16,486129664,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-56.log
+56,8,HP-GP-TS,88.377082,3,500,True,0,False,0.0,0.976,True,True,62,602652672,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-56.log
+56,8,Oracle GP-TS,64.385704,3,500,True,0,False,0.0,,True,True,15,513671168,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-56.log
+56,12,HP-GP-TS,69.232404,9,500,True,0,False,0.0,0.968,True,True,86,562528256,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-56.log
+56,12,Oracle GP-TS,69.507315,9,500,True,0,False,0.0,,True,True,15,541458432,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-56.log
+56,16,HP-GP-TS,84.76520400000001,13,500,True,0,False,0.0,0.968,True,True,109,611434496,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-56.log
+56,16,Oracle GP-TS,63.388611999999995,13,500,True,0,False,0.0,,True,True,15,479723520,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-56.log
+57,5,HP-GP-TS,85.70153799999999,1,500,True,0,False,0.0,0.972,True,True,43,557318144,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-57.log
+57,5,Oracle GP-TS,61.424240999999995,1,500,True,0,False,0.0,,True,True,15,498630656,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-57.log
+57,8,HP-GP-TS,106.51701499999999,1,500,True,0,False,0.0,0.982,True,True,62,553271296,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-57.log
+57,8,Oracle GP-TS,83.296316,1,500,True,0,False,0.0,,True,True,14,530251776,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-57.log
+57,12,HP-GP-TS,114.837995,1,500,True,0,False,0.0,0.96,True,True,86,611270656,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-57.log
+57,12,Oracle GP-TS,118.70455600000001,1,500,True,0,False,0.0,,True,True,15,510902272,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-57.log
+57,16,HP-GP-TS,110.46192800000001,1,500,True,0,False,0.0,0.952,True,True,110,614875136,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-57.log
+57,16,Oracle GP-TS,104.727703,1,500,True,0,False,0.0,,True,True,15,496779264,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-57.log
+58,5,HP-GP-TS,99.42779600000001,1,500,True,0,False,0.0,0.966,True,True,43,557432832,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-58.log
+58,5,Oracle GP-TS,91.068931,1,500,True,0,False,0.0,,True,True,15,502562816,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-58.log
+58,8,HP-GP-TS,74.65052399999999,1,500,True,0,False,0.0,0.98,True,True,61,584187904,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-58.log
+58,8,Oracle GP-TS,78.35154700000001,1,500,True,0,False,0.0,,True,True,14,515391488,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-58.log
+58,12,HP-GP-TS,86.242964,1,500,True,0,False,0.0,0.958,True,True,86,581189632,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-58.log
+58,12,Oracle GP-TS,76.764739,1,500,True,0,False,0.0,,True,True,14,502726656,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-58.log
+58,16,HP-GP-TS,82.821941,13,500,True,0,False,0.0,0.978,True,True,114,613498880,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-58.log
+58,16,Oracle GP-TS,92.56220900000001,13,500,True,0,False,0.0,,True,True,15,484458496,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-58.log
+59,5,HP-GP-TS,79.799922,1,500,True,0,False,0.0,0.972,True,True,43,530202624,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-59.log
+59,5,Oracle GP-TS,68.723722,1,500,True,0,False,0.0,,True,True,15,493551616,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-59.log
+59,8,HP-GP-TS,87.66894899999998,7,500,True,0,False,0.0,0.984,True,True,65,536887296,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-59.log
+59,8,Oracle GP-TS,98.45457399999998,7,500,True,0,False,0.0,,True,True,15,499843072,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-59.log
+59,12,HP-GP-TS,103.139222,7,500,True,0,False,0.0,0.964,True,True,90,561201152,ok,experiment_output/subspace-ol-16-4-3-12/hpgpts-59.log
+59,12,Oracle GP-TS,75.93294999999999,7,500,True,0,False,0.0,,True,True,15,503463936,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-59.log
+59,16,HP-GP-TS,98.33406499999998,7,500,True,0,False,0.0,0.962,True,True,115,605454336,ok,experiment_output/subspace-ol-16-4-3-16/hpgpts-59.log
+59,16,Oracle GP-TS,86.95855900000001,7,500,True,0,False,0.0,,True,True,17,449921024,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-59.log
+60,5,HP-GP-TS,84.97175999999999,4,500,True,0,False,0.0,0.96,True,True,47,491470848,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-60.log
+60,5,Oracle GP-TS,86.670114,4,500,True,0,False,0.0,,True,True,16,469532672,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-60.log
+60,8,HP-GP-TS,94.35975800000001,6,500,True,0,False,0.0,0.976,True,True,65,519094272,ok,experiment_output/subspace-ol-16-4-3-8/hpgpts-60.log
+60,8,Oracle GP-TS,126.51595099999999,6,500,True,0,False,0.0,,True,True,14,488865792,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-60.log
+60,12,HP-GP-TS,125.429453,10,458,False,,False,0.0,0.9650655021834061,True,True,,,bad,experiment_output/subspace-ol-16-4-3-12/hpgpts-60.log
+60,12,Oracle GP-TS,107.57068699999999,10,500,True,0,False,0.0,,True,True,15,471072768,ok,experiment_output/subspace-ol-16-4-3-12/ogpts-60.log
+60,16,HP-GP-TS,103.29447100000002,10,369,False,,False,0.0,0.959349593495935,True,True,,,bad,experiment_output/subspace-ol-16-4-3-16/hpgpts-60.log
+60,16,Oracle GP-TS,86.49737900000001,10,500,True,0,False,0.0,,True,True,15,512114688,ok,experiment_output/subspace-ol-16-4-3-16/ogpts-60.log
+61,5,HP-GP-TS,86.42805200000001,3,500,True,0,False,0.0,0.972,True,True,46,553680896,ok,experiment_output/subspace-ol-16-4-3-5/hpgpts-61.log
+61,5,Oracle GP-TS,91.34952,3,500,True,0,False,0.0,,True,True,16,449675264,ok,experiment_output/subspace-ol-16-4-3-5/ogpts-61.log
+61,8,HP-GP-TS,59.168769,3,219,False,,False,0.0,0.9360730593607306,True,True,,,bad,experiment_output/subspace-ol-16-4-3-8/hpgpts-61.log
+61,8,Oracle GP-TS,52.41294799999999,3,500,True,0,False,0.0,,True,True,16,454098944,ok,experiment_output/subspace-ol-16-4-3-8/ogpts-61.log
+61,12,HP-GP-TS,51.776052,3,127,False,,False,0.0,0.8503937007874016,True,True,,,bad,experiment_output/subspace-ol-16-4-3-12/hpgpts-61.log

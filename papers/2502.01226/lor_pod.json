@@ -1,0 +1,3 @@
+{"spec": {"containers": [{"name": "ray-node", "resources": {
+  "requests": {"cpu": "192", "memory": "512Gi"},
+  "limits":   {"cpu": "192", "memory": "512Gi"}}}]}}

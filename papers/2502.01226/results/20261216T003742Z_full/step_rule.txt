@@ -1,0 +1,4 @@
+now 2026-12-16T00:37:42Z, expires 2026-12-16T01:35:56Z, W = 0.720 h, c_node = 18.72 ms, t_seed = 215 s, K = 32, path = cuda
+N = min(1000, floor(0.9 x 32 x 2593 / 215)) rounded to 50 = 300
+300 32 cuda
+2026-12-16T00:37:42Z results -> papers/2502.01226/results/20261216T003742Z_full; N=300 K=32 path=cuda expires=2026-12-16T01:35:56Z (quick: papers/2502.01226/results/20261216T002509Z_quick)

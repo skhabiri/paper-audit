@@ -1,0 +1,79 @@
+== memory.events before
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
+hp P=16 seed=1001 dev=cpu exit=0 exit=0 wall_s=105 start=1797380880 end=1797380985
+a cpu K=1 P=16 T=500 wall_s=106.444
+b cpu K=1 P=16 T=100 wall_s=13.8564 done=1
+b cpu K=32 P=16 T=100 wall_s=32.2356 done=32
+b cpu K=64 P=16 T=100 wall_s=49.3938 done=64
+b cpu K=128 P=16 T=100 wall_s=89.1007 done=128
+c cuda K=32 P=16 T=500 wall_s=149.762 timeout_s=202 done=32
+cpu P=5 alg=hp TruePriorIndex=0 HASH query_points=3219f967f6ba1e17dbca8f12a4f8c94037e7135aca0d96a65b102d3f831e2781 f=2075eec1255de5dc1642f1f008e9d010b23114c6d0f545b0538c6db1f4e30a63 device=cpu
+cpu P=5 alg=or TruePriorIndex=0 HASH query_points=3219f967f6ba1e17dbca8f12a4f8c94037e7135aca0d96a65b102d3f831e2781 f=2075eec1255de5dc1642f1f008e9d010b23114c6d0f545b0538c6db1f4e30a63 device=cpu
+cpu P=16 alg=hp TruePriorIndex=10 HASH query_points=af203f1a7ab9ce990fe60fc7f696496eea61fa3671581b4df76ceec0c4e7e93c f=482a1765c12b4a7cf205211981765954b692111b2f3d758a7a99f603ca64daeb device=cpu
+cpu P=16 alg=or TruePriorIndex=10 HASH query_points=af203f1a7ab9ce990fe60fc7f696496eea61fa3671581b4df76ceec0c4e7e93c f=482a1765c12b4a7cf205211981765954b692111b2f3d758a7a99f603ca64daeb device=cpu
+cuda P=5 alg=hp TruePriorIndex=0 HASH query_points=30c76652e508ecca88cd1d79131ead43bf99fb8054dc3120e4ce234b950c13d1 f=c1ba0dc89190353244de7f4128d6258072543313fe770e0e69da136f20f95164 device=cuda:0
+cuda P=5 alg=or TruePriorIndex=0 HASH query_points=30c76652e508ecca88cd1d79131ead43bf99fb8054dc3120e4ce234b950c13d1 f=c1ba0dc89190353244de7f4128d6258072543313fe770e0e69da136f20f95164 device=cuda:0
+cuda P=16 alg=hp TruePriorIndex=0 HASH query_points=30c76652e508ecca88cd1d79131ead43bf99fb8054dc3120e4ce234b950c13d1 f=c1ba0dc89190353244de7f4128d6258072543313fe770e0e69da136f20f95164 device=cuda:0
+cuda P=16 alg=or TruePriorIndex=0 HASH query_points=30c76652e508ecca88cd1d79131ead43bf99fb8054dc3120e4ce234b950c13d1 f=c1ba0dc89190353244de7f4128d6258072543313fe770e0e69da136f20f95164 device=cuda:0
+== memory.events after
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
+{
+ "T_a_wall_incl_probe_s": 106.444,
+ "a_exit_wall_s": 105,
+ "c_node_s": 0.013125,
+ "T_b1_s": 13.8564,
+ "cpu": {
+  "32": {
+   "Tb": 32.2356,
+   "done": 32,
+   "runs_per_min_T100": 59.56147861370659,
+   "load_factor": 2.3264051268727806,
+   "full_runs_per_s": 0.12922407905611777
+  },
+  "64": {
+   "Tb": 49.3938,
+   "done": 64,
+   "runs_per_min_T100": 77.74255068449887,
+   "load_factor": 3.564692127825409,
+   "full_runs_per_s": 0.16866957888728504
+  },
+  "128": {
+   "Tb": 89.1007,
+   "done": 128,
+   "runs_per_min_T100": 86.19460902102901,
+   "load_factor": 6.43029213937242,
+   "full_runs_per_s": 0.1870070930002296
+  }
+ },
+ "peak_rss_kb": 1220600,
+ "memory_max": "549755813888",
+ "memory_bytes_used_for_80pct": 549755813888,
+ "fits_80pct": {
+  "32": true,
+  "64": true,
+  "128": true
+ },
+ "K_best_cpu": 128,
+ "cpu_full_runs_per_s_at_K": 0.1870070930002296,
+ "cuda": {
+  "wall_s": 149.762,
+  "timeout_s": 202,
+  "done": 32,
+  "full_runs_per_s": 0.213672360144763,
+  "finished_before_timeout": true
+ },
+ "path": "cuda",
+ "K": 32,
+ "c_node_for_step_rule_s": 0.01872025,
+ "nproc": 208
+}

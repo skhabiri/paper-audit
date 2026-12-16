@@ -1,0 +1,50 @@
+{
+ "T_a_wall_incl_probe_s": 106.444,
+ "a_exit_wall_s": 105,
+ "c_node_s": 0.013125,
+ "T_b1_s": 13.8564,
+ "cpu": {
+  "32": {
+   "Tb": 32.2356,
+   "done": 32,
+   "runs_per_min_T100": 59.56147861370659,
+   "load_factor": 2.3264051268727806,
+   "full_runs_per_s": 0.12922407905611777
+  },
+  "64": {
+   "Tb": 49.3938,
+   "done": 64,
+   "runs_per_min_T100": 77.74255068449887,
+   "load_factor": 3.564692127825409,
+   "full_runs_per_s": 0.16866957888728504
+  },
+  "128": {
+   "Tb": 89.1007,
+   "done": 128,
+   "runs_per_min_T100": 86.19460902102901,
+   "load_factor": 6.43029213937242,
+   "full_runs_per_s": 0.1870070930002296
+  }
+ },
+ "peak_rss_kb": 1220600,
+ "memory_max": "549755813888",
+ "memory_bytes_used_for_80pct": 549755813888,
+ "fits_80pct": {
+  "32": true,
+  "64": true,
+  "128": true
+ },
+ "K_best_cpu": 128,
+ "cpu_full_runs_per_s_at_K": 0.1870070930002296,
+ "cuda": {
+  "wall_s": 149.762,
+  "timeout_s": 202,
+  "done": 32,
+  "full_runs_per_s": 0.213672360144763,
+  "finished_before_timeout": true
+ },
+ "path": "cuda",
+ "K": 32,
+ "c_node_for_step_rule_s": 0.01872025,
+ "nproc": 208
+}

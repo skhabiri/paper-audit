@@ -1,0 +1,38 @@
+{
+ "level": "L3_test",
+ "run": "run: L3_test, unattended, reuse, 2026-12-15T23:56:28Z",
+ "env_lines": [
+  "run: L3_test, unattended, reuse, 2026-12-15T23:56:28Z",
+  "where: this machine, no container (Darwin arm64)",
+  "code: git cea169f1dc19b1ba4a06bfd736d5543a3506c606",
+  "compute: lor, GPU none, host none"
+ ],
+ "env_file": "logs/env_20261215T234957Z_L3_test.txt",
+ "packages_node": {
+  "python": "3.11.18",
+  "torch": "2.12.0+cu130",
+  "gpytorch": "1.15.2",
+  "botorch": "0.18.1",
+  "linear_operator": "0.6.1",
+  "numpy": "2.4.6",
+  "polars": "1.41.2",
+  "torch_cuda_build": "13.0",
+  "cuda_available_unrestricted": "True",
+  "cpu_model": "Intel(R) Xeon(R) Platinum 8481C CPU @ 2.70GHz"
+ },
+ "packages_source": "results/20261216T002509Z_quick/setup/hardware_lor_20261216T002643Z.txt",
+ "analysis_env": "Mac: work/code_cea169f/.venv_arm64 (numpy, scipy, polars from the authors' uv.lock)",
+ "command": "bash papers/2502.01226/work/run_l3.sh full 300 32 cuda",
+ "mode": "full",
+ "instance": "43f3e637-0eb5-4f4d-8d42-ffa6ed2acea1",
+ "started_utc": "2026-12-16T00:37:42Z",
+ "ended_utc": "2026-12-16T01:12:18Z",
+ "clock": "Mac (host) clock, date -u",
+ "settings": "subspace dim16_subdim4_overlaps3_P{5,16}; HP-GP-TS (--algorithm hpts) and Oracle GP-TS (--algorithm pets --delta 0.05 --oracle); --num_arms 500 --num_dims 16 --sigma_y 0.25 --horizon 500 --true_prior_index -1; OMP/MKL/OPENBLAS threads 1, TQDM_DISABLE=1; work/run_one_linux.sh",
+ "seeds": "1001-1300 (N=300 by the brief step rule, results/20261216T003742Z_full/step_rule.txt); |P| 5 and 16; HP-GP-TS and Oracle GP-TS",
+ "l3_rule_sha256": "d91e51dc4aad12a78f4de62b10aefa6facb93201433b6cc0466e042e19c33245",
+ "code": "git cea169f1dc19b1ba4a06bfd736d5543a3506c606 (git archive of papers/2502.01226/code)",
+ "device_path": "CUDA (picked by the smoke, results/20261216T002509Z_quick/quick/smoke.json), K=32 (4 per GPU)",
+ "wave_wall_time": "2026-12-16T00:38:43Z to 01:10:52Z (node clock, out/full/runsh log and RUN_DONE); Mac clock agrees within a minute",
+ "note": "seeds field corrected by the agent after make_meta_l3.py read the wrong line of step_rule.txt"
+}

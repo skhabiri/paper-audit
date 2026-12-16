@@ -1,0 +1,24 @@
+C4: inconclusive (—; pinned code, no paper-era commit available; subspace |P|=5 vs 16 only; lengthscale family and |P|=8,12 not tested by L3)
+Delta-hat = +1.360  s.e. = 1.893  95% t [-2.366, +5.086]  95% bootstrap [-2.373, +5.020]  m = 2.523 (r = 0.0283 x mean R_HP(5) = 89.103)  N_eff = 300  branch = 6
+branch-2 checks: {'2a': False, '2b': False, '2c': False, '2d': False, '2e': False}  (t-branch 6, bootstrap-branch 6)
+analysed set [1001, 1300] (300 seeds; failed []); first seed not complete/failed: None (None); complete seeds after the range (reported, not judged): 0; seeds with bad runs: []
+device paths in analysed set: ['CUDA']; min per-step regret 0.0
+
+Reported, not judged:
+  HP-GP-TS|5          89.103 ± 1.316 (sd 22.79, n 300)   Table 5: 88.3 ± 0.9
+  Oracle GP-TS|5      83.296 ± 1.124 (sd 19.46, n 300)   Table 5: 86.0 ± 1.0
+  HP-GP-TS|16         90.463 ± 1.467 (sd 25.41, n 300)   Table 5: 90.8 ± 0.9
+  Oracle GP-TS|16     80.616 ± 1.137 (sd 19.70, n 300)   Table 5: 84.8 ± 1.0
+  Welch 95% for Delta: [-2.511, +5.231]; corr(R_HP5, R_HP16) = 0.078
+  sign counts of d_s: {'higher_at_16': 158, 'lower_at_16': 142, 'equal': 0}
+  smallest margin for branch 5 = upper end / mean R_HP(5) = 5.71% (r = 2.83%, draft 5%)
+  oracle paired change 16-5: -2.680 ± 1.415, 95% [-5.464, +0.104]
+  gap HP-Oracle (arm/f identity checked on seed 1001 only, *inferred* for other seeds; pairing failures {5: [], 16: []}):
+    5                  +5.807 ± 1.318 95% [+3.213, +8.401] (n 300)
+    16                 +9.847 ± 1.543 95% [+6.810, +12.883] (n 300)
+    change_16_minus_5  +4.040 ± 1.866 95% [+0.368, +7.711] (n 300)
+    Welch gaps: 5: {'diff': 5.807224376666667, 'se': 1.7304704422965487}, 16: {'diff': 9.846822189999983, 'se': 1.8564130267122283}
+  HP-GP-TS prior-selection accuracy: |P|=5 0.9579, |P|=16 0.9640
+  authors' aggregation check: HP-GP-TS|5: |diff| 2.8e-14; Oracle GP-TS|5: |diff| 1.4e-14; HP-GP-TS|16: |diff| 1.4e-14; Oracle GP-TS|16: |diff| 1.4e-14
+  L2 (Mac arm64, 59 seeds, not pooled): {'HP-GP-TS|5': (87.91345586440679, 2.330079931164819), 'Oracle GP-TS|5': (85.44662905084745, 2.8144112859617687), 'HP-GP-TS|8': (93.65081816949152, 4.2637618221828015), 'Oracle GP-TS|8': (85.00857683050849, 3.2865879109505873), 'HP-GP-TS|12': (91.95736433898306, 2.50831429038926), 'Oracle GP-TS|12': (88.05351900000001, 3.075483938614646), 'HP-GP-TS|16': (92.40365455932202, 2.8231406980552336), 'Oracle GP-TS|16': (83.8440858135593, 2.1357027368112087)}; OLS slope {'slope': 0.2907115220338989, 'se_cluster_seed': 0.31319926647404367}
+  median wall s per run: {'HP-GP-TS|5': 43.0, 'Oracle GP-TS|5': 16.0, 'HP-GP-TS|16': 112.0, 'Oracle GP-TS|16': 17.0}; max peak RSS kB 1706528

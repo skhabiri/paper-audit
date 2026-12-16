@@ -1,0 +1,24 @@
+QUICK: no verdict
+
+check setup (run a, HP-GP-TS |P|=16 seed 1001, CPU path): status=complete rows=500 Done=True header_ok=True spec_ok=True device=CPU exit=0 wall_s=105 peak_rss_kb=1220600
+check 2b (min per-step regret >= -1e-6) on run a: min=0.000000 -> pass
+check 2c (parser vs authors' plot/utils.py) on run a: ours 81.153000 authors 81.153000 |diff| 5.26e-13 -> pass
+total regret run a (CPU): 81.153000, accuracy 0.982
+CUDA path runs (c): 32 started, 32 complete; device paths ['CUDA']
+  CUDA total regret seed 1001 |P|=16 (distinct values over complete copies): [106.041339]
+arm/f hash check (cpu path, seed 1001, HP vs Oracle at |P|=5, 16: [True, True]): arm/f identity checked on seed 1001 only, *inferred* for other seeds
+  cpu P=5 hp: TruePriorIndex=0 q=3219f967f6ba1e17 f=2075eec1255de5dc
+  cpu P=5 or: TruePriorIndex=0 q=3219f967f6ba1e17 f=2075eec1255de5dc
+  cpu P=16 hp: TruePriorIndex=10 q=af203f1a7ab9ce99 f=482a1765c12b4a7c
+  cpu P=16 or: TruePriorIndex=10 q=af203f1a7ab9ce99 f=482a1765c12b4a7c
+arm/f hash check (cuda path, seed 1001, HP vs Oracle at |P|=5, 16: [True, True]): arm/f identity checked on seed 1001 only, *inferred* for other seeds
+  cuda P=5 hp: TruePriorIndex=0 q=30c76652e508ecca f=c1ba0dc891903532
+  cuda P=5 or: TruePriorIndex=0 q=30c76652e508ecca f=c1ba0dc891903532
+  cuda P=16 hp: TruePriorIndex=0 q=30c76652e508ecca f=c1ba0dc891903532
+  cuda P=16 or: TruePriorIndex=0 q=30c76652e508ecca f=c1ba0dc891903532
+smoke: c_node = 13.12 ms (run a exit wall 105 s), peak RSS 1220600 kB, memory.max 549755813888, nproc 208
+  CPU K=32: T=100 wall 32.2 s, done 32, 59.6 runs/min, load factor 2.33, est. full-T runs/s 0.129, fits 80% mem True
+  CPU K=64: T=100 wall 49.4 s, done 64, 77.7 runs/min, load factor 3.56, est. full-T runs/s 0.169, fits 80% mem True
+  CPU K=128: T=100 wall 89.1 s, done 128, 86.2 runs/min, load factor 6.43, est. full-T runs/s 0.187, fits 80% mem True
+  CUDA K=32: {'wall_s': 149.762, 'timeout_s': 202, 'done': 32, 'full_runs_per_s': 0.213672360144763, 'finished_before_timeout': True}
+  pick: path cuda, K 32

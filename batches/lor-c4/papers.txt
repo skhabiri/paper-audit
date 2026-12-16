@@ -1,0 +1,3 @@
+# C4 of 2502.01226: HP-GP-TS regret does not grow with the number of priors |P|.
+# Unattended L3 on Lor GPUs, under the batch's money cap.
+2502.01226 --level L3

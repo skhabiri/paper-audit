@@ -1,0 +1,6 @@
+a cpu K=1 P=16 T=500 wall_s=106.444
+b cpu K=1 P=16 T=100 wall_s=13.8564 done=1
+b cpu K=32 P=16 T=100 wall_s=32.2356 done=32
+b cpu K=64 P=16 T=100 wall_s=49.3938 done=64
+b cpu K=128 P=16 T=100 wall_s=89.1007 done=128
+c cuda K=32 P=16 T=500 wall_s=149.762 timeout_s=202 done=32
