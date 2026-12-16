@@ -22,6 +22,17 @@ labels.
 - **Balance check.** The guard refuses a run whose worst case is more than the Lor compute balance.
 - **Fill the node** (`compute/lor.md`): how to pack several small runs per GPU, measured on a short trial first,
   since a node bills for all its GPUs. LLQR's runs used about 20-100 % of each H100.
+- **Queue time no longer shortens a Lor instance.** The expiry was counted from the request, so 19 minutes in
+  Lor's queue cut the 2502.01226 C4 run from up to 1000 seeds to 300. `lor-guard.sh create` now starts a background
+  watcher (`logs/lor_clock_<id>.log`) that moves the expiry to running_at + hours once the node runs. Billing starts
+  at running_at, so the worst case the caps checked does not change. If Lor does not confirm the move within 60 s,
+  the first expiry stays. `--no-wait` skips the watcher. Tested with a stand-in `lor` only.
+- **`xz` in the image** (next image): the C4 run's copy-backs failed on `tar -cJf`. Until then the runbook says to
+  pack with gzip.
+- **Batch summary:** verdicts of claims whose text has an escaped `\|` (such as `\|P\|`) were counted as "not
+  tested"; the count now ignores escaped pipes.
+- **Tested on Lor:** `--pod-config` gives the container more CPUs (192 CPUs and 512 GiB, against the default of 4
+  CPUs and 16 GB per GPU).
 - **Spending limit:** the `lor` command has none to set (`lor billing` only reads). The runbook says so, and names
   the hard limit that does exist: with no card on file and automatic purchases off, Lor cannot spend past the
   credit.

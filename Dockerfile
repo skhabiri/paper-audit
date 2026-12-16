@@ -13,7 +13,7 @@ ARG CLAUDE_CODE_VERSION=2.1.346
 # Tools audit.sh, L1 and the runbooks call; poppler-utils (pdftoppm) lets the agent read PDFs. No CUDA toolkit: PyTorch/JAX wheels bring their own CUDA runtime.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      bash ca-certificates curl git unzip tar gzip openssh-client rsync less procps poppler-utils time \
+      bash ca-certificates curl git unzip tar gzip xz-utils openssh-client rsync less procps poppler-utils time \
  && rm -rf /var/lib/apt/lists/*
 
 # uv, pinned (Python environments for L2/L3; uv downloads each paper's Python itself).

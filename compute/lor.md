@@ -70,7 +70,8 @@ more work into each node-hour is the main saving.
   `download.pytorch.org` for CUDA wheels or `huggingface.co` and `cdn-lfs.huggingface.co` for datasets. Use
   `--internet` only when the hosts cannot be listed.
 - **Files:** `lor compute instance cp <local> <id>:<path>` and back. Bundle `work/` and the code as one archive, check
-  its sha256 on both sides, and copy results back into `{{P}}/results/` before stopping the instance.
+  its sha256 on both sides, and copy results back into `{{P}}/results/` before stopping the instance. Pack with
+  `tar -czf` (gzip): images up to v1.0 have no `xz` (`tar -cJf` fails on the node; seen 2026-12-15), later ones do.
 - **Data:** do not download datasets on a running node if you can avoid it, and do not send them as one large file.
   Seen 2026-12-15: CIFAR-100 (161 MB) from cs.toronto.edu to asia-south-1 took 34 min at about 85 KB/s (the node
   billed all along; `www.cs.toronto.edu` also redirects to `cave.cs.toronto.edu`, which must be allowed too), and one
@@ -95,12 +96,25 @@ in one 26-minute wave ($19.34); L3 ran 10 more ($12.53). Each instance was stopp
 copy-back; `audit.sh`'s `stop-all` found nothing left. No preemption. Per-GPU use was about 20-100 % (the job is
 small for an H100: the input pipeline and dispatch keep it waiting). The report is `papers/2605.04230/report.md`.
 
+## Tested (2026-12-15, 2502.01226 C4, a batch with `--money-cap 30`)
+
+One preemptible 8x H100 instance in asia-south-1, $12.94 of a $24 worst case. It waited 19 minutes in Lor's queue
+(ACCEPTED, then PENDING) before it ran, and the expiry, counted from the request, took those minutes from the run:
+the wave fitted 300 seeds instead of up to 1000 (the guard now moves the expiry, see below). `--pod-config` with
+`{"spec":{"containers":[{"name":"ray-node","resources":{"requests":{"cpu":"192","memory":"512Gi"},"limits":{...}}}]}}`
+worked: the container's cgroup showed 192 CPUs and 512 GiB, against Lor's default of 4 CPUs and 16 GB per GPU. The
+smoke still chose the GPU path (4 small GP runs per GPU, 32 at once). Report: `papers/2502.01226/report.md`.
+
 ## Unattended runs (`--unattended --no-container`)
 
 - The brief's `money cap (compute)` is the limit. Start instances and jobs only with the guard, from the
   paper-audit folder:
   - instance: `compute/lor-guard.sh {{P}} create --cluster <name> --tier preemptible --hours <h> --name <name>
-    --resources '<json>' --spec '<json>' [--egress-allow <host> ...]`; the guard sets `--expires-at` to now + hours;
+    --resources '<json>' --spec '<json>' [--egress-allow <host> ...] [--pod-config <file>]`; the guard sets
+    `--expires-at` to now + hours, and a background watcher (log `{{P}}/logs/lor_clock_<id>.log`) moves it to
+    running_at + hours once the node runs, so a wait in Lor's queue does not shorten the run. Billing starts at
+    running_at, so the worst case does not change. If Lor does not confirm the move within 60 s (it may ask for
+    approval in the Lor app), the first expiry stays; plan for that. `--no-wait` skips the watcher;
   - job: `compute/lor-guard.sh {{P}} job --cluster <name> --tier preemptible --hours <max h> [--estimate-hours <h>]
     --name <name> --resources '<json>' --spec '<json>' [...]`; the guard sets `--max-runtime-seconds` to the hours
     and `--estimated-runtime-seconds` to the estimate (the hours if not given).

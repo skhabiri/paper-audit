@@ -124,7 +124,7 @@ title_of() { [[ -s papers/$1/L0_read.md ]] && sed -n '1s/^# *//p' "papers/$1/L0_
 reached() { local r="-"; for f in L0_read L1_code L2_reproduce L3_test; do [[ -s papers/$1/$f.md ]] && r=${f%%_*}; done; echo "$r"; }
 verdicts() {  # the verdict column of the report's summary table, counted
   [[ -s papers/$1/report.md ]] || { echo "-"; return; }
-  sed -n '/^## 1\. Summary/,/^## 2\./p' "papers/$1/report.md" | grep '^| C[0-9]' | awk -F'|' '{print $3}' |
+  sed -n '/^## 1\. Summary/,/^## 2\./p' "papers/$1/report.md" | grep '^| C[0-9]' | sed 's/\\|//g' | awk -F'|' '{print $3}' |
     sed -E 's/\*//g; s/^ *//' | awk '{v=tolower($0)
       if (v ~ /^does not hold/) d++; else if (v ~ /^holds/) h++; else if (v ~ /^inconclusive/) i++; else t++}
       END {s=""; if (h) s=s h " holds, "; if (d) s=s d " does not hold, "; if (i) s=s i " inconclusive, ";
